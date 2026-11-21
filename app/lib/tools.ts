@@ -1009,6 +1009,15 @@ export const toolCategories: ToolCategory[] = [
 		name: 'Other Tools',
 		tools: [
 			{
+				id: 'schemata',
+				name: 'Schemata',
+				description: 'File converter',
+				icon: 'schemata',
+				href: '/schemata',
+				route: 'schemata',
+				beta: true,
+			},
+			{
 				id: 'code-genny',
 				name: 'Barcode Generator',
 				description:
@@ -1470,6 +1479,12 @@ export const suites: Suite[] = [
 		tagline: 'the delphitools document editor',
 		word: 'Edit PDFs',
 		features: ['Redact', 'Forms', 'Sign', 'Impose'],
+	},
+	{
+		id: 'schemata',
+		tagline: 'the delphitools file converter',
+		word: 'Convert files',
+		features: ['Images', 'Audio', 'Hex', 'Checksums'],
 	},
 ].flatMap(({ id, ...rest }) => {
 	const tool = allTools.find((t) => t.id === id);

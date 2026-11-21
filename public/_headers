@@ -14,6 +14,14 @@
   Cache-Control: public, max-age=86400
 /mediainfo/*
   Cache-Control: public, max-age=86400
+/magick/*
+  Cache-Control: public, max-age=86400
+/pandoc/*
+  Cache-Control: public, max-age=86400
+/libarchive/*
+  Cache-Control: public, max-age=86400
+/woff2/*
+  Cache-Control: public, max-age=86400
 
 # curl | sh installer; text/plain so browsers show it
 /install

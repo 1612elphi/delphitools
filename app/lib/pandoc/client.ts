@@ -1,7 +1,7 @@
 import type { PandocConvertResult, PandocQueryOptions } from './pandoc-core';
 
-// wasm exceeds deployment file limit
-const WASM_URL = 'https://unpkg.com/pandoc-wasm@1.0.1/src/pandoc.wasm';
+// raw wasm (55.7 MiB) exceeds the 25 MiB deployment file limit; pandoc-wasm 1.0.1, gzip -9
+const WASM_URL = '/pandoc/pandoc.wasm.gz';
 
 export type EngineState = 'idle' | 'loading' | 'ready' | 'error';
 

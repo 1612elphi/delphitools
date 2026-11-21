@@ -98,7 +98,11 @@ for (const file of walk(join(root, 'app')).filter((f) => f.endsWith('.gts'))) {
 }
 
 // lucide stand-ins until drawn
-const STAND_IN = { substrata: 'brush', errata: 'signature' };
+const STAND_IN = {
+	substrata: 'brush',
+	errata: 'signature',
+	schemata: 'replace',
+};
 const lucideFile = (n) => STAND_IN[n] ?? n;
 const lucide = (n) =>
 	existsSync(

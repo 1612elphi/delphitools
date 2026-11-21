@@ -39,6 +39,7 @@ export default defineConfig([
 		'public/compress/',
 		'public/mupdf/',
 		'public/mediainfo/',
+		'public/libarchive/',
 		'public/lib/imagetracer_v1.2.6.js',
 		'app/lib/pandoc/pandoc-core.js',
 		// legacy scripts allow process.exit

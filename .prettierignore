@@ -20,6 +20,10 @@ ember-cli-update.json
 /public/mupdf/
 # mediainfo.js emscripten bundle, copied by scripts/copy-mediainfo.mjs
 /public/mediainfo/
+/public/libarchive/
+/public/magick/
+/public/pandoc/
+/public/woff2/
 
 # vendored MIT pandoc-wasm wrapper, copied verbatim
 /app/lib/pandoc/pandoc-core.js

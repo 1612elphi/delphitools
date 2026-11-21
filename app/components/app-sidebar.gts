@@ -33,6 +33,7 @@ const PAGES = [
 	{ name: 'Home', icon: 'home', href: '/' },
 	{ name: 'Substrata', icon: 'substrata', href: '/editor' },
 	{ name: 'Errata', icon: 'errata', href: '/errata' },
+	{ name: 'Schemata', icon: 'schemata', href: '/schemata' },
 	{ name: 'Workflows', icon: 'workflow', href: '/workflows' },
 	{ name: 'Experiments', icon: 'flask-conical', href: '/experiments' },
 ];

@@ -202,6 +202,7 @@ import iScale from '../icons/scale.svg?raw';
 import iScaling from '../icons/scaling.svg?raw';
 import iScan from '../icons/scan.svg?raw';
 import iScanLine from '../icons/scan-line.svg?raw';
+import iSchemata from 'lucide-static/icons/replace.svg?raw';
 import iScissors from '../icons/scissors.svg?raw';
 import iScissorsLineDashed from '../icons/scissors-line-dashed.svg?raw';
 import iSearch from '../icons/search.svg?raw';
@@ -468,6 +469,7 @@ export const icons: Record<string, string> = {
 	scaling: iScaling,
 	scan: iScan,
 	'scan-line': iScanLine,
+	schemata: iSchemata,
 	scissors: iScissors,
 	'scissors-line-dashed': iScissorsLineDashed,
 	search: iSearch,

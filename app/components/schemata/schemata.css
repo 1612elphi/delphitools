@@ -1,0 +1,437 @@
+.sch-shell {
+	--sch-stripe-a: var(--canon-primary);
+	--sch-stripe-b: var(--canon-primary-foreground);
+	--sch-dim: color-mix(
+		in srgb,
+		var(--canon-primary) 25%,
+		var(--canon-muted)
+	);
+
+	/* same in both themes */
+	--sch-paper: #ebe4d2;
+	--sch-ink: #091b0a;
+
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 16px;
+	overflow: hidden auto;
+	background: var(--canon-muted);
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-body);
+}
+
+.err-backdrop.sch-backdrop {
+	/* avoids extra scroll height */
+	position: fixed;
+
+	--err-ink: var(--canon-primary);
+}
+
+.sch-top,
+.sch-flow,
+.sch-dock {
+	position: relative;
+}
+
+.sch-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.sch-home,
+.sch-top-end {
+	flex: none;
+	inline-size: var(--canon-control-height);
+	block-size: var(--canon-control-height);
+}
+
+.sch-home {
+	display: grid;
+	place-items: center;
+	border: var(--canon-frame) solid var(--canon-border);
+	background: var(--canon-card);
+	color: inherit;
+}
+
+.sch-home svg {
+	inline-size: var(--canon-icon-alone);
+	block-size: var(--canon-icon-alone);
+}
+
+.sch-nerd {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-block-size: var(--canon-control-height);
+	color: var(--canon-muted-foreground);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.sch-nerd .is-on {
+	color: var(--canon-foreground);
+}
+
+.sch-flow {
+	padding-block-start: 6vh;
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+}
+
+.sch-module {
+	min-inline-size: 0;
+	background: var(--canon-card);
+}
+
+.sch-input {
+	/* above modules while travelling */
+	z-index: 1;
+	flex: 0 1 320px;
+	outline: var(--canon-frame) dashed var(--canon-primary);
+	outline-offset: 4px;
+}
+
+.sch-identity {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: var(--canon-panel-padding);
+	border-block-end: var(--canon-hairline) solid var(--canon-border);
+}
+
+.sch-type {
+	font-size: 28px;
+	line-height: 1.1;
+}
+
+.sch-mime {
+	color: var(--canon-muted-foreground);
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-subheadline);
+}
+
+.sch-mismatch {
+	padding: 2px 8px;
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-bold);
+}
+
+.sch-line {
+	flex: 1 1 24px;
+	min-inline-size: 24px;
+	max-inline-size: 72px;
+	border-block-start: var(--canon-frame) dashed var(--canon-primary);
+}
+
+.sch-link {
+	inline-size: 0;
+	block-size: 16px;
+	margin-inline: auto;
+	border-inline-start: var(--canon-frame) dashed var(--canon-primary);
+}
+
+.sch-line.is-dim,
+.sch-link.is-dim {
+	border-color: var(--sch-dim);
+}
+
+.sch-middle {
+	position: relative;
+	z-index: 0;
+	display: flex;
+	flex: 0 1 400px;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+/* line continues behind stack */
+.sch-middle::before {
+	position: absolute;
+	z-index: -1;
+	inset-block-start: calc(50% - var(--canon-frame) / 2);
+	inset-inline: 0;
+	border-block-start: var(--canon-frame) dashed var(--canon-primary);
+	content: "";
+}
+
+.sch-middle.is-dim::before {
+	border-color: var(--sch-dim);
+}
+
+.sch-ghost-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+}
+
+.sch-ghost-grid span {
+	block-size: var(--canon-control-height);
+	background: var(--canon-card);
+}
+
+.sch-ghost-rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+}
+
+.sch-ghost-rows span {
+	block-size: var(--canon-control-height);
+	background:
+		linear-gradient(var(--canon-border), var(--canon-border)) 16px
+			50% / 96px 10px no-repeat,
+		linear-gradient(var(--canon-border), var(--canon-border))
+			calc(100% - 16px) 50% / 56px 10px no-repeat,
+		var(--canon-card);
+}
+
+.sch-out {
+	position: relative;
+	flex: 0 1 340px;
+	min-inline-size: 0;
+}
+
+/* keeps output centred */
+.sch-recent {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline: 12px;
+}
+
+.sch-output {
+	padding: 12px;
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--sch-dim) 0 14px,
+		var(--sch-stripe-b) 14px 28px
+	);
+}
+
+.sch-output.is-ready {
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--sch-stripe-a) 0 14px,
+		var(--sch-stripe-b) 14px 28px
+	);
+}
+
+.sch-preview {
+	display: grid;
+	place-items: center;
+	block-size: 180px;
+	overflow: hidden;
+	border-block-end: var(--canon-hairline) solid var(--canon-border);
+	background: var(--canon-muted);
+	color: var(--canon-muted-foreground);
+}
+
+.sch-preview img,
+.sch-preview video {
+	max-inline-size: 100%;
+	max-block-size: 180px;
+	object-fit: contain;
+}
+
+.sch-filetype {
+	font-size: 28px;
+	font-weight: var(--canon-weight-bold);
+}
+
+.sch-preview audio {
+	inline-size: calc(100% - 24px);
+}
+
+.sch-preview pre {
+	place-self: stretch stretch;
+	margin: 0;
+	padding: 12px;
+	overflow: hidden;
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-caption);
+	line-height: 1.4;
+}
+
+.sch-tools {
+	flex: 0 1 560px;
+}
+
+.sch-dock {
+	inline-size: min(400px, 100%);
+	margin-inline: auto;
+}
+
+.sch-run {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: center;
+	justify-content: center;
+	inline-size: 100%;
+	min-block-size: 80px;
+	padding: 0;
+	border: 4px solid var(--canon-foreground);
+	background: var(--sch-stripe-a);
+	color: var(--sch-stripe-b);
+	font: inherit;
+	cursor: pointer;
+}
+
+.sch-run.is-idle:disabled {
+	border-color: var(--canon-border);
+	background: var(--canon-muted);
+	color: var(--canon-muted-foreground);
+	cursor: default;
+}
+
+/* half stripe period */
+.sch-run.is-prep {
+	background: repeating-linear-gradient(
+			-45deg,
+			var(--sch-stripe-a) 0 14px,
+			var(--sch-stripe-b) 14px 28px
+		)
+		0 0 / 200% 100%;
+	animation: sch-flip 0.5s step-end infinite;
+}
+
+.sch-run.is-run {
+	background: var(--sch-stripe-b);
+}
+
+@keyframes sch-flip {
+	50% {
+		background-position: -19.8px 0;
+	}
+}
+
+.sch-verb {
+	font-size: 30px;
+	font-weight: var(--canon-weight-bold);
+	line-height: 1;
+}
+
+.sch-route {
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-bold);
+}
+
+.sch-fill {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	background: var(--sch-stripe-a);
+	transition: width 120ms linear;
+}
+
+.sch-chip {
+	position: relative;
+	padding: 6px 14px;
+	background: var(--sch-stripe-b);
+	color: var(--canon-foreground);
+	font-size: 20px;
+	font-weight: var(--canon-weight-bold);
+}
+
+.sch-ticket {
+	position: absolute;
+	inset-inline: 24px;
+	inset-block-end: 100%;
+	z-index: 2;
+	overflow: hidden;
+	transform-origin: 0 100%;
+}
+
+.sch-teeth {
+	block-size: 8px;
+	background:
+		linear-gradient(45deg, var(--sch-paper) 25%, transparent 25%) 0
+			100% / 16px 16px,
+		linear-gradient(-45deg, var(--sch-paper) 25%, transparent 25%) 0
+			100% / 16px 16px;
+}
+
+.sch-paper {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px 16px 4px;
+	background: var(--sch-paper);
+	color: var(--sch-ink);
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-subheadline);
+}
+
+.sch-paper strong {
+	padding-block-end: 8px;
+	border-block-end: var(--canon-hairline) dashed var(--sch-ink);
+	font-size: 16px;
+}
+
+.sch-paper dl {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+}
+
+.sch-paper dl div {
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+}
+
+.sch-paper dd {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sch-tear {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	min-block-size: var(--canon-control-height);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: var(--canon-weight-bold);
+	opacity: 0.7;
+	cursor: pointer;
+}
+
+.sch-tear:hover,
+.sch-tear:focus-visible {
+	opacity: 1;
+}
+
+.sch-tear span {
+	flex: 1;
+	border-block-start: var(--canon-frame) dotted var(--sch-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sch-run.is-prep {
+		animation: none;
+	}
+
+	.sch-fill {
+		transition: none;
+	}
+}

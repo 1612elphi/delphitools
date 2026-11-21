@@ -37,6 +37,7 @@ export default class ApplicationTemplate extends Component {
 		return [
 			'editor',
 			'errata',
+			'schemata',
 			'workflow',
 			'not-found',
 			'privacy',
