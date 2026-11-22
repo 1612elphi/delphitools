@@ -157,6 +157,8 @@ export default defineConfig({
 			},
 		},
 	},
+	// es workers: lazy imports
+	worker: { format: 'es' },
 	server: {
 		// verification requires port 3000
 		port: 3000,

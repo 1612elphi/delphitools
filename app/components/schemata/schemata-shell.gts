@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import type { TOC } from '@ember/component/template-only';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { LinkTo } from '@ember/routing';
@@ -11,8 +12,10 @@ import { modifier } from 'ember-modifier';
 import gsap from 'gsap';
 import CanonButton from 'delphicanon/components/canon-button';
 import CanonDropZone from 'delphicanon/components/canon-drop-zone';
+import press from 'delphicanon/modifiers/canon-press';
 import CanonGrid from 'delphicanon/components/canon-grid';
 import CanonHeading from 'delphicanon/components/canon-heading';
+import CanonLoader from 'delphicanon/components/canon-loader';
 import CanonNumberField from 'delphicanon/components/canon-number-field';
 import CanonRow from 'delphicanon/components/canon-row';
 import CanonRows from 'delphicanon/components/canon-rows';
@@ -25,12 +28,19 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import { saveBlob } from 'delphitools-v2/lib/download';
 import { reducedMotion } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
+import { pinSvgSize } from 'delphitools-v2/lib/svg-size';
+import { seeded } from 'delphitools-v2/lib/mask-shapes';
+import { persistencePref } from 'delphitools-v2/lib/substrata/persistence-pref';
 import {
 	conversionsFor,
+	conversionsForFile,
+	detailsFor,
 	digestHex,
 	initialValues,
 	outputName,
+	stopIdleWorker,
 	type Conversion,
+	type Setting,
 	type Values,
 } from 'delphitools-v2/lib/schemata/convert';
 import {
@@ -39,6 +49,13 @@ import {
 	type Identity,
 	type Kind,
 } from 'delphitools-v2/lib/schemata/identify';
+import {
+	routesFor,
+	StepError,
+	viaOf,
+} from 'delphitools-v2/lib/schemata/routes';
+import { ERRATA_MIME } from 'delphitools-v2/lib/schemata/polyglot';
+import { safeSvg } from 'delphitools-v2/lib/schemata/svg-safe';
 import { toolsForFile } from 'delphitools-v2/lib/omni';
 import type { Tool } from 'delphitools-v2/lib/tools';
 import type FlowService from 'delphitools-v2/services/flow';
@@ -47,6 +64,8 @@ import './schemata.css';
 // long enough to read
 const PREP_MS = 700;
 const FILL_MS = 300;
+const COPIED_MS = 1500;
+const CANCELLED_MS = 1000;
 // receipt printer cadence
 const FEED_S = 0.1;
 const FEEDS: [share: number, pause: number][] = [
@@ -56,45 +75,432 @@ const FEEDS: [share: number, pause: number][] = [
 	[0.81, 0.26],
 	[1, 0],
 ];
+const TOOTH = 8;
+const RIP_S = 0.2;
+const SKEW = 5;
+const FALL_S = 0.42;
+const RETRACT_S = 0.15;
+// px per s squared
+const GRAVITY = 5000;
+const SCATTER_S = 0.25;
+const SETTLE_S = 0.02;
+const TILT_DEG = 13;
+const DRIFT_PX = 18;
+const HOP_PX = 5;
+const FALL_MAX_S = 1.6;
+// longest wait for checks
+const HOLD_MS = 400;
+const STOPS = ['pointerdown', 'keydown', 'wheel'] as const;
 const SHIFT_PX = 520;
-const PREVIEW_BYTES = 2048;
+const PREVIEW_BYTES = 65536;
 const RECENT = 4;
+const turbo = persistencePref('schemata-turbo');
+const SVG = 'image/svg+xml';
+const MEDIA = new Set<Kind>(['image', 'audio', 'video']);
 
 const wait = (ms: number) =>
 	new Promise<void>((resolve) => setTimeout(resolve, ms));
 const is = (a: unknown, b: unknown) => a === b;
 const whole = (value: number) => String(Math.round(value));
+const message = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+const duration = (ms: number) =>
+	ms < 100 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+// ∑CG: tooltip on the waterfall mark of a target cell
+//   spec: one sentence, 90 chars at most, plain; says this output only repackages or reinterprets the bytes and keeps nothing of what the file means
+//   sample: "Shows the raw bytes another way; what the file means is not kept"
+const WATERFALL_TIP = '∑CG';
+const PHONE = '(width < 800px)';
 
 interface SettingRow {
 	id: string;
 	label: string;
-	type: 'slider' | 'number' | 'choice' | 'switch';
+	/** step label, first row */
+	heading?: string;
+	type: Setting['type'];
 	min: number;
 	max: number;
 	step: number;
 	unit?: string;
+	range?: string;
 	items: string[];
 	number: number;
+	text: string;
+	secret: boolean;
+	required: boolean;
 	on: boolean;
+	off: boolean;
+	ranged: boolean;
 	readout: (value: number) => string;
 }
 
-interface Output {
+interface View {
 	file: File;
 	url: string;
 	preview: Kind;
 	text: string;
+	ext: string;
+}
+
+interface Cell {
+	id: string;
+	index: number;
+	label: string;
+	via: string;
+	waterfall: boolean;
+	selected: boolean;
+}
+
+interface Made {
+	file: File;
+	label: string;
 }
 
 interface ReportRow {
 	label: string;
 	value: string;
+	copy?: string;
 }
+
+type Limits = Record<string, Record<string, { max: number }>>;
+
+interface Kept {
+	file: File | null;
+	identity: Identity | null;
+	facts: string[];
+	conversions: Conversion[];
+	expanded: boolean;
+	limits: Limits;
+	selected: number;
+	values: Values;
+	input: View | null;
+	output: View | null;
+	recent: Made[];
+}
+
+// survive in-app navigation
+const settingsFor = new Map<string, Values>();
+const targetFor = new Map<string, string>();
+const unsecret = (conversion: Conversion | undefined, values: Values) => ({
+	...values,
+	...initialValues(
+		(conversion?.settings ?? []).filter(
+			(s) => s.type === 'text' && s.secret,
+		),
+	),
+});
+const downloaded = new WeakSet<File>();
+let kept: Kept | null = null;
+// one fall per load
+let fresh = false;
+let falls = 0;
+
+async function view(
+	file: File,
+	preview: Kind,
+	mime = file.type,
+): Promise<View> {
+	let url = '';
+	if (mime.split(';')[0]!.trim() === SVG) {
+		// img needs type, size
+		const pinned = pinSvgSize(await file.text());
+		const safe = pinned === null ? null : safeSvg(pinned);
+		// data urls: opaque origins
+		if (safe === null) preview = 'binary';
+		else
+			url = `data:${SVG};charset=utf-8,${encodeURIComponent(safe)}`;
+	} else if (MEDIA.has(preview))
+		// content decides blob type
+		url = URL.createObjectURL(new Blob([file], { type: mime }));
+	return {
+		file,
+		url,
+		preview,
+		text:
+			preview === 'text'
+				? await file.slice(0, PREVIEW_BYTES).text()
+				: '',
+		ext: file.name.split('.').pop()?.toUpperCase() ?? '',
+	};
+}
+
+const drop = (shown: View | null) => {
+	if (shown?.url.startsWith('blob:')) URL.revokeObjectURL(shown.url);
+};
+
+async function limitsOf(
+	file: File,
+	identity: Identity,
+	conversions: Conversion[],
+): Promise<Limits> {
+	const pairs = await Promise.all(
+		conversions.map(async (c) => [
+			c.id,
+			(await c
+				.bounds?.(file, identity)
+				.catch(() => undefined)) ?? {},
+		]),
+	);
+	return Object.fromEntries(pairs) as Limits;
+}
+
+interface Drop {
+	el: HTMLElement;
+	row: number;
+	left: number;
+	right: number;
+	rise: number;
+	release: number;
+	land: number;
+	settled: number;
+	hops: number[];
+	drift: number;
+	tilt: number;
+}
+
+function fall(
+	scroll: HTMLElement,
+	grid: HTMLElement,
+	seed: number,
+	done: () => void,
+): gsap.core.Timeline | null {
+	scroll.scrollTop = 0;
+	const frame = scroll.getBoundingClientRect();
+	const view = Math.min(scroll.clientHeight, innerHeight - frame.top);
+	const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+	const middle = (frame.left + frame.right) / 2;
+	const cells = [...(grid.children as HTMLCollectionOf<HTMLElement>)]
+		.map((el) => {
+			const r = el.getBoundingClientRect();
+			return {
+				el,
+				top: r.top - frame.top,
+				bottom: r.bottom - frame.top,
+				left: r.left,
+				right: r.right,
+			};
+		})
+		.filter((c) => c.top < view && c.bottom > 0);
+	if (!cells.length) return null;
+	const rows = [...new Set(cells.map((c) => Math.round(c.top)))].sort(
+		(a, b) => b - a,
+	);
+	const pitch = cells[0]!.bottom - cells[0]!.top + gap;
+	const widest = Math.max(...cells.map((c) => c.right - c.left));
+	// tilted corners stay hidden
+	const lift =
+		Math.max(...cells.map((c) => c.bottom)) +
+		(widest / 2) * Math.sin((TILT_DEG * Math.PI) / 180) +
+		gap * 4;
+	const next = seeded(seed);
+	const drops: Drop[] = [];
+	const ordered = cells
+		.map((c) => ({ ...c, row: rows.indexOf(Math.round(c.top)) }))
+		.sort((a, b) => a.row - b.row || a.left - b.left);
+	for (const c of ordered) {
+		const [jitter, height, tilt, drift, hop, twice] = [
+			next(),
+			next(),
+			next(),
+			next(),
+			next(),
+			next(),
+		];
+		const below = drops.filter(
+			(d) =>
+				d.row === c.row - 1 &&
+				d.left < c.right &&
+				c.left < d.right,
+		);
+		const rise = Math.max(
+			lift + height * 0.8 * pitch,
+			...below.map(
+				(d) => d.rise + (0.5 + height * 0.3) * pitch,
+			),
+		);
+		const time = Math.sqrt((2 * rise) / GRAVITY);
+		const release = Math.max(
+			jitter * SCATTER_S,
+			...below.map((d) => d.release),
+			...below.map((d) => d.settled + SETTLE_S - time),
+		);
+		const first = HOP_PX * (0.4 + hop);
+		const hops = twice > 0.5 ? [first, first * 0.35] : [first];
+		const land = release + time;
+		const side = Math.sign((c.left + c.right) / 2 - middle) || 1;
+		drops.push({
+			el: c.el,
+			row: c.row,
+			left: c.left,
+			right: c.right,
+			rise,
+			release,
+			land,
+			settled: hops.reduce(
+				(at, h) =>
+					at + 2 * Math.sqrt((2 * h) / GRAVITY),
+				land,
+			),
+			hops,
+			drift: side * (8 + drift * DRIFT_PX),
+			tilt: (tilt - 0.5) * 2 * TILT_DEG,
+		});
+	}
+	const timeline = gsap.timeline({ onComplete: done });
+	for (const d of drops) {
+		const time = d.land - d.release;
+		timeline.fromTo(
+			d.el,
+			{ y: -d.rise, transformOrigin: '50% 100%' },
+			{ y: 0, duration: time, ease: 'power2.in' },
+			d.release,
+		)
+			.fromTo(
+				d.el,
+				{ x: d.drift, rotation: d.tilt },
+				{
+					x: 0,
+					rotation: 0,
+					duration: time,
+					ease: 'power3.in',
+				},
+				d.release,
+			)
+			.fromTo(
+				d.el,
+				{ scaleY: 0.88 },
+				{
+					scaleY: 1,
+					duration: 0.16,
+					ease: 'back.out(3)',
+					immediateRender: false,
+				},
+				d.land,
+			);
+		let at = d.land;
+		for (const h of d.hops) {
+			const half = Math.sqrt((2 * h) / GRAVITY);
+			timeline.to(
+				d.el,
+				{ y: -h, duration: half, ease: 'power1.out' },
+				at,
+			).to(
+				d.el,
+				{ y: 0, duration: half, ease: 'power1.in' },
+				at + half,
+			);
+			at += 2 * half;
+		}
+		for (const under of drops)
+			if (
+				under.row === d.row - 1 &&
+				under.left < d.right &&
+				d.left < under.right
+			)
+				timeline.fromTo(
+					under.el,
+					{ scaleY: 0.96 },
+					{
+						scaleY: 1,
+						duration: 0.12,
+						ease: 'power2.out',
+						immediateRender: false,
+					},
+					d.land,
+				);
+	}
+	const budget = Math.min(FALL_MAX_S, 0.85 + 0.12 * rows.length);
+	timeline.timeScale(Math.max(1, timeline.duration() / budget));
+	return timeline;
+}
+
+function reveal(scroll: HTMLElement) {
+	const chosen = scroll
+		.querySelector('[aria-checked="true"]')
+		?.getBoundingClientRect();
+	const frame = scroll.getBoundingClientRect();
+	if (chosen && chosen.bottom > frame.bottom)
+		scroll.scrollTop += chosen.bottom - frame.bottom;
+}
+
+const rise = (module: HTMLElement) => {
+	if (reducedMotion()) return;
+	gsap.from(module, {
+		y: 12,
+		opacity: 0,
+		duration: 0.25,
+		ease: 'power2.out',
+		clearProps: 'transform,opacity',
+	});
+};
+
+const Preview: TOC<{
+	Args: { view: View; unshown: (event: Event) => void };
+}> = <template>
+	{{#if (is @view.preview "image")}}
+		<img
+			src={{@view.url}}
+			alt={{@view.file.name}}
+			{{on "error" @unshown}}
+		/>
+	{{else if (is @view.preview "audio")}}
+		{{! template-lint-disable require-media-caption }}
+		<audio
+			controls
+			src={{@view.url}}
+			{{on "error" @unshown}}
+		></audio>
+	{{else if (is @view.preview "video")}}
+		{{! template-lint-disable require-media-caption }}
+		<video
+			controls
+			src={{@view.url}}
+			{{on "error" @unshown}}
+		></video>
+	{{else if (is @view.preview "text")}}
+		<pre tabindex="0">{{@view.text}}</pre>
+	{{else}}
+		<span class="sch-filetype">{{@view.ext}}</span>
+	{{/if}}
+</template>;
 
 const AnyFile = <template><IconSvg @name="file" /></template>;
 const Home = <template><IconSvg @name="home" /></template>;
 const Clear = <template><IconSvg @name="x" /></template>;
 const Save = <template><IconSvg @name="download" /></template>;
+const Copy = <template><IconSvg @name="copy" /></template>;
+
+const Target: TOC<{
+	Args: { cell: Cell; pick: (index: number) => void };
+}> = <template>
+	{{! icon is svg markup }}
+	{{! template-lint-disable require-presentational-children }}
+	<button
+		type="button"
+		role="radio"
+		aria-checked={{if @cell.selected "true" "false"}}
+		class="canon-button canon-button--segment sch-cell
+			{{if @cell.selected 'canon-button--filled'}}
+			{{if @cell.via 'is-routed'}}
+			{{if @cell.waterfall 'canon-button--oversized'}}"
+		aria-describedby={{if @cell.waterfall "sch-waterfall"}}
+		data-target={{@cell.id}}
+		{{press}}
+		{{on "click" (fn @pick @cell.index)}}
+	>
+		{{#if @cell.waterfall}}
+			<span
+				class="canon-button-watermark"
+				title={{WATERFALL_TIP}}
+				aria-hidden="true"
+			><IconSvg @name="waterfall" /></span>
+		{{/if}}
+		<span class="canon-button-title">{{@cell.label}}</span>
+		{{#if @cell.via}}
+			<span class="sch-via">{{@cell.via}}</span>
+		{{/if}}
+	</button>
+</template>;
 
 export default class SchemataShell extends Component {
 	@service declare router: RouterService;
@@ -102,42 +508,152 @@ export default class SchemataShell extends Component {
 
 	@tracked file: File | null = null;
 	@tracked identity: Identity | null = null;
+	@tracked facts: string[] = [];
 	@tracked conversions: Conversion[] = [];
+	@tracked expanded = false;
+	@tracked limits: Limits = {};
 	@tracked selected = 0;
 	@tracked values: Values = {};
-	@tracked nerd = false;
-	@tracked phase: 'idle' | 'prep' | 'run' = 'idle';
+	@tracked nerd = turbo.get();
+	@tracked phase: 'idle' | 'prep' | 'run' | 'stopping' = 'idle';
 	@tracked progress = 0;
-	@tracked output: Output | null = null;
-	@tracked recent: File[] = [];
+	@tracked input: View | null = null;
+	@tracked loading = false;
+	@tracked output: View | null = null;
+	@tracked recent: Made[] = [];
 	@tracked report: ReportRow[] | null = null;
 	@tracked sending = false;
 	@tracked error = '';
+	@tracked failure = '';
+	@tracked ignored = 0;
+	/** one word, announced politely */
+	@tracked status = '';
 
 	#ticket?: HTMLElement;
+	#flashes = 0;
+	#reported: File | null = null;
 	#sending = false;
 	#fromOutput = false;
 	#loads = 0;
+	#runs = 0;
+	#abort: AbortController | null = null;
+	#work: Promise<Blob> | null = null;
+	#arrived = false;
+	#torn = new Set<() => void>();
+	#checked: Promise<unknown> = Promise.resolve();
+	// secrets stay per file
+	#ownValues = new Map<string, Values>();
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
+		if (kept) Object.assign(this, kept);
+		kept = null;
+		const unload = (event: BeforeUnloadEvent) => {
+			if (
+				this.recent.some(
+					(made) => !downloaded.has(made.file),
+				)
+			)
+				event.preventDefault();
+		};
+		window.addEventListener('beforeunload', unload);
 		registerDestructor(this, () => {
-			if (this.output) URL.revokeObjectURL(this.output.url);
+			window.removeEventListener('beforeunload', unload);
+			this.#runs++;
+			this.#abort?.abort();
+			stopIdleWorker();
+			for (const stop of this.#torn) stop();
+			const {
+				file,
+				identity,
+				facts,
+				conversions,
+				expanded,
+				limits,
+				selected,
+			} = this;
+			const values = unsecret(this.conversion, this.values);
+			const { input, output, recent } = this;
+			kept = {
+				file,
+				identity,
+				facts,
+				conversions,
+				expanded,
+				limits,
+				selected,
+				values,
+				input,
+				output,
+				recent,
+			};
 		});
+	}
+
+	get reportTitle() {
+		return this.report && this.#reported ? 'Report' : 'Failed';
 	}
 
 	get conversion(): Conversion | undefined {
 		return this.conversions[this.selected];
 	}
 
-	get targetLabels() {
-		return this.conversions.map((c) => c.label);
+	get cells(): Cell[] {
+		const { identity } = this;
+		return this.conversions.map((c, index) => ({
+			id: c.id,
+			index,
+			label: c.label,
+			via: c.steps ? `via ${viaOf(c).join(', ')}` : '',
+			waterfall: !!identity && !!c.waterfall?.(identity),
+			selected: index === this.selected,
+		}));
+	}
+
+	// direct ones come first
+	get direct() {
+		return this.conversions.filter((c) => !c.steps).length;
+	}
+
+	get directCells() {
+		return this.cells.slice(0, this.direct);
+	}
+
+	get routedCells() {
+		return this.cells.slice(this.direct);
+	}
+
+	get collapsed() {
+		return (
+			!this.expanded &&
+			this.conversions.length - this.direct > this.direct
+		);
+	}
+
+	get routedShown() {
+		return this.routedCells.length > 0 && !this.collapsed;
 	}
 
 	get details() {
 		const description = this.identity?.description ?? '';
 		const comma = description.indexOf(',');
-		return comma < 0 ? '' : description.slice(comma + 1).trim();
+		const parts = [
+			comma < 0 ? '' : description.slice(comma + 1).trim(),
+			...this.facts,
+		].filter(Boolean);
+		return [...new Set(parts)].join(', ');
+	}
+
+	get also() {
+		return this.identity?.also ?? [];
+	}
+
+	get errata() {
+		const { identity } = this;
+		return (
+			identity?.mime === ERRATA_MIME ||
+			this.also.some((part) => part.mime === ERRATA_MIME)
+		);
 	}
 
 	get extension() {
@@ -150,54 +666,132 @@ export default class SchemataShell extends Component {
 		return this.file ? formatBytes(this.file.size) : '';
 	}
 
+	get mismatch() {
+		const { identity } = this;
+		return identity
+			? `${identity.extension.toUpperCase()} ≠ ${identity.short}`
+			: '';
+	}
+
+	get ignoredText() {
+		return `${this.ignored} ignored`;
+	}
+
+	get bound(): Record<string, { max: number }> {
+		return this.limits[this.conversion?.id ?? ''] ?? {};
+	}
+
+	/** values within this file's limits */
+	get bounded(): Values {
+		const { bound } = this;
+		return Object.fromEntries(
+			Object.entries(this.values).map(([id, v]) => [
+				id,
+				typeof v === 'number' && bound[id]
+					? Math.min(v, bound[id].max)
+					: v,
+			]),
+		);
+	}
+
 	get rows(): SettingRow[] {
-		const settings = this.conversion?.settings ?? [];
-		return settings
-			.filter((s) => this.nerd || !s.nerd)
-			.map((s) => {
-				const value = this.values[s.id];
-				const ranged =
-					s.type === 'slider' ||
-					s.type === 'number';
-				const unit = ranged ? s.unit : undefined;
-				return {
-					id: s.id,
-					label: s.label,
-					type: s.type,
-					min: ranged ? s.min : 0,
-					max: ranged ? s.max : 0,
-					step: ranged ? s.step : 1,
-					unit,
-					items:
-						s.type === 'choice'
-							? s.items
-							: [],
-					number:
-						typeof value === 'number'
-							? value
-							: 0,
-					on: value === true,
-					readout: (v: number) =>
-						unit
-							? `${whole(v)} ${unit}`
-							: whole(v),
-				};
-			});
+		const settings = (this.conversion?.settings ?? []).filter(
+			(s) => this.nerd || !s.nerd,
+		);
+		const values = this.bounded;
+		const grouped = new Set(settings.map((s) => s.group)).size > 1;
+		return settings.map((s, i) => {
+			const value = values[s.id];
+			const ranged =
+				s.type === 'slider' || s.type === 'number';
+			const unit = ranged ? s.unit : undefined;
+			const max = ranged
+				? Math.min(
+						s.max,
+						this.bound[s.id]?.max ?? s.max,
+					)
+				: s.type === 'text'
+					? s.max
+					: 0;
+			return {
+				id: s.id,
+				label: s.label,
+				heading:
+					grouped &&
+					s.group !== settings[i - 1]?.group
+						? s.group
+						: undefined,
+				type: s.type,
+				ranged,
+				min: ranged ? s.min : 0,
+				max,
+				step: ranged ? s.step : 1,
+				unit,
+				range: ranged ? `${s.min}–${max}` : undefined,
+				items: s.type === 'choice' ? s.items : [],
+				number: typeof value === 'number' ? value : 0,
+				text: typeof value === 'string' ? value : '',
+				secret: s.type === 'text' && !!s.secret,
+				required: s.type === 'text' && !!s.required,
+				on: value === true,
+				off:
+					s.offWhen !== undefined &&
+					this.values[s.offWhen] === true,
+				readout: (v: number) =>
+					unit ? `${whole(v)} ${unit}` : whole(v),
+			};
+		});
+	}
+
+	get bare() {
+		return !!this.conversion && !this.rows.length;
 	}
 
 	get idle() {
 		return this.phase === 'idle';
 	}
 
+	get busy() {
+		return !this.idle;
+	}
+
+	/** a required text setting is empty */
+	get missing() {
+		const { values } = this;
+		return (this.conversion?.settings ?? []).some(
+			(s) =>
+				s.type === 'text' &&
+				s.required === true &&
+				!values[s.id] &&
+				!(s.offWhen && values[s.offWhen] === true),
+		);
+	}
+
 	get runDisabled() {
-		return !this.conversion || !this.idle;
+		return (
+			!this.idle ||
+			this.loading ||
+			!this.conversion ||
+			this.missing
+		);
+	}
+
+	get copied() {
+		return this.status === 'Copied';
+	}
+
+	get cancelled() {
+		return this.idle && this.status === 'Cancelled';
 	}
 
 	get route() {
 		const { identity, conversion } = this;
 		if (!identity || !conversion) return '';
-		const from = identity.mime.split('/')[1]!.replace(/^x-/, '');
-		return `${from.toUpperCase()} → ${conversion.label}`;
+		return [
+			identity.short,
+			...viaOf(conversion),
+			conversion.label,
+		].join(' → ');
 	}
 
 	get percent() {
@@ -216,33 +810,123 @@ export default class SchemataShell extends Component {
 			: [];
 	}
 
+	get isText() {
+		return this.output?.preview === 'text';
+	}
+
 	load = async (file: File) => {
 		const load = ++this.#loads;
+		fresh = true;
+		this.reset();
 		this.tear();
+		// recent keeps it
+		drop(this.output);
+		this.output = null;
 		this.error = '';
-		// unchanged write reruns shift
-		if (this.sending) this.sending = false;
+		this.failure = '';
+		this.sending = false;
 		this.file = file;
-		this.identity = null;
-		this.conversions = [];
+		this.loading = true;
+		let shown: Promise<View | null> = Promise.resolve(null);
 		try {
 			const identity = await identify(file);
 			if (load !== this.#loads) return;
 			this.identity = identity;
-			this.conversions = conversionsFor(identity);
-			this.pick(0);
+			void detailsFor(file, identity).then(
+				(facts) => {
+					if (load === this.#loads)
+						this.facts = facts;
+				},
+				() => undefined,
+			);
+			// unfiltered until checks finish
+			this.offer(conversionsFor(identity));
+			if (identity.kind !== 'binary')
+				shown = view(
+					file,
+					identity.kind,
+					identity.mime,
+				);
+			const loaded = Promise.all([
+				shown,
+				conversionsForFile(file, identity).then(
+					async (fits) => {
+						// registry only, no bytes
+						const offered = [
+							...fits,
+							...routesFor(
+								identity,
+								fits,
+							),
+						];
+						return [
+							offered,
+							fits.length,
+							await limitsOf(
+								file,
+								identity,
+								offered,
+							),
+						] as const;
+					},
+				),
+			]);
+			this.#checked = loaded.catch(() => undefined);
+			const [input, [offered, direct, limits]] = await loaded;
+			if (load !== this.#loads) {
+				drop(input);
+				return;
+			}
+			this.input = input;
+			this.limits = limits;
+			if (
+				offered.length !== this.conversions.length ||
+				direct !== this.direct
+			)
+				this.offer(offered);
+			this.loading = false;
 		} catch (error) {
+			void shown.then(
+				(v) => v !== this.input && drop(v),
+				() => undefined,
+			);
 			if (load !== this.#loads) return;
+			this.loading = false;
 			this.file = null;
-			this.error =
-				error instanceof Error
-					? error.message
-					: String(error);
+			this.error = message(error);
 		}
 	};
 
+	offer = (conversions: Conversion[]) => {
+		const wanted = targetFor.get(this.identity?.mime ?? '');
+		const id = conversions.some((c) => c.id === wanted)
+			? wanted
+			: this.conversion?.id;
+		this.conversions = conversions;
+		const index = Math.max(
+			0,
+			conversions.findIndex((c) => c.id === id),
+		);
+		if (index >= this.direct) this.expanded = true;
+		this.pick(index);
+	};
+
+	expand = () => {
+		this.expanded = true;
+		// the pressed cell disappears
+		requestAnimationFrame(() =>
+			document
+				.querySelector<HTMLElement>(
+					'.sch-routed [role="radio"]',
+				)
+				?.focus(),
+		);
+	};
+
 	files = (files: File[]) => {
-		if (files[0]) void this.load(files[0]);
+		if (!files[0]) return;
+		void this.load(files[0]);
+		this.ignored = files.length - 1;
 	};
 
 	dragOver = (event: DragEvent) => event.preventDefault();
@@ -254,66 +938,215 @@ export default class SchemataShell extends Component {
 
 	clear = () => {
 		this.#loads++;
+		this.reset();
 		this.file = null;
+		this.loading = false;
+	};
+
+	reset = () => {
+		this.cancel();
+		this.phase = 'idle';
 		this.identity = null;
+		this.facts = [];
 		this.conversions = [];
+		this.expanded = false;
+		this.limits = {};
+		this.ignored = 0;
+		this.values = {};
+		this.#ownValues.clear();
+		drop(this.input);
+		this.input = null;
 	};
 
 	pick = (index: number) => {
 		this.selected = index;
-		this.values = initialValues(this.conversion?.settings ?? []);
+		const { conversion } = this;
+		if (!conversion) {
+			this.values = {};
+			return;
+		}
+		this.values =
+			this.#ownValues.get(conversion.id) ??
+			settingsFor.get(conversion.id) ??
+			initialValues(conversion.settings);
 	};
 
-	setValue = (id: string, value: number | boolean) => {
+	choose = (index: number) => {
+		// runs keep their target
+		if (this.busy) return;
+		this.failure = '';
+		if (index === this.selected) return;
+		this.pick(index);
+		const { conversion, identity } = this;
+		if (conversion && identity)
+			targetFor.set(identity.mime, conversion.id);
+	};
+
+	setValue = (id: string, value: number | boolean | string) => {
+		if (this.busy) return;
 		this.values = { ...this.values, [id]: value };
+		const { conversion } = this;
+		if (!conversion) return;
+		this.#ownValues.set(conversion.id, this.values);
+		settingsFor.set(
+			conversion.id,
+			unsecret(conversion, this.values),
+		);
 	};
 
-	setChoice = (id: string, index: number) => this.setValue(id, index);
+	typed = (id: string, event: Event) =>
+		this.setValue(id, (event.target as HTMLInputElement).value);
+
+	// before field drops text
+	settle = (row: SettingRow, event: FocusEvent) => {
+		const field = event.target as HTMLInputElement;
+		if (field.getAttribute('role') !== 'spinbutton') return;
+		if (!/^\s*[-+]?\d+\s*$/.test(field.value)) return;
+		const typed = Number(field.value);
+		this.setValue(
+			row.id,
+			Math.min(Math.max(typed, row.min), row.max),
+		);
+	};
+
+	// typing replaces the value
+	selectAll = (event: Event) => {
+		const field = event.target;
+		if (field instanceof HTMLInputElement) field.select();
+	};
 
 	setNerd = (on: boolean) => {
 		this.nerd = on;
+		turbo.set(on);
+	};
+
+	flash = async (word: string, ms: number) => {
+		const at = ++this.#flashes;
+		this.status = word;
+		await wait(ms);
+		if (at === this.#flashes) this.status = '';
+	};
+
+	cancel = () => {
+		if (this.phase === 'stopping') return;
+		const active = !this.idle;
+		const stop = ++this.#runs;
+		this.#abort?.abort();
+		this.#abort = null;
+		this.progress = 0;
+		const work = this.#work;
+		this.#work = null;
+		if (active) void this.flash('Cancelled', CANCELLED_MS);
+		if (!work) {
+			this.phase = 'idle';
+			return;
+		}
+		this.phase = 'stopping';
+		const settle = () => {
+			if (stop !== this.#runs || this.phase !== 'stopping')
+				return;
+			this.phase = 'idle';
+			void this.flash('Cancelled', CANCELLED_MS);
+		};
+		work.then(settle, settle);
 	};
 
 	run = async () => {
+		if (!this.idle) {
+			this.cancel();
+			return;
+		}
 		const { file, identity, conversion } = this;
-		if (!file || !identity || !conversion || !this.idle) return;
-		const started = performance.now();
+		if (!file || !identity || !conversion) return;
+		const values = this.bounded;
+		const token = ++this.#runs;
+		const current = () => token === this.#runs;
+		this.#abort = new AbortController();
+		this.status = '';
+		this.tear();
+		drop(this.output);
+		this.output = null;
 		this.error = '';
+		this.failure = '';
 		this.progress = 0;
 		this.phase = 'prep';
+		const via = conversion.steps
+			? [
+					{
+						label: 'Via',
+						value: viaOf(conversion).join(
+							' → ',
+						),
+					},
+				]
+			: [];
+		// hold is not work
+		const started = performance.now();
+		let ended = 0;
+		const took = () =>
+			duration((ended || performance.now()) - started);
 		try {
 			const work = conversion.run(
 				file,
 				identity,
-				this.values,
+				values,
 				(f) => {
-					this.progress = f;
+					if (current()) this.progress = f;
 				},
+				this.#abort.signal,
 			);
-			// avoid unhandled early rejection
-			work.catch(() => undefined);
+			this.#work = work;
+			const stamp = () => {
+				ended = performance.now();
+			};
+			// also avoids unhandled rejection
+			work.then(stamp, stamp);
 			await wait(PREP_MS);
+			if (!current()) return;
 			this.phase = 'run';
 			const blob = await work;
-			const seconds = (performance.now() - started) / 1000;
+			if (!current()) return;
+			const time = took();
 			this.progress = 1;
 			await wait(FILL_MS);
-			const name = outputName(file.name, conversion.ext);
+			if (!current()) return;
+			const made =
+				blob instanceof File
+					? blob
+					: new File(
+							[blob],
+							outputName(
+								file.name,
+								conversion.ext,
+							),
+							{ type: blob.type },
+						);
 			const codecs = /codecs="([^"]*)"/.exec(blob.type)?.[1];
-			const made = new File([blob], name, {
-				type: blob.type,
-			});
-			await this.deliver(made);
-			this.recent = [made, ...this.recent].slice(0, RECENT);
-			const sha = await digestHex(
-				'SHA-256',
-				await blob.arrayBuffer(),
-			);
-			this.report = [
+			const shown = await view(made, kindOf(made.type));
+			if (!current()) {
+				drop(shown);
+				return;
+			}
+			this.show(shown);
+			this.#arrived = true;
+			const size = formatBytes(made.size);
+			this.recent = [
+				{
+					file: made,
+					label: `${conversion.label} · ${size} · ${made.name}`,
+				},
+				...this.recent,
+			].slice(0, RECENT);
+			const sha: ReportRow = {
+				label: 'SHA-256 out',
+				value: '…',
+			};
+			const report = [
 				{ label: 'Input', value: file.name },
 				{ label: 'Detected', value: identity.label },
 				{ label: 'Target', value: conversion.label },
-				{ label: 'Output', value: name },
+				...via,
+				{ label: 'Output', value: made.name },
 				// encoder can differ
 				...(codecs
 					? [{ label: 'Codecs', value: codecs }]
@@ -322,45 +1155,64 @@ export default class SchemataShell extends Component {
 					label: 'Size in',
 					value: formatBytes(file.size),
 				},
-				{
-					label: 'Size out',
-					value: formatBytes(blob.size),
-				},
-				{
-					label: 'Time',
-					value: `${seconds.toFixed(1)} s`,
-				},
-				{
-					label: 'SHA-256',
-					value: `${sha.slice(0, 4)}…${sha.slice(-4)}`,
-				},
+				{ label: 'Size out', value: size },
+				{ label: 'Time', value: time },
+				sha,
 			];
-			// later drop stays
-			if (this.file === file) this.clear();
+			this.report = report;
+			this.#reported = made;
+			void made
+				.arrayBuffer()
+				.then((bytes) => digestHex('SHA-256', bytes))
+				.then((hex) => {
+					if (this.report !== report) return;
+					this.report = report.map((row) =>
+						row === sha
+							? {
+									...row,
+									value: `${hex.slice(0, 8)}…${hex.slice(-8)}`,
+									copy: hex,
+								}
+							: row,
+					);
+				});
 		} catch (error) {
-			this.error =
-				error instanceof Error
-					? error.message
-					: String(error);
+			if (!current()) return;
+			this.failure = message(error);
+			this.report = [
+				{ label: 'Input', value: file.name },
+				{ label: 'Target', value: conversion.label },
+				...via,
+				...(error instanceof StepError
+					? [
+							{
+								label: 'Step',
+								value: `${error.step} · ${error.stepLabel}`,
+							},
+						]
+					: []),
+				{ label: 'Error', value: this.failure },
+				{ label: 'Time', value: took() },
+			];
+			this.#reported = null;
 		} finally {
-			this.phase = 'idle';
+			if (current()) {
+				this.phase = 'idle';
+				this.#abort = null;
+				this.#work = null;
+			}
 		}
 	};
 
+	show = (shown: View) => {
+		drop(this.output);
+		this.output = shown;
+		this.failure = '';
+	};
+
 	deliver = async (file: File) => {
-		if (this.output) URL.revokeObjectURL(this.output.url);
-		const preview = kindOf(file.type);
-		this.output = {
-			file,
-			url: URL.createObjectURL(file),
-			preview,
-			text:
-				preview === 'text'
-					? await file
-							.slice(0, PREVIEW_BYTES)
-							.text()
-					: '',
-		};
+		if (file !== this.#reported) this.tear();
+		this.show(await view(file, kindOf(file.type)));
 	};
 
 	// tiff, jxl cannot show
@@ -369,20 +1221,45 @@ export default class SchemataShell extends Component {
 		// stale elements still report
 		if (this.output?.url === src)
 			this.output = { ...this.output, preview: 'binary' };
+		if (this.input?.url === src) {
+			drop(this.input);
+			this.input = null;
+		}
 	};
 
-	get outputExtension(): string {
-		return (
-			this.output?.file.name
-				.split('.')
-				.pop()
-				?.toUpperCase() ?? ''
-		);
-	}
-
 	download = () => {
-		if (this.output)
-			saveBlob(this.output.file, this.output.file.name);
+		if (!this.output) return;
+		downloaded.add(this.output.file);
+		saveBlob(this.output.file, this.output.file.name);
+	};
+
+	copyOutput = async () => {
+		if (!this.output) return;
+		await this.write(await this.output.file.text());
+	};
+
+	copyRow = async (text: string) => {
+		if (await this.write(text))
+			void this.flash('Copied', COPIED_MS);
+	};
+
+	write = async (text: string) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			// unfocused or insecure pages
+			const active =
+				document.activeElement as HTMLElement | null;
+			const area = document.createElement('textarea');
+			area.value = text;
+			document.body.append(area);
+			area.select();
+			const done = document.execCommand('copy');
+			area.remove();
+			active?.focus();
+			return done;
+		}
 	};
 
 	reuse = () => {
@@ -410,26 +1287,130 @@ export default class SchemataShell extends Component {
 	tear = () => {
 		const ticket = this.#ticket;
 		if (!this.report) return;
-		if (!ticket || reducedMotion()) {
-			this.report = null;
-			return;
-		}
-		gsap.to(ticket, {
-			x: 16,
-			y: -48,
-			rotation: 7,
-			opacity: 0,
-			duration: 0.35,
-			ease: 'power2.in',
-			onComplete: () => {
-				this.report = null;
-			},
+		this.report = null;
+		if (ticket && !reducedMotion()) this.rip(ticket);
+	};
+
+	// inert copies tear
+	rip = (ticket: HTMLElement) => {
+		const shell = ticket.closest('.sch-shell');
+		const box = ticket.getBoundingClientRect();
+		const line = ticket
+			.querySelector('.sch-tear')
+			?.getBoundingClientRect();
+		const { width, height } = box;
+		if (!shell || !height) return;
+		const cut = Math.min(
+			line ? (line.top + line.bottom) / 2 - box.top : height,
+			height - TOOTH / 2,
+		);
+		const copy = () => {
+			const paper = ticket.cloneNode(true) as HTMLElement;
+			paper.classList.add('sch-torn');
+			paper.inert = true;
+			paper.setAttribute('aria-hidden', 'true');
+			Object.assign(paper.style, {
+				left: `${box.left}px`,
+				top: `${box.top}px`,
+				width: `${width}px`,
+				height: `${height}px`,
+			});
+			shell.append(paper);
+			return paper;
+		};
+		const edge = (floor: number) => {
+			const points = [];
+			for (
+				let x = 0, k = 0;
+				x < width + TOOTH;
+				x += TOOTH, k++
+			)
+				points.push(
+					`${Math.min(x, width)}px ${Math.min(cut + (k % 2 ? 1 : -1) * (TOOTH / 2), floor)}px`,
+				);
+			return points;
+		};
+		const piece = copy();
+		const stub = copy();
+		const front = { x: 0 };
+		const sink = { y: 0 };
+		const retract = () =>
+			gsap.set(stub, {
+				y: sink.y,
+				clipPath: `polygon(${[
+					...edge(height - sink.y),
+					`${width}px ${height - sink.y}px`,
+					`0 ${height - sink.y}px`,
+				].join()})`,
+			});
+		gsap.set(piece, {
+			clipPath: `polygon(0 0, ${width}px 0, ${edge(height)
+				.reverse()
+				.join()})`,
 		});
+		retract();
+		const stop = () => {
+			timeline.kill();
+			piece.remove();
+			stub.remove();
+			this.#torn.delete(stop);
+		};
+		const timeline = gsap
+			.timeline({ onComplete: stop })
+			.to(front, {
+				x: width,
+				duration: RIP_S,
+				ease: 'power1.in',
+				onUpdate: () =>
+					gsap.set(piece, {
+						transformOrigin: `${front.x}px ${cut}px`,
+						skewY: (SKEW * front.x) / width,
+					}),
+			})
+			.set(piece, { zIndex: 4 })
+			.to(piece, {
+				x: width * 0.12,
+				y: innerHeight - box.top + height * 0.4,
+				rotation: 22,
+				skewY: 0,
+				duration: FALL_S,
+				ease: 'power2.in',
+			})
+			.to(
+				sink,
+				{
+					y: height - cut + TOOTH / 2,
+					duration: RETRACT_S,
+					ease: 'power1.in',
+					onUpdate: retract,
+				},
+				RIP_S,
+			);
+		this.#torn.add(stop);
+	};
+
+	close = () => {
+		const ticket = this.#ticket;
+		const inside = ticket?.contains(document.activeElement);
+		this.tear();
+		if (inside)
+			ticket?.parentElement
+				?.querySelector<HTMLElement>('.sch-run')
+				?.focus();
+	};
+
+	escape = (event: KeyboardEvent) => {
+		if (event.key === 'Escape' && this.report) this.close();
 	};
 
 	print = modifier((ticket: HTMLElement) => {
 		this.#ticket = ticket;
-		if (reducedMotion()) return;
+		document.addEventListener('keydown', this.escape);
+		const stop = () => {
+			document.removeEventListener('keydown', this.escape);
+			this.#ticket = undefined;
+		};
+		if (reducedMotion()) return stop;
 		const full = ticket.scrollHeight;
 		const timeline = gsap.timeline();
 		timeline.set(ticket, { height: 0 });
@@ -449,7 +1430,88 @@ export default class SchemataShell extends Component {
 		timeline.set(ticket, { height: 'auto' });
 		return () => {
 			timeline.kill();
-			this.#ticket = undefined;
+			stop();
+		};
+	});
+
+	focusOnArrival = modifier(
+		(button: HTMLElement, [output]: [View | null]) => {
+			if (!output || !this.#arrived) return;
+			this.#arrived = false;
+			const phone = matchMedia(PHONE).matches;
+			const active = document.activeElement;
+			if (
+				active === document.body ||
+				active?.closest('.sch-run')
+			)
+				button.focus({ preventScroll: phone });
+			if (phone) requestAnimationFrame(this.showTicket);
+		},
+	);
+
+	// phone: ticket above output
+	showTicket = () => {
+		const ticket = this.#ticket;
+		const shell = ticket?.closest('.sch-shell');
+		const dock = ticket?.parentElement;
+		if (!ticket || !shell || !dock) return;
+		shell.scrollBy({
+			top:
+				dock.getBoundingClientRect().top -
+				ticket.scrollHeight -
+				16,
+			behavior: reducedMotion() ? 'auto' : 'smooth',
+		});
+	};
+
+	roving = modifier((group: HTMLElement) => {
+		const radios = () => [
+			...group.querySelectorAll<HTMLButtonElement>(
+				'[role="radio"]:not(:disabled)',
+			),
+		];
+		const mark = () => {
+			const all = radios();
+			const current =
+				all.find(
+					(r) =>
+						r.getAttribute(
+							'aria-checked',
+						) === 'true',
+				) ?? all[0];
+			for (const radio of all)
+				radio.tabIndex = radio === current ? 0 : -1;
+		};
+		const key = (event: KeyboardEvent) => {
+			const all = radios();
+			const at = all.indexOf(
+				event.target as HTMLButtonElement,
+			);
+			const next = {
+				ArrowRight: at + 1,
+				ArrowDown: at + 1,
+				ArrowLeft: at - 1,
+				ArrowUp: at - 1,
+				Home: 0,
+				End: all.length - 1,
+			}[event.key];
+			if (at < 0 || next === undefined) return;
+			event.preventDefault();
+			const radio = all[(next + all.length) % all.length];
+			radio?.focus();
+			radio?.click();
+		};
+		mark();
+		const observer = new MutationObserver(mark);
+		observer.observe(group, {
+			subtree: true,
+			childList: true,
+			attributeFilter: ['aria-checked', 'disabled'],
+		});
+		group.addEventListener('keydown', key);
+		return () => {
+			observer.disconnect();
+			group.removeEventListener('keydown', key);
 		};
 	});
 
@@ -476,20 +1538,91 @@ export default class SchemataShell extends Component {
 			y: from.top - to.top,
 			opacity: 0.3,
 			duration: 0.5,
-			ease: 'power2.inOut',
+			ease: 'power3.in',
 			clearProps: 'transform,opacity',
 		});
 	});
 
-	appear = modifier((module: HTMLElement) => {
-		if (reducedMotion()) return;
-		gsap.from(module, {
-			y: 12,
-			opacity: 0,
-			duration: 0.25,
-			ease: 'power2.out',
-			clearProps: 'transform,opacity',
-		});
+	appear = modifier((module: HTMLElement) => rise(module));
+
+	breakable = modifier((code: HTMLElement, [text]: [string]) =>
+		code.replaceChildren(
+			...text
+				.split(/(?<=[/.-])/)
+				.flatMap((part) => [
+					part,
+					document.createElement('wbr'),
+				]),
+		),
+	);
+
+	tumble = modifier((section: HTMLElement) => {
+		const scroll =
+			section.querySelector<HTMLElement>('.sch-scroll');
+		const grid = scroll?.querySelector<HTMLElement>('.sch-direct');
+		const due = fresh;
+		fresh = false;
+		if (!due || !scroll || !grid || reducedMotion()) {
+			rise(section);
+			// routed group renders later
+			if (scroll) requestAnimationFrame(() => reveal(scroll));
+			return;
+		}
+		let timeline: gsap.core.Timeline | null = null;
+		let live = true;
+		const seed = ++falls;
+		const settle = () =>
+			gsap.set([...grid.children], {
+				clearProps: 'transform,transformOrigin',
+			});
+		const start = () => {
+			if (!live) return;
+			clearTimeout(hold);
+			scroll.classList.remove('is-holding');
+			const at = timeline?.time() ?? 0;
+			timeline?.kill();
+			settle();
+			timeline = fall(scroll, grid, seed, end);
+			if (timeline) timeline.time(at);
+			else end();
+		};
+		const end = (event?: Event) => {
+			if (!live) return;
+			live = false;
+			clearTimeout(hold);
+			scroll.classList.remove('is-holding');
+			observer.disconnect();
+			for (const type of STOPS)
+				document.removeEventListener(type, end, true);
+			timeline?.kill();
+			settle();
+			scroll.classList.remove('is-tumbling');
+			reveal(scroll);
+			const pressed =
+				event?.type === 'pointerdown' &&
+				(event.target as Element).closest?.(
+					'[role="radio"]',
+				);
+			if (
+				pressed instanceof HTMLElement &&
+				grid.contains(pressed)
+			)
+				pressed.click();
+		};
+		// checked list replaces it
+		const observer = new MutationObserver(() =>
+			queueMicrotask(start),
+		);
+		observer.observe(grid, { childList: true });
+		for (const type of STOPS)
+			document.addEventListener(type, end, true);
+		scroll.classList.add('is-tumbling', 'is-holding');
+		const begin = () => {
+			if (!timeline) start();
+		};
+		const hold = setTimeout(begin, HOLD_MS);
+		void this.#checked.then(() => requestAnimationFrame(begin));
+		return end;
 	});
 
 	shift = modifier((flow: HTMLElement, [sending]: [boolean]) => {
@@ -504,8 +1637,75 @@ export default class SchemataShell extends Component {
 		});
 	});
 
+	// layout ignores animation transforms
+	trace = modifier((svg: SVGSVGElement) => {
+		const flow = svg.parentElement as HTMLElement;
+		const slots = [
+			'.sch-input',
+			'.sch-slot-to',
+			'.sch-slot-set',
+			'.sch-output',
+		].map((selector) => flow.querySelector<HTMLElement>(selector)!);
+		const box = (slot: HTMLElement) => {
+			let x = 0;
+			let y = 0;
+			for (
+				let at: HTMLElement | null = slot;
+				at && at !== flow;
+				at = at.offsetParent as HTMLElement | null
+			) {
+				x += at.offsetLeft;
+				y += at.offsetTop;
+			}
+			return {
+				left: x,
+				right: x + slot.offsetWidth,
+				top: y,
+				bottom: y + slot.offsetHeight,
+				middle: Math.round(y + slot.offsetHeight / 2),
+				centre: Math.round(x + slot.offsetWidth / 2),
+			};
+		};
+		type Box = ReturnType<typeof box>;
+		const elbow = (from: Box, to: Box) =>
+			`M${from.right} ${from.middle}H${Math.round((from.right + to.left) / 2)}V${to.middle}H${to.left}`;
+		const draw = () => {
+			const [input, to, set, output] = slots.map(box) as [
+				Box,
+				Box,
+				Box,
+				Box,
+			];
+			const legs = [
+				elbow(input, to),
+				`M${to.centre} ${to.bottom}V${set.top}`,
+				elbow(set, output),
+			];
+			svg.querySelectorAll('path').forEach((path, i) =>
+				path.setAttribute('d', legs[i] ?? ''),
+			);
+		};
+		const observer = new ResizeObserver(draw);
+		for (const element of [flow, ...slots])
+			observer.observe(element);
+		return () => observer.disconnect();
+	});
+
 	fill = modifier((bar: HTMLElement, [progress]: [number]) => {
 		bar.style.width = `${progress * 100}%`;
+	});
+
+	#wasIdle = true;
+
+	// the pressed button disappears
+	keepFocus = modifier((dock: HTMLElement, [idle]: [boolean]) => {
+		if (idle === this.#wasIdle) return;
+		this.#wasIdle = idle;
+		const active = document.activeElement;
+		if (active !== document.body && !dock.contains(active)) return;
+		dock.querySelector<HTMLElement>(
+			idle ? '.sch-run' : '.sch-cancel',
+		)?.focus();
 	});
 
 	<template>
@@ -519,6 +1719,11 @@ export default class SchemataShell extends Component {
 				@name="Schemata"
 				@kind="FILE CONVERTER"
 			/>
+			<span id="sch-waterfall" hidden>Waterfall</span>
+			<span
+				class="dt-sr-only sch-status"
+				role="status"
+			>{{this.status}}</span>
 
 			<header class="sch-top">
 				<LinkTo
@@ -551,12 +1756,41 @@ export default class SchemataShell extends Component {
 				{{this.shift this.sending}}
 			>
 				{{#unless this.sending}}
+					<svg
+						class="sch-path
+							{{unless
+								this.conversion
+								'is-dim'
+							}}"
+						aria-hidden="true"
+						{{this.trace}}
+					><path /><path /><path /></svg>
 					<section
-						class="sch-module sch-input"
+						class="sch-module sch-input
+							{{if
+								this.loading
+								'is-loading'
+							}}"
 						aria-label="Input"
+						aria-busy={{if
+							this.loading
+							"true"
+						}}
 						{{this.arrive this.file}}
 					>
-						<CanonRows @framed={{true}}>
+						{{#if this.loading}}
+							<div
+								class="sch-loading"
+							>
+								<CanonLoader
+									@cell={{10}}
+								/>
+							</div>
+						{{/if}}
+						<CanonRows
+							@framed={{true}}
+							inert={{this.loading}}
+						>
 							<CanonHeading
 								@text="Input"
 							/>
@@ -566,21 +1800,47 @@ export default class SchemataShell extends Component {
 								>
 									<strong
 										class="sch-type"
-									>{{if
+									>{{#if
+											this.errata
+										}}<span
+												class="sch-logo"
+												aria-hidden="true"
+											><IconSvg
+													@name="errata"
+												/></span>{{/if}}{{if
 											this.identity
 											this.identity.label
 											"Identifying"
 										}}</strong>
 									<code
 										class="sch-mime"
-									>{{this.identity.mime}}</code>
+										{{this.breakable
+											(if
+												this.identity
+												this.identity.mime
+												""
+											)
+										}}
+									></code>
 								</div>
+								{{#if
+									this.input
+								}}
+									<div
+										class="sch-preview sch-input-preview"
+									>
+										<Preview
+											@view={{this.input}}
+											@unshown={{this.unshown}}
+										/>
+									</div>
+								{{/if}}
 								<CanonRow
+									title={{this.file.name}}
 									@title="Name"
 									@detail={{this.file.name}}
 								/>
 								<CanonRow
-									class="sch-extension"
 									@title="Extension"
 									@detail={{this.extension}}
 								>
@@ -589,7 +1849,7 @@ export default class SchemataShell extends Component {
 									}}
 										<span
 											class="sch-mismatch"
-										>Mismatch</span>
+										>{{this.mismatch}}</span>
 									{{/if}}
 								</CanonRow>
 								<CanonRow
@@ -604,6 +1864,23 @@ export default class SchemataShell extends Component {
 										@title="Details"
 										@detail={{this.details}}
 									/>
+								{{/if}}
+								{{#if
+									this.also.length
+								}}
+									<div
+										class="sch-also"
+									>
+										{{#each
+											this.also
+											as |found|
+										}}
+											<CanonRow
+												@title="Also"
+												@detail={{found.label}}
+											/>
+										{{/each}}
+									</div>
 								{{/if}}
 								<CanonGrid>
 									<CanonButton
@@ -632,6 +1909,14 @@ export default class SchemataShell extends Component {
 									@row={{true}}
 								/>
 							{{/if}}
+							{{#if this.ignored}}
+								<CanonStatus
+									class="sch-ignored"
+									@text={{this.ignoredText}}
+									@tone="warn"
+									@row={{true}}
+								/>
+							{{/if}}
 						</CanonRows>
 					</section>
 
@@ -651,32 +1936,143 @@ export default class SchemataShell extends Component {
 								'is-dim'
 							}}"
 					>
-						{{#if this.conversion}}
-							<section
-								class="sch-module sch-targets"
-								{{this.appear}}
-							>
-								<CanonRows
-									@framed={{true}}
-								>
-									<CanonHeading
-										@text="Convert to"
-									/>
-									<CanonSegmented
-										@items={{this.targetLabels}}
-										@columns={{4}}
-										@selected={{this.selected}}
-										@onChange={{this.pick}}
-									/>
-								</CanonRows>
-							</section>
-							{{#if this.rows.length}}
-								<div
-									class="sch-link"
-									aria-hidden="true"
-								></div>
+						<div
+							class="sch-slot sch-slot-to"
+						>
+							{{#if this.conversion}}
 								<section
-									class="sch-module sch-settings"
+									class="sch-module sch-targets
+										{{unless
+											this.idle
+											'is-locked'
+										}}"
+									inert={{this.busy}}
+									{{this.tumble}}
+								>
+									<CanonRows
+										@framed={{true}}
+									>
+										<CanonHeading
+											@text="Convert to"
+										/>
+										<div
+											class="sch-scroll"
+										>
+											<div
+												class="sch-choices"
+												role="radiogroup"
+												aria-label="Convert to"
+												{{this.roving}}
+											>
+												<CanonGrid
+													class="canon-segmented sch-direct"
+													@columns={{4}}
+												>
+													{{#each
+														this.directCells
+														key="id"
+														as |cell|
+													}}
+														<Target
+															@cell={{cell}}
+															@pick={{this.choose}}
+														/>
+													{{/each}}
+												</CanonGrid>
+												{{#if
+													this.routedShown
+												}}
+													<CanonGrid
+														class="canon-segmented sch-routed"
+														@columns={{4}}
+													>
+														{{#each
+															this.routedCells
+															key="id"
+															as |cell|
+														}}
+															<Target
+																@cell={{cell}}
+																@pick={{this.choose}}
+															/>
+														{{/each}}
+													</CanonGrid>
+												{{/if}}
+											</div>
+											{{#if
+												this.collapsed
+											}}
+												<CanonGrid
+													class="sch-more-row"
+												>
+													<CanonButton
+														class="sch-more"
+														aria-expanded="false"
+														@kind="cell"
+														@text="More"
+														@onClick={{this.expand}}
+													/>
+												</CanonGrid>
+											{{/if}}
+										</div>
+									</CanonRows>
+								</section>
+							{{else}}
+								<section
+									class="sch-module sch-skeleton"
+								>
+									<CanonRows
+										@framed={{true}}
+									>
+										<CanonHeading
+											@text="Convert to"
+										/>
+										<div
+											class="sch-ghost-grid"
+											aria-hidden="true"
+										>
+											<span
+											></span><span
+											></span><span
+											></span><span
+											></span>
+											<span
+											></span><span
+											></span><span
+											></span><span
+											></span>
+										</div>
+									</CanonRows>
+								</section>
+							{{/if}}
+						</div>
+						<div
+							class="sch-link
+								{{unless
+									this.conversion
+									'is-dim'
+								}}
+								{{if
+									this.bare
+									'is-bare'
+								}}"
+							aria-hidden="true"
+						></div>
+						<div
+							class="sch-slot sch-slot-set
+								{{if
+									this.bare
+									'is-bare'
+								}}"
+						>
+							{{#if this.conversion}}
+								<section
+									class="sch-module sch-settings
+										{{unless
+											this.idle
+											'is-locked'
+										}}"
+									inert={{this.busy}}
 									{{this.appear}}
 								>
 									<CanonRows
@@ -685,146 +2081,342 @@ export default class SchemataShell extends Component {
 										<CanonHeading
 											@text="Settings"
 										/>
-										{{#each
-											this.rows
-											key="id"
-											as |row|
-										}}
-											<CanonRow
-												class="sch-setting"
-												data-setting={{row.id}}
-												@title={{row.label}}
-												@form="flush"
-												as |titleId|
-											>
+										<div
+											class="sch-scroll"
+										>
+											{{#each
+												this.rows
+												key="id"
+												as |row|
+											}}
 												{{#if
-													(is
-														row.type
-														"slider"
-													)
+													row.heading
 												}}
-													<CanonSlider
-														@value={{row.number}}
-														@min={{row.min}}
-														@max={{row.max}}
-														@step={{row.step}}
-														@readout={{row.readout}}
-														@labelledBy={{titleId}}
-														@onChange={{fn
-															this.setValue
-															row.id
-														}}
-													/>
-												{{else if
-													(is
-														row.type
-														"number"
-													)
-												}}
-													<CanonNumberField
-														@value={{row.number}}
-														@min={{row.min}}
-														@max={{row.max}}
-														@step={{row.step}}
-														@unit={{row.unit}}
-														@labelledBy={{titleId}}
-														@onChange={{fn
-															this.setValue
-															row.id
-														}}
-													/>
-												{{else if
-													(is
-														row.type
-														"choice"
-													)
-												}}
-													<CanonSegmented
-														aria-labelledby={{titleId}}
-														@items={{row.items}}
-														@selected={{row.number}}
-														@onChange={{fn
-															this.setChoice
-															row.id
-														}}
-													/>
-												{{else}}
-													<CanonSwitch
-														aria-labelledby={{titleId}}
-														@on={{row.on}}
-														@onChange={{fn
-															this.setValue
-															row.id
-														}}
-													/>
+													<div
+														class="sch-group"
+													>{{row.heading}}</div>
 												{{/if}}
-											</CanonRow>
-										{{/each}}
+												<CanonRow
+													class="sch-setting
+														{{if
+															row.off
+															'is-off'
+														}}"
+													data-setting={{row.id}}
+													aria-disabled={{if
+														row.off
+														"true"
+													}}
+													inert={{row.off}}
+													@title={{row.label}}
+													@detail={{row.range}}
+													@form="flush"
+													as |titleId|
+												>
+													{{#if
+														row.ranged
+													}}
+														{{#if
+															(is
+																row.type
+																"slider"
+															)
+														}}
+															<CanonSlider
+																@value={{row.number}}
+																@min={{row.min}}
+																@max={{row.max}}
+																@step={{row.step}}
+																@readout={{row.readout}}
+																@label={{row.label}}
+																@labelledBy={{titleId}}
+																@onChange={{fn
+																	this.setValue
+																	row.id
+																}}
+															/>
+														{{/if}}
+														<CanonNumberField
+															{{on
+																"blur"
+																(fn
+																	this.settle
+																	row
+																)
+																capture=true
+															}}
+															{{on
+																"focusin"
+																this.selectAll
+															}}
+															{{on
+																"click"
+																this.selectAll
+															}}
+															@value={{row.number}}
+															@min={{row.min}}
+															@max={{row.max}}
+															@step={{row.step}}
+															@unit={{row.unit}}
+															@label={{row.label}}
+															@labelledBy={{titleId}}
+															@onChange={{fn
+																this.setValue
+																row.id
+															}}
+														/>
+													{{else if
+														(is
+															row.type
+															"text"
+														)
+													}}
+														<span
+															class="canon-stepper sch-text"
+														>
+															<span
+																class="canon-stepper-centre"
+															>
+																<input
+																	class="canon-stepper-field"
+																	type={{if
+																		row.secret
+																		"password"
+																		"text"
+																	}}
+																	autocomplete="off"
+																	spellcheck="false"
+																	enterkeyhint="done"
+																	maxlength={{row.max}}
+																	required={{row.required}}
+																	placeholder={{if
+																		row.required
+																		"Required"
+																	}}
+																	aria-labelledby={{titleId}}
+																	value={{row.text}}
+																	{{on
+																		"input"
+																		(fn
+																			this.typed
+																			row.id
+																		)
+																	}}
+																/>
+															</span>
+														</span>
+													{{else if
+														(is
+															row.type
+															"choice"
+														)
+													}}
+														<CanonSegmented
+															aria-labelledby={{titleId}}
+															{{this.roving}}
+															@items={{row.items}}
+															@selected={{row.number}}
+															@onChange={{fn
+																this.setValue
+																row.id
+															}}
+														/>
+													{{else}}
+														<CanonSwitch
+															aria-labelledby={{titleId}}
+															@on={{row.on}}
+															@onChange={{fn
+																this.setValue
+																row.id
+															}}
+														/>
+													{{/if}}
+												</CanonRow>
+											{{/each}}
+										</div>
+									</CanonRows>
+								</section>
+							{{else}}
+								<section
+									class="sch-module sch-skeleton"
+								>
+									<CanonRows
+										@framed={{true}}
+									>
+										<CanonHeading
+											@text="Settings"
+										/>
+										<div
+											class="sch-ghost-rows"
+											aria-hidden="true"
+										>
+											<span
+											></span><span
+											></span><span
+											></span>
+										</div>
 									</CanonRows>
 								</section>
 							{{/if}}
-						{{else}}
-							<section
-								class="sch-module sch-skeleton"
-							>
-								<CanonRows
-									@framed={{true}}
-								>
-									<CanonHeading
-										@text="Convert to"
-									/>
-									<div
-										class="sch-ghost-grid"
-										aria-hidden="true"
-									>
-										<span
-										></span><span
-										></span><span
-										></span><span
-										></span>
-										<span
-										></span><span
-										></span><span
-										></span><span
-										></span>
-									</div>
-								</CanonRows>
-							</section>
-							<div
-								class="sch-link is-dim"
-								aria-hidden="true"
-							></div>
-							<section
-								class="sch-module sch-skeleton"
-							>
-								<CanonRows
-									@framed={{true}}
-								>
-									<CanonHeading
-										@text="Settings"
-									/>
-									<div
-										class="sch-ghost-rows"
-										aria-hidden="true"
-									>
-										<span
-										></span><span
-										></span><span
-										></span>
-									</div>
-								</CanonRows>
-							</section>
-						{{/if}}
+						</div>
 					</div>
 
 					<div
-						class="sch-line
+						class="sch-line sch-line-out
 							{{unless
 								this.conversion
 								'is-dim'
 							}}"
 						aria-hidden="true"
 					></div>
+					<div
+						class="sch-dock"
+						{{this.keepFocus this.idle}}
+					>
+						<button
+							class="sch-run is-{{this.phase}}
+								{{if
+									this.failure
+									'is-failed'
+								}}"
+							type="button"
+							disabled={{this.runDisabled}}
+							{{on "click" this.run}}
+						>
+							{{#if this.cancelled}}
+								<span
+									class="sch-chip"
+								>Cancelled</span>
+							{{else if this.idle}}
+								<span
+									class="sch-verb"
+								>{{if
+										this.failure
+										"Retry"
+										"Convert"
+									}}</span>
+								<span
+									class="sch-route"
+								>{{this.route}}</span>
+							{{else if
+								(is
+									this.phase
+									"prep"
+								)
+							}}
+								<span
+									class="sch-chip"
+								>Preparing</span>
+							{{else}}
+								<span
+									class="sch-fill"
+									{{this.fill
+										this.progress
+									}}
+								></span>
+								<span
+									class="sch-chip"
+								>{{if
+										(is
+											this.phase
+											"stopping"
+										)
+										"Stopping"
+										this.percent
+									}}</span>
+							{{/if}}
+						</button>
+						{{#unless this.idle}}
+							<button
+								class="sch-cancel"
+								type="button"
+								disabled={{is
+									this.phase
+									"stopping"
+								}}
+								{{on
+									"click"
+									this.cancel
+								}}
+							>
+								<span
+									class="sch-cancel-icon"
+									aria-hidden="true"
+								><Clear
+									/></span>Cancel
+							</button>
+						{{/unless}}
+						{{#if this.report}}
+							<div
+								class="sch-ticket
+									{{if
+										this.failure
+										'is-failed'
+									}}"
+								{{this.print}}
+							>
+								<div
+									class="sch-teeth"
+									aria-hidden="true"
+								></div>
+								<div
+									class="sch-paper"
+								>
+									<strong
+									>{{this.reportTitle}}</strong>
+									<dl>
+										{{#each
+											this.report
+											as |row|
+										}}
+											<div
+											>
+												<dt
+												>{{row.label}}</dt>
+												<dd
+												>
+													{{#if
+														row.copy
+													}}
+														<button
+															class="sch-digest"
+															type="button"
+															title={{row.copy}}
+															{{on
+																"click"
+																(fn
+																	this.copyRow
+																	row.copy
+																)
+															}}
+														>{{if
+																this.copied
+																"Copied"
+																row.value
+															}}</button>
+													{{else}}
+														{{row.value}}
+													{{/if}}
+												</dd>
+											</div>
+										{{/each}}
+									</dl>
+									<button
+										class="sch-tear"
+										type="button"
+										{{on
+											"click"
+											this.close
+										}}
+									>
+										<span
+										></span>Close<span
+										></span>
+									</button>
+								</div>
+							</div>
+						{{/if}}
+					</div>
 				{{/unless}}
 
 				<div class="sch-out">
@@ -833,6 +2425,10 @@ export default class SchemataShell extends Component {
 							{{if
 								this.output
 								'is-ready'
+							}}
+							{{if
+								this.failure
+								'is-failed'
 							}}"
 						aria-label="Output"
 					>
@@ -849,71 +2445,34 @@ export default class SchemataShell extends Component {
 									{{#if
 										this.output
 									}}
-										{{#if
-											(is
-												this.output.preview
-												"image"
-											)
-										}}
-											<img
-												src={{this.output.url}}
-												alt={{this.output.file.name}}
-												{{on
-													"error"
-													this.unshown
-												}}
-											/>
-										{{else if
-											(is
-												this.output.preview
-												"audio"
-											)
-										}}
-											{{! template-lint-disable require-media-caption }}
-											<audio
-												controls
-												src={{this.output.url}}
-												{{on
-													"error"
-													this.unshown
-												}}
-											></audio>
-										{{else if
-											(is
-												this.output.preview
-												"video"
-											)
-										}}
-											{{! template-lint-disable require-media-caption }}
-											<video
-												controls
-												src={{this.output.url}}
-												{{on
-													"error"
-													this.unshown
-												}}
-											></video>
-										{{else if
-											(is
-												this.output.preview
-												"text"
-											)
-										}}
-											<pre
-											>{{this.output.text}}</pre>
-										{{else}}
-											<span
-												class="sch-filetype"
-											>{{this.outputExtension}}</span>
-										{{/if}}
+										<Preview
+											@view={{this.output}}
+											@unshown={{this.unshown}}
+										/>
+									{{else if
+										this.failure
+									}}
+										<span
+											class="sch-filetype sch-failed"
+										>Failed</span>
 									{{else}}
 										<span
-											class="sch-vacant"
 										>Empty</span>
 									{{/if}}
 								</div>
+								{{#if
+									this.failure
+								}}
+									<CanonStatus
+										class="sch-failure"
+										@text={{this.failure}}
+										@tone="warn"
+										@row={{true}}
+									/>
+								{{/if}}
 								<CanonRow
 									class="sch-out-name"
+									title={{this.output.file.name}}
 									@title="Name"
 									@detail={{if
 										this.output
@@ -922,12 +2481,15 @@ export default class SchemataShell extends Component {
 									}}
 								/>
 								<CanonRow
-									class="sch-out-size"
 									@title="Size"
 									@detail={{this.outputSize}}
 								/>
 								<CanonGrid
-									@columns={{2}}
+									@columns={{if
+										this.isText
+										3
+										2
+									}}
 								>
 									<CanonButton
 										class="sch-reuse"
@@ -939,6 +2501,18 @@ export default class SchemataShell extends Component {
 										}}
 										@onClick={{this.reuse}}
 									/>
+									{{#if
+										this.isText
+									}}
+										<CanonButton
+											class="sch-copy"
+											@kind="cell"
+											@text="Copy"
+											@icon={{Copy}}
+											@flashesCopied={{true}}
+											@onClick={{this.copyOutput}}
+										/>
+									{{/if}}
 									{{#if
 										this.sending
 									}}
@@ -954,7 +2528,7 @@ export default class SchemataShell extends Component {
 											@kind="cell"
 											@text="Send to tool"
 											@disabled={{unless
-												this.output
+												this.tools.length
 												true
 											}}
 											@onClick={{this.send}}
@@ -963,8 +2537,12 @@ export default class SchemataShell extends Component {
 								</CanonGrid>
 								<CanonButton
 									class="sch-download"
+									{{this.focusOnArrival
+										this.output
+									}}
 									@kind="primary"
 									@text="Download"
+									@iconStyle="oversized"
 									@icon={{Save}}
 									@disabled={{unless
 										this.output
@@ -975,50 +2553,72 @@ export default class SchemataShell extends Component {
 							</CanonRows>
 						</div>
 					</section>
-					{{#if this.recent.length}}
-						<section
-							class="sch-recent"
-							aria-label="Recent"
-							{{this.appear}}
-						>
+					<section
+						class="sch-recent
+							{{unless
+								this.recent.length
+								'is-empty'
+							}}"
+						aria-label="Recent"
+					>
+						{{#if this.recent.length}}
 							<div
 								class="sch-link"
 								aria-hidden="true"
 							></div>
-							<div class="sch-module">
+							<div
+								class="sch-module"
+								{{this.appear}}
+							>
 								<CanonRows
 									@framed={{true}}
 								>
 									<CanonHeading
 										@text="Recent"
 									/>
-									<CanonGrid
-										@columns={{1}}
+									<div
+										class="sch-scroll"
 									>
-										{{#each
-											this.recent
-											as |file|
-										}}
-											<CanonButton
-												class="sch-recent-file"
-												@kind="cell"
-												@text={{file.name}}
-												@onClick={{fn
-													this.deliver
-													file
-												}}
-											/>
-										{{/each}}
-									</CanonGrid>
+										<CanonGrid
+											@columns={{1}}
+										>
+											{{#each
+												this.recent
+												as |made|
+											}}
+												<CanonButton
+													class="sch-recent-file"
+													title={{made.file.name}}
+													aria-current={{if
+														(is
+															made.file
+															this.output.file
+														)
+														"true"
+													}}
+													@kind="segment"
+													@selected={{is
+														made.file
+														this.output.file
+													}}
+													@text={{made.label}}
+													@onClick={{fn
+														this.deliver
+														made.file
+													}}
+												/>
+											{{/each}}
+										</CanonGrid>
+									</div>
 								</CanonRows>
 							</div>
-						</section>
-					{{/if}}
+						{{/if}}
+					</section>
 				</div>
 
 				{{#if this.sending}}
 					<div
-						class="sch-line"
+						class="sch-line sch-line-send"
 						aria-hidden="true"
 					></div>
 					<section
@@ -1054,82 +2654,6 @@ export default class SchemataShell extends Component {
 				{{/if}}
 			</main>
 
-			{{#unless this.sending}}
-				<div class="sch-dock">
-					{{#if this.report}}
-						<div
-							class="sch-ticket"
-							{{this.print}}
-						>
-							<div
-								class="sch-teeth"
-								aria-hidden="true"
-							></div>
-							<div class="sch-paper">
-								<strong
-								>Report</strong>
-								<dl>
-									{{#each
-										this.report
-										as |row|
-									}}
-										<div
-										>
-											<dt
-											>{{row.label}}</dt>
-											<dd
-											>{{row.value}}</dd>
-										</div>
-									{{/each}}
-								</dl>
-								<button
-									class="sch-tear"
-									type="button"
-									{{on
-										"click"
-										this.tear
-									}}
-								>
-									<span
-									></span>Close<span
-									></span>
-								</button>
-							</div>
-						</div>
-					{{/if}}
-					<button
-						class="sch-run is-{{this.phase}}"
-						type="button"
-						disabled={{this.runDisabled}}
-						{{on "click" this.run}}
-					>
-						{{#if this.idle}}
-							<span
-								class="sch-verb"
-							>Convert</span>
-							<span
-								class="sch-route"
-							>{{this.route}}</span>
-						{{else if
-							(is this.phase "prep")
-						}}
-							<span
-								class="sch-chip"
-							>Preparing</span>
-						{{else}}
-							<span
-								class="sch-fill"
-								{{this.fill
-									this.progress
-								}}
-							></span>
-							<span
-								class="sch-chip"
-							>{{this.percent}}</span>
-						{{/if}}
-					</button>
-				</div>
-			{{/unless}}
 		</div>
 	</template>
 }

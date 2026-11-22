@@ -179,6 +179,17 @@ export function loadEngine(
 	return readyPromise;
 }
 
+/** Ends the worker and rejects its calls; the next `loadEngine` starts a new one. */
+export function stopEngine(reason: unknown): void {
+	if (!worker) return;
+	worker.terminate();
+	worker = null;
+	readyPromise = null;
+	engineState = 'idle';
+	for (const entry of pending.values()) entry.reject(reason as Error);
+	pending.clear();
+}
+
 function call<T>(payload: Record<string, unknown>): Promise<T> {
 	const w = ensureWorker();
 	const id = nextId++;

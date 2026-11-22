@@ -105,7 +105,7 @@ const rrect = (x: number, y: number, w: number, h: number, r: number): Pt[] => {
 };
 
 // mulberry32
-const seeded =
+export const seeded =
 	(seed: number): Rnd =>
 	() => {
 		seed = (seed + 0x6d2b79f5) | 0;

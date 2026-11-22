@@ -86,7 +86,7 @@ function detectFormat(data: Uint8Array): ImageContainer | null {
 	return null;
 }
 
-const TIFF_TYPE_SIZE: Record<number, number> = {
+export const TIFF_TYPE_SIZE: Record<number, number> = {
 	1: 1,
 	2: 1,
 	3: 2,
@@ -383,7 +383,7 @@ interface JpegSegment {
 	payloadStart: number;
 }
 
-function jpegSegments(data: Uint8Array): JpegSegment[] {
+export function jpegSegments(data: Uint8Array): JpegSegment[] {
 	const view = new DataView(
 		data.buffer,
 		data.byteOffset,
@@ -551,7 +551,7 @@ interface PngChunk {
 	dataLength: number;
 }
 
-function pngChunks(data: Uint8Array): PngChunk[] {
+export function pngChunks(data: Uint8Array): PngChunk[] {
 	const view = new DataView(
 		data.buffer,
 		data.byteOffset,
@@ -661,7 +661,7 @@ interface RiffChunk {
 	dataLength: number;
 }
 
-function riffChunks(data: Uint8Array): RiffChunk[] {
+export function riffChunks(data: Uint8Array): RiffChunk[] {
 	const view = new DataView(
 		data.buffer,
 		data.byteOffset,

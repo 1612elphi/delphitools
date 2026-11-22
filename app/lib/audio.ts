@@ -1,21 +1,10 @@
 import { tracked } from '@glimmer/tracking';
+import { audioContext } from './audio-dsp';
+
+export * from './audio-dsp';
 
 const NOT_AUDIO = 'Only audio files are supported';
 const DECODE_FAILED = 'Failed to decode audio.';
-
-// chrome limits audio contexts
-let sharedContext: AudioContext | null = null;
-
-export function audioContext(): AudioContext {
-	sharedContext ??= new AudioContext();
-	return sharedContext;
-}
-
-export function channelsOf(buffer: AudioBuffer): Float32Array[] {
-	return Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-		buffer.getChannelData(i),
-	);
-}
 
 interface AudioIntakeHooks {
 	onLoad?: (file: File) => void;
@@ -163,103 +152,6 @@ export class ViewWindow {
 	};
 }
 
-export interface WaveformPeaks {
-	min: Float32Array;
-	max: Float32Array;
-}
-
-export function extractPeaks(
-	channels: Float32Array[],
-	buckets: number,
-): WaveformPeaks {
-	const length = channels[0]?.length ?? 0;
-	const min = new Float32Array(buckets);
-	const max = new Float32Array(buckets);
-	if (!length || buckets < 1) return { min, max };
-
-	for (let b = 0; b < buckets; b++) {
-		const from = Math.floor((b * length) / buckets);
-		const to = Math.max(
-			from + 1,
-			Math.floor(((b + 1) * length) / buckets),
-		);
-		let lo = Infinity;
-		let hi = -Infinity;
-		for (const channel of channels) {
-			for (let i = from; i < to; i++) {
-				const v = channel[i]!;
-				if (v < lo) lo = v;
-				if (v > hi) hi = v;
-			}
-		}
-		min[b] = lo;
-		max[b] = hi;
-	}
-	return { min, max };
-}
-
-export function drawWaveform(
-	ctx: CanvasRenderingContext2D,
-	peaks: WaveformPeaks,
-	width: number,
-	height: number,
-): void {
-	const mid = height / 2;
-	const columns = peaks.min.length;
-	for (let x = 0; x < columns; x++) {
-		const px = (x * width) / columns;
-		const w = Math.max(1, width / columns);
-		const top = mid - peaks.max[x]! * mid;
-		const bottom = mid - peaks.min[x]! * mid;
-		ctx.fillRect(px, top, w, Math.max(1, bottom - top));
-	}
-}
-
-export function encodeWav(
-	channels: Float32Array[],
-	sampleRate: number,
-	gain = 1,
-): Uint8Array<ArrayBuffer> {
-	const channelCount = channels.length;
-	const frames = channels[0]?.length ?? 0;
-	const dataBytes = frames * channelCount * 2;
-	const out = new ArrayBuffer(44 + dataBytes);
-	const view = new DataView(out);
-
-	const ascii = (offset: number, text: string) => {
-		for (let i = 0; i < text.length; i++)
-			view.setUint8(offset + i, text.charCodeAt(i));
-	};
-
-	ascii(0, 'RIFF');
-	view.setUint32(4, 36 + dataBytes, true);
-	ascii(8, 'WAVE');
-	ascii(12, 'fmt ');
-	view.setUint32(16, 16, true);
-	view.setUint16(20, 1, true);
-	view.setUint16(22, channelCount, true);
-	view.setUint32(24, sampleRate, true);
-	view.setUint32(28, sampleRate * channelCount * 2, true);
-	view.setUint16(32, channelCount * 2, true);
-	view.setUint16(34, 16, true);
-	ascii(36, 'data');
-	view.setUint32(40, dataBytes, true);
-
-	let offset = 44;
-	for (let i = 0; i < frames; i++) {
-		for (const channel of channels) {
-			const s = Math.max(-1, Math.min(1, channel[i]! * gain));
-			view.setInt16(
-				offset,
-				s < 0 ? s * 0x8000 : s * 0x7fff,
-				true,
-			);
-			offset += 2;
-		}
-	}
-	return new Uint8Array(out);
-}
-
 export function applyFades(
 	channels: Float32Array[],
 	sampleRate: number,
@@ -395,52 +287,4 @@ export function integratedLufs(
 	if (gated.length === 0) return NaN;
 
 	return loudness(mean(gated));
-}
-
-export function fftMagnitudes(samples: Float32Array): Float32Array {
-	const n = samples.length;
-	if (n === 0 || (n & (n - 1)) !== 0)
-		throw new Error('fft length must be a power of two');
-
-	const re = Float64Array.from(samples);
-	const im = new Float64Array(n);
-
-	for (let i = 1, j = 0; i < n; i++) {
-		let bit = n >> 1;
-		for (; j & bit; bit >>= 1) j ^= bit;
-		j ^= bit;
-		if (i < j) {
-			const t = re[i]!;
-			re[i] = re[j]!;
-			re[j] = t;
-		}
-	}
-
-	for (let len = 2; len <= n; len <<= 1) {
-		const angle = (-2 * Math.PI) / len;
-		const wRe = Math.cos(angle);
-		const wIm = Math.sin(angle);
-		for (let i = 0; i < n; i += len) {
-			let curRe = 1;
-			let curIm = 0;
-			for (let j = 0; j < len / 2; j++) {
-				const a = i + j;
-				const b = i + j + len / 2;
-				const tRe = re[b]! * curRe - im[b]! * curIm;
-				const tIm = re[b]! * curIm + im[b]! * curRe;
-				re[b] = re[a]! - tRe;
-				im[b] = im[a]! - tIm;
-				re[a] = re[a]! + tRe;
-				im[a] = im[a]! + tIm;
-				const nextRe = curRe * wRe - curIm * wIm;
-				curIm = curRe * wIm + curIm * wRe;
-				curRe = nextRe;
-			}
-		}
-	}
-
-	const magnitudes = new Float32Array(n / 2);
-	for (let i = 0; i < n / 2; i++)
-		magnitudes[i] = Math.hypot(re[i]!, im[i]!) / n;
-	return magnitudes;
 }

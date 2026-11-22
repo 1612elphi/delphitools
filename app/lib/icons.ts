@@ -86,6 +86,7 @@ import iDelete from '../icons/delete.svg?raw';
 import iDices from '../icons/dices.svg?raw';
 import iDot from '../icons/dot.svg?raw';
 import iDownload from '../icons/download.svg?raw';
+import iDragHandle from '../icons/drag-handle.svg?raw';
 import iDroplet from '../icons/droplet.svg?raw';
 import iDroplets from '../icons/droplets.svg?raw';
 import iEar from '../icons/ear.svg?raw';
@@ -202,7 +203,7 @@ import iScale from '../icons/scale.svg?raw';
 import iScaling from '../icons/scaling.svg?raw';
 import iScan from '../icons/scan.svg?raw';
 import iScanLine from '../icons/scan-line.svg?raw';
-import iSchemata from 'lucide-static/icons/replace.svg?raw';
+import iSchemata from '../icons/schemata.svg?raw';
 import iScissors from '../icons/scissors.svg?raw';
 import iScissorsLineDashed from '../icons/scissors-line-dashed.svg?raw';
 import iSearch from '../icons/search.svg?raw';
@@ -257,6 +258,7 @@ import iVariable from '../icons/variable.svg?raw';
 import iVectorSquare from '../icons/vector-square.svg?raw';
 import iVolumeX from '../icons/volume-x.svg?raw';
 import iWandSparkles from '../icons/wand-sparkles.svg?raw';
+import iWaterfall from '../icons/waterfall.svg?raw';
 import iWind from '../icons/wind.svg?raw';
 import iWorkflow from '../icons/workflow.svg?raw';
 import iWrench from '../icons/wrench.svg?raw';
@@ -353,6 +355,7 @@ export const icons: Record<string, string> = {
 	dices: iDices,
 	dot: iDot,
 	download: iDownload,
+	'drag-handle': iDragHandle,
 	droplet: iDroplet,
 	droplets: iDroplets,
 	ear: iEar,
@@ -524,6 +527,7 @@ export const icons: Record<string, string> = {
 	'vector-square': iVectorSquare,
 	'volume-x': iVolumeX,
 	'wand-sparkles': iWandSparkles,
+	waterfall: iWaterfall,
 	wind: iWind,
 	workflow: iWorkflow,
 	wrench: iWrench,

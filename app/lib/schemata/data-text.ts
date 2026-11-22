@@ -100,18 +100,76 @@ export interface Table {
 	rows: unknown[][];
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// writers recurse per level
+const MAX_DEPTH = 500;
+
+/**
+ * `value` with every reference back to an enclosing object (a YAML alias to its own ancestor) replaced by null, in place.
+ * Throws when nesting is deeper than `MAX_DEPTH`; walks iteratively, and shared subtrees once.
+ */
+export function acyclic(value: unknown): unknown {
+	const open = new Set<object>();
+	const heights = new Map<object, number>();
+	const stack: {
+		node: Record<string, unknown>;
+		keys: string[];
+		height: number;
+	}[] = [];
+	const enter = (node: object) => {
+		if (stack.length >= MAX_DEPTH) throw new Error('too deep');
+		open.add(node);
+		stack.push({
+			node: node as Record<string, unknown>,
+			keys: Object.keys(node).reverse(),
+			height: 1,
+		});
+	};
+	if (typeof value === 'object' && value) enter(value);
+	while (stack.length) {
+		const top = stack.at(-1)!;
+		const key = top.keys.pop();
+		if (key === undefined) {
+			stack.pop();
+			open.delete(top.node);
+			heights.set(top.node, top.height);
+			const parent = stack.at(-1);
+			if (parent)
+				parent.height = Math.max(
+					parent.height,
+					top.height + 1,
+				);
+			continue;
+		}
+		const child = top.node[key];
+		if (typeof child !== 'object' || !child) continue;
+		const height = heights.get(child);
+		if (open.has(child)) top.node[key] = null;
+		else if (height === undefined) enter(child);
+		else if (stack.length + height > MAX_DEPTH)
+			throw new Error('too deep');
+		else top.height = Math.max(top.height, height + 1);
+	}
+	return value;
+}
 
 /**
  * A table is an array of objects (columns are the union of their keys) or an array of arrays (the first is the header).
- * An object with one key is replaced by that key's value first, so `{ people: { person: [...] } }` is a table.
+ * An object with one key, or with one array among its values, is replaced by that value first,
+ * so `{ people: { person: [...] } }` and `{ title: 'x', people: [...] }` are tables.
  */
 export function tableOf(value: unknown): Table {
-	while (isRecord(value) && Object.keys(value).length === 1)
-		value = Object.values(value)[0];
+	while (isRecord(value)) {
+		const values = Object.values(value);
+		const arrays = values.filter(Array.isArray);
+		if (values.length === 1) value = values[0];
+		else if (arrays.length === 1) value = arrays[0];
+		else break;
+	}
 	if (Array.isArray(value) && value.length) {
-		if (value.every(Array.isArray)) {
+		if (value.every(Array.isArray) && value[0]!.length) {
 			const [header, ...rows] = value as unknown[][];
 			return { columns: header!.map(cellText), rows };
 		}
@@ -123,19 +181,25 @@ export function tableOf(value: unknown): Table {
 					),
 				),
 			];
-			return {
-				columns,
-				rows: value.map((row) =>
-					columns.map((c) => row[c]),
-				),
-			};
+			if (columns.length)
+				return {
+					columns,
+					rows: value.map((row) =>
+						columns.map((c) => row[c]),
+					),
+				};
 		}
 	}
-	throw new Error('not a table');
+	throw new Error('no rows found');
 }
+
+// xml 1.0 char production
+const NOT_XML_CHAR =
+	/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 const escapeXml = (text: string) =>
 	text
+		.replace(NOT_XML_CHAR, '')
 		.replaceAll('&', '&amp;')
 		.replaceAll('<', '&lt;')
 		.replaceAll('>', '&gt;')
@@ -170,18 +234,30 @@ export function htmlTable({ columns, rows }: Table): string {
 		.join('')}\t</tbody>\n</table>\n`;
 }
 
+// __proto__ is a name too
+const put = (out: object, key: string, value: unknown) =>
+	Object.defineProperty(out, key, {
+		value,
+		enumerable: true,
+		writable: true,
+		configurable: true,
+	});
+
 function elementValue(element: Element): unknown {
 	const out: Record<string, unknown> = {};
 	for (const attribute of element.attributes)
-		out[`@${attribute.name}`] = attribute.value;
+		put(out, `@${attribute.name}`, attribute.value);
 	let text = '';
 	for (const node of element.childNodes) {
 		if (node instanceof Element) {
 			const value = elementValue(node);
-			const seen = out[node.nodeName];
-			if (seen === undefined) out[node.nodeName] = value;
+			const name = node.nodeName;
+			const seen = Object.hasOwn(out, name)
+				? out[name]
+				: undefined;
+			if (seen === undefined) put(out, name, value);
 			else if (Array.isArray(seen)) seen.push(value);
-			else out[node.nodeName] = [seen, value];
+			else put(out, name, [seen, value]);
 		} else if (
 			node.nodeType === Node.TEXT_NODE ||
 			node.nodeType === Node.CDATA_SECTION_NODE
@@ -190,7 +266,7 @@ function elementValue(element: Element): unknown {
 	}
 	text = text.trim();
 	if (!Object.keys(out).length) return text;
-	if (text) out['#text'] = text;
+	if (text) put(out, '#text', text);
 	return out;
 }
 
@@ -199,7 +275,7 @@ export function xmlToValue(text: string): unknown {
 	const doc = new DOMParser().parseFromString(text, 'application/xml');
 	if (doc.querySelector('parsererror')) throw new Error('invalid XML');
 	const root = doc.documentElement;
-	return { [root.nodeName]: elementValue(root) };
+	return put({}, root.nodeName, elementValue(root));
 }
 
 const xmlName = (key: string) =>

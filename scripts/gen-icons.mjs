@@ -62,6 +62,7 @@ const EXTRA = [
 	'sliders-horizontal',
 	'star',
 	'swatch-book',
+	'waterfall',
 	...Object.values(FX_ICONS),
 	...errataIcons,
 	FX_ICON_FALLBACK,
@@ -102,6 +103,8 @@ const STAND_IN = {
 	substrata: 'brush',
 	errata: 'signature',
 	schemata: 'replace',
+	'drag-handle': 'grip-horizontal',
+	waterfall: 'droplets',
 };
 const lucideFile = (n) => STAND_IN[n] ?? n;
 const lucide = (n) =>
