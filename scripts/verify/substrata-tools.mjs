@@ -57,6 +57,21 @@ const press = async (label) => {
 	await sleep(300);
 	return !!b;
 };
+const tap = (key, code, modifiers = {}) =>
+	page.evaluate(
+		({ key, code, modifiers }) => {
+			document.body.dispatchEvent(
+				new KeyboardEvent('keydown', {
+					key,
+					code,
+					bubbles: true,
+					cancelable: true,
+					...modifiers,
+				}),
+			);
+		},
+		{ key, code, modifiers },
+	);
 const state = async (label) => {
 	const b = await cell(label);
 	return b
@@ -253,6 +268,43 @@ await (await cell('Fit')).focus();
 await page.keyboard.press('Tab');
 const next = await page.evaluate(() => document.activeElement.textContent.trim());
 check('keyboard: Tab moves along the bar', next === '100 %', next);
+
+await press('Fit');
+await sleep(250);
+const fittedZoom = (await vt())[0];
+await tap('1', 'Digit1', { ctrlKey: true });
+await sleep(250);
+const actualZoom = (await vt())[0];
+check(
+	'keys: Ctrl+1 gives 100 %',
+	Math.abs(actualZoom - 1) < 1e-3,
+	String(actualZoom),
+);
+await tap('à', 'Digit0', { ctrlKey: true });
+await sleep(250);
+const refitZoom = (await vt())[0];
+check(
+	'keys: AZERTY Ctrl+0 fits the viewport',
+	Math.abs(fittedZoom - 1) > 1e-3 &&
+		Math.abs(refitZoom - fittedZoom) < 1e-3,
+	`${refitZoom} vs ${fittedZoom}`,
+);
+await tap('&', 'Digit1', { ctrlKey: true });
+await sleep(250);
+const azertyZoom = (await vt())[0];
+check(
+	'keys: AZERTY Ctrl+1 gives 100 %',
+	Math.abs(azertyZoom - 1) < 1e-3,
+	String(azertyZoom),
+);
+await tap('с', 'KeyC');
+await sleep(250);
+names = await cells();
+check(
+	'keys: Cyrillic с selects Crop',
+	names.join() === 'Free,1:1,4:5,16:9',
+	names.join(),
+);
 
 await open(1400, 1000);
 await tool('move', 'crop');

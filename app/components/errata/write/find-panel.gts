@@ -20,6 +20,7 @@ import {
 } from 'delphitools-v2/lib/errata/write/find';
 import { writeStore } from 'delphitools-v2/lib/errata/write/store';
 import { MOD, editStore } from 'delphitools-v2/lib/errata/write/editor';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import {
 	closePanel,
 	isPanel,
@@ -70,10 +71,11 @@ export default class FindPanel extends Component {
 	prev = () => step(-1);
 
 	onKey = (event: KeyboardEvent) => {
-		const g = MOD(event) && event.key.toLowerCase() === 'g';
+		const key = shortcutKey(event);
+		const g = MOD(event) && key === 'g';
 		if (event.key === 'Enter' || g) step(event.shiftKey ? -1 : 1);
 		else if (event.key === 'Escape') closePanel();
-		else if (MOD(event) && event.key.toLowerCase() === 'f')
+		else if (MOD(event) && key === 'f')
 			(event.target as HTMLInputElement).select();
 		else return;
 		event.preventDefault();

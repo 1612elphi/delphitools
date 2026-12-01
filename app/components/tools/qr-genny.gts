@@ -38,6 +38,7 @@ import {
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import CodeSheetPicture from './qr-genny/picture';
 import {
@@ -580,7 +581,7 @@ export default class QrGennyTool extends Component {
 				editable(event.target)
 			)
 				return;
-			const key = event.key.toLowerCase();
+			const key = shortcutKey(event);
 			const redo =
 				(key === 'z' && event.shiftKey) || key === 'y';
 			if (key !== 'z' && key !== 'y') return;
