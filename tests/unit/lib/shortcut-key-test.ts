@@ -41,11 +41,14 @@ module('Unit | Lib | shortcut-key', function () {
 		assert.strictEqual(shortcutKey(keyEvent('٣', 'Digit3')), '3');
 	});
 
-	test('the unshifted digit row follows the physical key', function (assert) {
+	test('the digit row follows the physical key', function (assert) {
 		assert.strictEqual(shortcutKey(keyEvent('à', 'Digit0')), '0');
 		assert.strictEqual(shortcutKey(keyEvent('&', 'Digit1')), '1');
 		assert.strictEqual(shortcutKey(keyEvent('é', 'Digit2')), '2');
 		assert.strictEqual(shortcutKey(keyEvent('-', 'Digit6')), '6');
+		assert.strictEqual(shortcutKey(keyEvent(')', 'Minus')), '-');
+		assert.strictEqual(shortcutKey(keyEvent('=', 'Equal')), '=');
+		assert.strictEqual(shortcutKey(keyEvent('²', 'Backquote')), '`');
 		assert.strictEqual(
 			shortcutKey(
 				keyEvent('@', 'Digit2', { shiftKey: true }),
@@ -56,7 +59,19 @@ module('Unit | Lib | shortcut-key', function () {
 			shortcutKey(
 				keyEvent('2', 'Digit2', { shiftKey: true }),
 			),
-			'2',
+			'@',
+		);
+		assert.strictEqual(
+			shortcutKey(keyEvent('°', 'Minus', { shiftKey: true })),
+			'_',
+		);
+		assert.strictEqual(
+			shortcutKey(keyEvent('+', 'Equal', { shiftKey: true })),
+			'+',
+		);
+		assert.strictEqual(
+			shortcutKey(keyEvent('~', 'Backquote', { shiftKey: true })),
+			'~',
 		);
 	});
 
