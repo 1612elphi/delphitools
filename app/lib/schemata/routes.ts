@@ -95,6 +95,9 @@ function routeSettings(steps: Conversion[]): Setting[] {
 						offWhen:
 							s.offWhen &&
 							prefix(i) + s.offWhen,
+						onWhen:
+							s.onWhen &&
+							prefix(i) + s.onWhen,
 						nerd: true,
 						group: step.label,
 					},

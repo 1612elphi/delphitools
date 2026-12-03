@@ -28,6 +28,8 @@ interface SettingBase {
 	nerd?: boolean;
 	/** switch id disabling this */
 	offWhen?: string;
+	/** switch id enabling this */
+	onWhen?: string;
 	/** owning route step */
 	group?: string;
 }
@@ -108,6 +110,11 @@ export interface Conversion {
 		/** A returned File keeps its own name; a plain Blob is named from the input and `ext`. */
 	) => Promise<Blob>;
 }
+
+/** True when the setting's switches disable it. */
+export const isOff = (s: Setting, values: Values) =>
+	(s.offWhen !== undefined && values[s.offWhen] === true) ||
+	(s.onWhen !== undefined && values[s.onWhen] !== true);
 
 export function initialValues(settings: Setting[]): Values {
 	return Object.fromEntries(settings.map((s) => [s.id, s.initial]));
@@ -995,13 +1002,17 @@ const CODECS: Record<string, string> = {
 const codecName = (codec: string) =>
 	CODECS[codec] ??
 	(codec.startsWith('pcm') ? 'PCM' : codec.toUpperCase());
-// vmaf 91, 96, 98
+// film vmaf 87–91/92–96/95–98
 const VIDEO_LEVELS: Partial<Record<VideoCodec, number[]>> = {
 	avc: [0.44, 0.6, 0.76],
 	hevc: [0.44, 0.6, 0.76],
 	vp9: [0.6, 0.8, 1],
 	av1: [0.6, 0.8, 1],
 };
+
+// short side in pixels
+const RESOLUTIONS = [0, 480, 720, 1080, 1440, 2160];
+const MIB = 1 << 20;
 
 function video(
 	container: Container,
@@ -1019,6 +1030,29 @@ function video(
 		// webcodecs encodes off-thread already
 		main: always,
 		check: hasVideo,
+		bounds: async (file) => {
+			const { width = 0, height = 0 } = await (
+				await import('./video')
+			).tracksOf(file);
+			const short = Math.min(width, height);
+			return {
+				limit: {
+					max: Math.max(
+						1,
+						Math.ceil(file.size / MIB),
+					),
+				},
+				// indices below source size
+				resolution: {
+					max: Math.max(
+						0,
+						RESOLUTIONS.filter(
+							(r) => r < short,
+						).length - 1,
+					),
+				},
+			};
+		},
 		settings: [
 			{
 				id: 'codec',
@@ -1027,7 +1061,33 @@ function video(
 				items: [...codecs.map(codecName), 'Copy'],
 				initial: 0,
 			},
-			QUALITY,
+			{ ...QUALITY, offWhen: 'fit' },
+			{
+				id: 'resolution',
+				label: 'Resolution',
+				type: 'choice',
+				items: RESOLUTIONS.map((r) =>
+					r ? `${r}p` : 'Keep',
+				),
+				initial: 0,
+			},
+			{
+				id: 'fit',
+				label: 'Fit size',
+				type: 'switch',
+				initial: false,
+			},
+			{
+				id: 'limit',
+				label: 'Size limit',
+				type: 'number',
+				min: 1,
+				max: 4096,
+				step: 1,
+				initial: 25,
+				unit: 'MB',
+				onWhen: 'fit',
+			},
 		],
 		async run(file, _identity, values, progress, signal) {
 			const { convertVideo } = await import('./video');
@@ -1046,9 +1106,21 @@ function video(
 							),
 						]
 					: 'copy',
-				VIDEO_LEVELS[codec ?? codecs[0]!]![
-					values['quality'] as number
-				]!,
+				{
+					quality: VIDEO_LEVELS[
+						codec ?? codecs[0]!
+					]![values['quality'] as number]!,
+					shortSide:
+						RESOLUTIONS[
+							values[
+								'resolution'
+							] as number
+						] || undefined,
+					bytes: values['fit']
+						? (values['limit'] as number) *
+							MIB
+						: undefined,
+				},
 				progress,
 				signal,
 			);

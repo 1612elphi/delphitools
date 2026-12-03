@@ -271,7 +271,7 @@ const stops = await page.evaluate(async (longBase64) => {
 		return { size: blob.size, ms: Math.round(performance.now() - at) };
 	};
 	const out = {};
-	out.mp4 = await abortAfter((signal, progress) => video.convertVideo(long, 'mp4', ['avc'], 0.6, progress, signal), 1500);
+	out.mp4 = await abortAfter((signal, progress) => video.convertVideo(long, 'mp4', ['avc'], { quality: 0.6 }, progress, signal), 1500);
 	out.mp4After = await timed((signal) => video.convertAudio(long, 'wav', 0.5, false, () => {}, signal));
 	out.mp3 = await abortAfter((signal, progress) => video.convertAudio(long, 'mp3', 0.5, false, progress, signal), 50);
 	out.webm = await abortAfter(wrapped('webm', long, longId), 300);
@@ -333,6 +333,49 @@ check('cancel sheet: aborted between frames', stops.sheet.last < 1, JSON.stringi
 stopped('spectrogram');
 check('cancel spectrogram: the loop stops (next run not slowed)', stops.spectrogramAbortThen.ms < stops.spectrogramBefore.ms * 2 + 200, JSON.stringify([stops.spectrogramBefore, stops.spectrogramAbortThen]));
 check('cancel: a conversion after the aborts succeeds', stops.last.size > 0, JSON.stringify(stops.last));
+
+const MIB = 1 << 20;
+const sizing = await page.evaluate(async (longBase64, MIB) => {
+	const { CONVERSIONS, initialValues, isOff } = await import('/app/lib/schemata/convert.ts');
+	const video = await import('/app/lib/schemata/video.ts');
+	const long = new File([Uint8Array.from(atob(longBase64), (c) => c.charCodeAt(0))], 'long.mp4');
+	const run = async (codecs, options) => {
+		try {
+			const blob = await video.convertVideo(long, 'mp4', codecs, options, () => {}, new AbortController().signal);
+			const tracks = await video.tracksOf(blob);
+			return { size: blob.size, dims: `${tracks.width}x${tracks.height}` };
+		} catch (error) {
+			return { error: error.message };
+		}
+	};
+	const mp4 = CONVERSIONS.find((c) => c.id === 'mp4');
+	const values = initialValues(mp4.settings);
+	const limit = mp4.settings.find((s) => s.id === 'limit');
+	const quality = mp4.settings.find((s) => s.id === 'quality');
+	return {
+		input: long.size,
+		small: await run(['avc'], { quality: 0.6, shortSide: 480 }),
+		taller: await run(['avc'], { quality: 0.6, shortSide: 1080 }),
+		same: await run(['avc'], { quality: 0.6 }),
+		fit: await run(['avc'], { quality: 0.6, bytes: 1.5 * MIB }),
+		tiny: await run(['avc'], { quality: 0.6, bytes: MIB / 100 }),
+		copy: await run('copy', { quality: 0.6, shortSide: 480 }),
+		limitOff: isOff(limit, values),
+		limitOn: isOff(limit, { ...values, fit: true }),
+		qualityOn: isOff(quality, { ...values, fit: true }),
+		resolutions: mp4.settings.find((s) => s.id === 'resolution').items,
+		bound: (await mp4.bounds(long, null)).resolution.max,
+	};
+}, readFileSync(long).toString('base64'), MIB);
+console.log(JSON.stringify(sizing));
+check('resolution: the short side scales to 480, the long side follows', sizing.small.dims === '854x480', JSON.stringify(sizing.small));
+check('resolution: a cap above the short side keeps the size', sizing.taller.dims === '1280x720', JSON.stringify(sizing.taller));
+check('a same-codec re-encode is never larger than the input', sizing.same.size <= sizing.input, `${JSON.stringify(sizing.same)} in ${sizing.input}`);
+check('fit: lands between 85 and 100 % of the limit', sizing.fit.size <= 1.5 * MIB && sizing.fit.size >= 1.5 * MIB * 0.85, JSON.stringify(sizing.fit));
+check('fit: an unreachable limit fails', sizing.tiny.error === 'target too small', JSON.stringify(sizing.tiny));
+check('copy refuses a resize', sizing.copy.error === 'copy keeps size', JSON.stringify(sizing.copy));
+check('onWhen: the size limit is off until fit is on, quality off once it is', sizing.limitOff && !sizing.limitOn && sizing.qualityOn);
+check('resolution: sizes at or above a 720-line source are past its bound', sizing.resolutions[sizing.bound] === '480p', `${sizing.bound} ${sizing.resolutions.join()}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'sch-media-'));
 const ff = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args]);

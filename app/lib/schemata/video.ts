@@ -11,6 +11,7 @@ import {
 	Input,
 	type InputAudioTrack,
 	type InputTrack,
+	type InputVideoTrack,
 	MkvOutputFormat,
 	MovOutputFormat,
 	Mp3OutputFormat,
@@ -159,53 +160,233 @@ async function finish(
 	});
 }
 
+export interface VideoOptions {
+	/** mediabunny's 0 to 1 scale: a fixed quantiser where the encoder has one, else a bitrate */
+	quality: number;
+	/** largest short side in pixels; smaller videos keep their size */
+	shortSide?: number;
+	/** largest output in bytes, reached by searching the quantiser; replaces `quality` */
+	bytes?: number;
+}
+
+// fit audio, bits/s
+const FIT_AUDIO = 96_000;
+const FIT_FLOOR = 50_000;
+// mp4 index and headers
+const FIT_OVERHEAD = 0.98;
+const FIT_TRIES = 4;
+// accepted when this full
+const FIT_LOW = 0.85;
+// packets for bitrate estimate
+const FIT_SAMPLE = 2000;
+// halving measured avc/hevc only
+const H26X = { min: 10, max: 51, start: 26, halving: 6 };
+const VPX = { min: 40, max: 255, start: 128, halving: 24 };
+// chromium <145: vp9 0–63
+const VP9_OLD = { min: 10, max: 63, start: 32, halving: 6 };
+const chromium = Number(
+	/Chrom(?:e|ium)\/(\d+)/.exec(
+		globalThis.navigator?.userAgent ?? '',
+	)?.[1] ?? Infinity,
+);
+const QUANTISERS: Partial<Record<VideoCodec, typeof H26X>> = {
+	avc: H26X,
+	hevc: H26X,
+	vp9: chromium < 145 ? VP9_OLD : VPX,
+	av1: VPX,
+};
+
 /**
  * Writes the video to another container, with the audio carried over (re-encoded when the container needs another codec).
  * `codecs` is an order of preference: the video is re-encoded with the first one this browser can encode.
  * 'copy' re-encodes nothing and fails when a source codec is outside what mainstream players read from the container (`COPYABLE`).
- * `quality` is mediabunny's 0 to 1 scale: a fixed quantiser where the encoder has one, else a bitrate.
  * Measured on hardware HEVC (M3 Max, Chrome 157): the quantiser is 23 to 37 % smaller than a bitrate at equal VMAF.
+ * A re-encode in the source codec that comes out larger than the file, without a resize, is replaced by a copy where the container takes the source codecs.
  * The returned type names the codecs written.
  */
 export async function convertVideo(
 	file: Blob,
 	container: Container,
 	codecs: VideoCodec[] | 'copy',
-	quality: number,
+	options: VideoOptions,
 	onProgress: Progress,
 	signal: AbortSignal,
 ): Promise<Blob> {
 	const input = open(file);
 	try {
+		if (codecs === 'copy') {
+			if (options.shortSide || options.bytes)
+				throw new Error('copy keeps size');
+			return await toContainer(
+				input,
+				container,
+				'copy',
+				{},
+				onProgress,
+				signal,
+			);
+		}
+		const picture = await input.getPrimaryVideoTrack();
+		if (!picture) throw new Error('no video track');
+		const size = scaled(picture, options.shortSide);
+		const codec = await getFirstEncodableVideoCodec(codecs, {
+			width: size.width ?? picture.displayWidth,
+			height: size.height ?? picture.displayHeight,
+		});
+		if (!codec) throw new Error(`no ${codecs.join('/')} encoder`);
+		const encode = (
+			quality: Quality,
+			audioBits?: number,
+			progress = onProgress,
+		) =>
+			toContainer(
+				input,
+				container,
+				codec,
+				{ ...size, quality, audioBits },
+				progress,
+				signal,
+			);
+		if (options.bytes)
+			return await fit(
+				input,
+				container,
+				codec,
+				options.bytes,
+				encode,
+				onProgress,
+			);
+		const blob = await encode(new Quality(options.quality));
+		if (
+			blob.size < file.size ||
+			size.width ||
+			size.height ||
+			picture.codec !== codec
+		)
+			return blob;
 		return await toContainer(
 			input,
 			container,
-			codecs,
-			quality,
+			'copy',
+			{},
 			onProgress,
 			signal,
-		);
+		).catch(() => blob);
 	} finally {
 		input.dispose();
 	}
 }
 
+// mediabunny rounds to even
+function scaled(
+	picture: InputVideoTrack,
+	shortSide: number | undefined,
+): { width?: number; height?: number } {
+	const { displayWidth: width, displayHeight: height } = picture;
+	if (!shortSide || Math.min(width, height) <= shortSide) return {};
+	return width >= height ? { height: shortSide } : { width: shortSide };
+}
+
+// log size linear in quantiser
+async function fit(
+	input: Input,
+	container: Container,
+	codec: VideoCodec,
+	bytes: number,
+	encode: (
+		quality: Quality,
+		audioBits: number | undefined,
+		progress: Progress,
+	) => Promise<Blob>,
+	onProgress: Progress,
+): Promise<Blob> {
+	const seconds = await input.computeDuration();
+	const sound = await input.getPrimaryAudioTrack();
+	// linux chrome lacks aac
+	const audioBits =
+		sound &&
+		(await canEncodeAudio(audioCodecOf(container), {
+			numberOfChannels: sound.numberOfChannels,
+			sampleRate: sound.sampleRate,
+			quality: new Quality({ bitrate: FIT_AUDIO }),
+		}))
+			? FIT_AUDIO
+			: undefined;
+	const audioCost = sound
+		? (audioBits ??
+			(await sound.computePacketStats(FIT_SAMPLE))
+				.averageBitrate)
+		: 0;
+	// fallback without quantiser mode
+	const bitrate = Math.round(
+		(bytes * 8 * FIT_OVERHEAD) / seconds - audioCost,
+	);
+	if (!(seconds > 0) || !(bitrate >= FIT_FLOOR))
+		throw new Error('target too small');
+	const scale = QUANTISERS[codec]!;
+	const aim = (bytes * (1 + FIT_LOW)) / 2;
+	let over = scale.min - 1;
+	let under = scale.max + 1;
+	let best: Blob | undefined;
+	let previous: { q: number; size: number } | undefined;
+	let q = scale.start;
+	for (let i = 0; i < FIT_TRIES; i++) {
+		const blob = await encode(
+			new Quality({ quantizer: q, bitrate }),
+			audioBits,
+			(f) => onProgress((i + f) / FIT_TRIES),
+		);
+		if (blob.size <= bytes) {
+			if (blob.size >= bytes * FIT_LOW) return blob;
+			under = q;
+			if (!best || blob.size > best.size) best = blob;
+		} else over = q;
+		// bitrate fallback: sizes equal
+		if (previous?.size === blob.size) break;
+		const slope = previous
+			? (Math.log2(previous.size) - Math.log2(blob.size)) /
+				(q - previous.q)
+			: 0;
+		previous = { q, size: blob.size };
+		const next = Math.round(
+			q +
+				Math.log2(blob.size / aim) /
+					(slope > 0 ? slope : 1 / scale.halving),
+		);
+		const clamped = Math.min(Math.max(next, over + 1), under - 1);
+		if (clamped <= over || clamped >= under || clamped === q) break;
+		q = clamped;
+	}
+	if (!best) throw new Error('target too small');
+	return best;
+}
+
+// quicktime cannot play opus
+const audioCodecOf = (container: Container) =>
+	container === 'mp4' || container === 'mov' ? 'aac' : 'opus';
+
+interface Encoding {
+	width?: number;
+	height?: number;
+	quality?: Quality;
+	/** audio re-encode bitrate */
+	audioBits?: number;
+}
+
 async function toContainer(
 	input: Input,
 	container: Container,
-	codecs: VideoCodec[] | 'copy',
-	quality: number,
+	codec: VideoCodec | 'copy',
+	encoding: Encoding,
 	onProgress: Progress,
 	signal: AbortSignal,
 ): Promise<Blob> {
 	const format = new CONTAINERS[container]();
 	const output = new Output({ format, target: new BufferTarget() });
-	const picture = await input.getPrimaryVideoTrack();
-	if (!picture) throw new Error('no video track');
 
 	let video = {};
 	let audio = {};
-	if (codecs === 'copy') {
+	if (codec === 'copy') {
 		const held: (string | null)[] = COPYABLE[container] ?? [
 			...format.getSupportedVideoCodecs(),
 			...format.getSupportedAudioCodecs(),
@@ -219,18 +400,15 @@ async function toContainer(
 					`${container} excludes ${track.codec ?? 'unknown'}`,
 				);
 	} else {
-		const codec = await getFirstEncodableVideoCodec(codecs, {
-			width: picture.displayWidth,
-			height: picture.displayHeight,
-		});
-		if (!codec) throw new Error(`no ${codecs.join('/')} encoder`);
-		video = {
-			codec,
-			forceTranscode: true,
-			quality: new Quality(quality),
-		};
-		// quicktime cannot play opus
-		if (container === 'mp4' || container === 'mov')
+		const { width, height, quality, audioBits } = encoding;
+		video = { codec, forceTranscode: true, width, height, quality };
+		if (audioBits)
+			audio = {
+				codec: audioCodecOf(container),
+				forceTranscode: true,
+				quality: new Quality({ bitrate: audioBits }),
+			};
+		else if (audioCodecOf(container) === 'aac')
 			audio = { codec: 'aac' };
 	}
 
@@ -241,7 +419,7 @@ async function toContainer(
 			video,
 			audio,
 			// preferred mode re-encodes silently
-			...(codecs === 'copy' && { copy: { mode: 'forced' } }),
+			...(codec === 'copy' && { copy: { mode: 'forced' } }),
 		}),
 		output,
 		onProgress,

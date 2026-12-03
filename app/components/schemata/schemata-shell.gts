@@ -37,6 +37,7 @@ import {
 	detailsFor,
 	digestHex,
 	initialValues,
+	isOff,
 	outputName,
 	stopIdleWorker,
 	type Conversion,
@@ -124,6 +125,8 @@ interface SettingRow {
 	unit?: string;
 	range?: string;
 	items: string[];
+	/** past this file's bound */
+	disabled: number[];
 	number: number;
 	text: string;
 	secret: boolean;
@@ -684,13 +687,27 @@ export default class SchemataShell extends Component {
 	/** values within this file's limits */
 	get bounded(): Values {
 		const { bound } = this;
+		const settings = this.conversion?.settings ?? [];
 		return Object.fromEntries(
-			Object.entries(this.values).map(([id, v]) => [
-				id,
-				typeof v === 'number' && bound[id]
-					? Math.min(v, bound[id].max)
-					: v,
-			]),
+			Object.entries(this.values).map(([id, v]) => {
+				const max = bound[id]?.max;
+				if (
+					typeof v !== 'number' ||
+					max === undefined ||
+					v <= max
+				)
+					return [id, v];
+				const setting = settings.find(
+					(s) => s.id === id,
+				);
+				// invalid choice: use initial
+				return [
+					id,
+					setting?.type === 'choice'
+						? setting.initial
+						: max,
+				];
+			}),
 		);
 	}
 
@@ -705,11 +722,9 @@ export default class SchemataShell extends Component {
 			const ranged =
 				s.type === 'slider' || s.type === 'number';
 			const unit = ranged ? s.unit : undefined;
+			const cap = this.bound[s.id]?.max;
 			const max = ranged
-				? Math.min(
-						s.max,
-						this.bound[s.id]?.max ?? s.max,
-					)
+				? Math.min(s.max, cap ?? s.max)
 				: s.type === 'text'
 					? s.max
 					: 0;
@@ -729,14 +744,27 @@ export default class SchemataShell extends Component {
 				unit,
 				range: ranged ? `${s.min}–${max}` : undefined,
 				items: s.type === 'choice' ? s.items : [],
+				disabled:
+					s.type === 'choice' && cap !== undefined
+						? s.items
+								.map(
+									(
+										_,
+										i,
+									) => i,
+								)
+								.filter(
+									(i) =>
+										i >
+										cap,
+								)
+						: [],
 				number: typeof value === 'number' ? value : 0,
 				text: typeof value === 'string' ? value : '',
 				secret: s.type === 'text' && !!s.secret,
 				required: s.type === 'text' && !!s.required,
 				on: value === true,
-				off:
-					s.offWhen !== undefined &&
-					this.values[s.offWhen] === true,
+				off: isOff(s, this.values),
 				readout: (v: number) =>
 					unit ? `${whole(v)} ${unit}` : whole(v),
 			};
@@ -763,7 +791,7 @@ export default class SchemataShell extends Component {
 				s.type === 'text' &&
 				s.required === true &&
 				!values[s.id] &&
-				!(s.offWhen && values[s.offWhen] === true),
+				!isOff(s, values),
 		);
 	}
 
@@ -2215,6 +2243,7 @@ export default class SchemataShell extends Component {
 															aria-labelledby={{titleId}}
 															{{this.roving}}
 															@items={{row.items}}
+															@disabledIndices={{row.disabled}}
 															@selected={{row.number}}
 															@onChange={{fn
 																this.setValue
