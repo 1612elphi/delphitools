@@ -81,6 +81,14 @@
 	background: var(--canon-border);
 }
 
+.conv-file--shown {
+	box-shadow: inset var(--canon-frame) 0 0 var(--canon-primary);
+}
+
+.conv-file--shown .canon-row-title {
+	color: var(--canon-primary);
+}
+
 .conv-edge,
 .conv-checks,
 .conv-image,
