@@ -15,6 +15,14 @@ export const RELEASES: Release[] = [
 			'Schemata: Shrink a video to fit under a specific size limit. Handy for chat apps. Thanks, @ajsirota on GitHub!',
 			'IBAN Checker: Experiment. Check an IBAN or BIC. Requested by Adina.',
 			'Code Generator: Flip through a batch list on screen with the arrow keys. Thanks, @garbosz on GitHub!',
+			// ∑CG: 2.5.0 feature, Solo/Batch input in five tools
+			//   spec: one or two sentences; QR Generator, Barcode Generator, Image Converter, Image Ditherer and Base64 Image Encoder now open with a Solo / Batch choice like Schemata; in Batch the preview steps through the list with the pager or the arrow keys; QR Generator's "Single" type is now "Text"
+			//   sample: "QR Generator, Barcode Generator, Image Converter, Image Ditherer and Base64 Image Encoder: Pick Solo or Batch up top, like in Schemata. Step through a batch with the arrow keys."
+			'∑CG',
+			// ∑CG: 2.5.0 feature, Base64 Image Encoder batch export
+			//   spec: one sentence; Batch adds Download all and Zip, one .txt data URI per image
+			//   sample: "Base64 Image Encoder: Download every encoded image at once, or as a zip."
+			'∑CG',
 		],
 		fixes: [
 			'Keyboard shortcuts now work on Cyrillic and other non-Latin layouts. Thanks, @llgdd on GitHub!',
@@ -22,6 +30,10 @@ export const RELEASES: Release[] = [
 			'Substrata: Shearing can now be undone. Thanks, @llgdd on GitHub!',
 			'Page strips scroll with a regular mouse wheel, so long PDFs are reachable even without one of those cool horizontal scroll wheels. Thanks, @Misael-Bispo on GitHub!',
 			'iA Writer Quattro is gone. Long live Open Sans Condensed.',
+			// ∑CG: 2.5.0 change, info blocks removed from QR and Barcode Generator
+			//   spec: one short sentence; the About panels (inventor, year, description), the hint lines, the logo tip and the error-correction tooltip are gone from both generators
+			//   sample: "QR and Barcode Generator: Fewer info boxes, more room for the code."
+			'∑CG',
 		],
 		technical: [
 			'bun start works without Node.js installed. Thanks, @Valikzant on GitHub!',
