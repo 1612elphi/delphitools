@@ -22,7 +22,7 @@
 	font-display: swap;
 }
 
-// beats the kit's later :root; iOS sizes, kit scaled them for quattro
+// beats the kit's later :root; iOS sizes
 // Iosevka 400 and 700: Latin-1, punctuation, arrows, box drawing; no ligatures
 @font-face {
 	font-family: Iosevka;
@@ -74,20 +74,7 @@ textarea {
 	letter-spacing: inherit;
 }
 
-// the kit's own font and sizes
-html.classic:root {
-	--canon-font:
-		"iA Writer Quattro", ui-monospace, "Cascadia Mono", menlo,
-		monaco, consolas, monospace;
-	--canon-text-title2: 20px;
-	--canon-text-title3: 18px;
-	--canon-text-body: 15px;
-	--canon-text-subheadline: 13px;
-	--canon-text-footnote: 12px;
-	--canon-text-caption: 11px;
-}
-
-// classic font, subtitle burn-in and recipe export
+// subtitle burn-in and recipe export
 @font-face {
 	font-family: "iA Writer Quattro";
 	src: url("/fonts/iAWriterQuattroV.woff2") format("woff2");

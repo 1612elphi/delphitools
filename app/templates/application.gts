@@ -132,16 +132,6 @@ export default class ApplicationTemplate extends Component {
 						<CanonButton
 							class="dt-bar-pref"
 							@kind="cell"
-							@label="Toggle font"
-							@icon={{component
-								IconSvg
-								name="type"
-							}}
-							@onClick={{this.theme.toggleFont}}
-						/>
-						<CanonButton
-							class="dt-bar-pref"
-							@kind="cell"
 							@label="Toggle theme"
 							@icon={{component
 								IconSvg
