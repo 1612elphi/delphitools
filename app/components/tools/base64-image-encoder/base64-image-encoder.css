@@ -102,16 +102,35 @@
 	color: var(--canon-foreground);
 	font-family: var(--canon-font);
 	text-align: start;
+}
+
+.b64-pick {
+	padding-inline-start: 0;
 	cursor: pointer;
 }
 
-.b64-head:focus-visible {
+.b64-pick:focus-visible {
 	outline: var(--canon-frame) solid var(--canon-primary);
 	outline-offset: calc(-1 * var(--canon-frame));
 }
 
-.b64-head--lit {
-	background: var(--canon-accent-bg);
+.b64-index {
+	display: flex;
+	flex: none;
+	align-items: center;
+	align-self: stretch;
+	justify-content: flex-end;
+	inline-size: 36px;
+	margin-block: -10px;
+	padding-inline-end: 8px;
+	color: var(--canon-muted-foreground);
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-footnote);
+}
+
+.b64-pick--shown .b64-index {
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
 }
 
 .b64-thumb {

@@ -11,12 +11,16 @@ import CanonEmptyRow from 'delphicanon/components/canon-empty-row';
 import CanonGrid from 'delphicanon/components/canon-grid';
 import CanonHeading from 'delphicanon/components/canon-heading';
 import CanonRows from 'delphicanon/components/canon-rows';
+import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
+import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
+import Pager from 'delphitools-v2/components/tools/media/pager';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
 import {
 	maxBytes,
@@ -35,6 +39,8 @@ interface Encoded extends MosaicImage {
 }
 
 const thumbnailSide = 240;
+
+const INPUTS = ['Solo', 'Batch'];
 
 const Copy = <template><IconSvg @name="copy" /></template>;
 const Trash = <template><IconSvg @name="trash-2" /></template>;
@@ -84,6 +90,8 @@ export default class Base64ImageEncoder extends Component {
 	@tracked images: Encoded[] = [];
 	@tracked selected?: string;
 	@tracked skipped: string[] = [];
+	@tracked isBatch = false;
+	#queued: File[] = [];
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
@@ -92,20 +100,38 @@ export default class Base64ImageEncoder extends Component {
 				'b64Sample',
 			)
 		)
-			void drawnSample().then((file) => this.load(file));
+			void drawnSample().then((file) => this.queue(file));
+	}
+
+	get shownIndex() {
+		return Math.max(
+			0,
+			this.images.findIndex(
+				(image) => image.id === this.selected,
+			),
+		);
 	}
 
 	get shown() {
-		return this.images.find((image) => image.id === this.selected);
+		return this.images[this.shownIndex];
 	}
 
-	get lit() {
-		return this.images.length > 1 ? this.selected : undefined;
+	get strip() {
+		if (this.isBatch) return this.images;
+		return this.shown ? [this.shown] : [];
 	}
 
-	// ponytail: four sizes by count; past about 24 the strip clips; the encoded list names them all
+	get rows() {
+		return this.images.map((image, index) => ({
+			image,
+			number: `${index + 1}`,
+			shown: index === this.shownIndex,
+		}));
+	}
+
+	// ponytail: four sizes by count; past about 24 the strip clips; the batch list names them all
 	get thumbSize() {
-		const count = this.images.length;
+		const count = this.strip.length;
 		if (count === 1) return 'one';
 		if (count <= 6) return 'few';
 		return count <= 12 ? 'many' : 'lots';
@@ -115,8 +141,35 @@ export default class Base64ImageEncoder extends Component {
 		return this.images.length > 0 || this.skipped.length > 0;
 	}
 
-	loadFiles = (files: File[]) => {
-		for (const file of files) void this.load(file);
+	setInput = (index: number) => (this.isBatch = index === 1);
+
+	// the flow hands pending files over one call each, so gather them into one load
+	queue = (file: File) => {
+		if (this.#queued.push(file) === 1)
+			queueMicrotask(
+				() =>
+					void this.loadFiles(
+						this.#queued.splice(0),
+					),
+			);
+	};
+
+	loadFiles = async (files: File[]) => {
+		if (files.length > 1) this.isBatch = true;
+		for (const file of files) {
+			const image = await this.encode(file);
+			if (!image || this.isDestroying) continue;
+			const replaced =
+				this.isBatch || this.images.length > 1
+					? undefined
+					: this.shown;
+			this.images = replaced
+				? this.images.map((old) =>
+						old === replaced ? image : old,
+					)
+				: [...this.images, image];
+			this.selected = image.id;
+		}
 	};
 
 	allowDrop = (event: DragEvent) => {
@@ -129,10 +182,10 @@ export default class Base64ImageEncoder extends Component {
 		const files = [...(event.dataTransfer?.files ?? [])];
 		if (files.length === 0) return;
 		event.preventDefault();
-		this.loadFiles(files);
+		void this.loadFiles(files);
 	};
 
-	load = async (file: File) => {
+	encode = async (file: File): Promise<Encoded | undefined> => {
 		const name = file.name || 'image';
 		if (!matchesAccept(file, 'image/*')) {
 			this.skipped = [
@@ -159,27 +212,40 @@ export default class Base64ImageEncoder extends Component {
 			return;
 		}
 		const thumbnail = await thumbnailOf(dataUri);
-		if (this.isDestroying) return;
-		const raw = rawBase64(dataUri);
-		const image: Encoded = {
+		return {
 			id: crypto.randomUUID(),
 			name,
-			raw,
+			raw: rawBase64(dataUri),
 			dataUri,
 			bytes: file.size,
 			uriBytes: dataUri.length,
 			sizes: `${formatBytes(file.size)} → ${formatBytes(dataUri.length)}`,
 			thumbnail,
 		};
-		this.images = [image, ...this.images];
-		this.selected = image.id;
 	};
 
 	select = (id: string) => (this.selected = id);
 
+	stepBatch = (delta: number) => {
+		this.selected =
+			this.images[
+				Math.max(
+					0,
+					Math.min(
+						this.shownIndex + delta,
+						this.images.length - 1,
+					),
+				)
+			]?.id;
+	};
+
 	remove = (id: string) => {
+		const index = this.images.findIndex((image) => image.id === id);
 		this.images = this.images.filter((image) => image.id !== id);
-		if (this.selected === id) this.selected = this.images[0]?.id;
+		if (this.selected === id)
+			this.selected = (
+				this.images[index] ?? this.images[index - 1]
+			)?.id;
 	};
 
 	clearAll = () => {
@@ -188,6 +254,12 @@ export default class Base64ImageEncoder extends Component {
 		this.selected = undefined;
 	};
 
+	encodedFiles = () =>
+		this.images.map((image) => ({
+			name: `${image.name.replace(/\.[^.]*$/, '')}.txt`,
+			blob: new Blob([image.dataUri], { type: 'text/plain' }),
+		}));
+
 	copyRaw = (image: Encoded) => void this.toast.copy(image.raw);
 
 	copyUri = (image: Encoded) => void this.toast.copy(image.dataUri);
@@ -195,7 +267,8 @@ export default class Base64ImageEncoder extends Component {
 	<template>
 		<CanonSplit
 			class="b64-encoder"
-			{{filePaste this.load accept="image/*"}}
+			{{filePaste this.queue accept="image/*"}}
+			{{stepKeys this.stepBatch active=this.isBatch}}
 			{{on "dragover" this.allowDrop}}
 			{{on "drop" this.dropAnywhere}}
 		>
@@ -210,7 +283,7 @@ export default class Base64ImageEncoder extends Component {
 					<div
 						class="b64-drop-wrap
 							{{if
-								this.images.length
+								this.strip.length
 								'b64-drop-wrap--filled'
 							}}"
 					>
@@ -223,13 +296,13 @@ export default class Base64ImageEncoder extends Component {
 							@onFiles={{this.loadFiles}}
 							{{on "paste" keepPaste}}
 						/>
-						{{#if this.images.length}}
+						{{#if this.strip.length}}
 							<div
 								class="b64-drop-shown b64-drop-shown--{{this.thumbSize}}"
 								aria-hidden="true"
 							>
 								{{#each
-									this.images
+									this.strip
 									key="id"
 									as |image|
 								}}
@@ -265,46 +338,160 @@ export default class Base64ImageEncoder extends Component {
 				</CanonRows>
 			</:sidebar>
 			<:main>
-				{{#each this.images key="id" as |image|}}
+				<CanonRows @framed={{true}}>
+					<CanonHeading @text="Input" />
+					<CanonSegmented
+						@items={{INPUTS}}
+						@selected={{if
+							this.isBatch
+							1
+							0
+						}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
+					/>
+				</CanonRows>
+				{{#if this.isBatch}}
+					<Pager
+						@page={{this.shownIndex}}
+						@count={{this.images.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous image"
+						@next="Next image"
+					/>
+				{{/if}}
+				{{#let this.shown as |image|}}
+					{{#if image}}
+						<CanonRows
+							class="b64-block"
+							@framed={{true}}
+						>
+							<div class="b64-top">
+								<div
+									class="b64-head"
+								>
+									<span
+										class="b64-thumb"
+									>
+										<img
+											src={{image.dataUri}}
+											alt=""
+										/>
+									</span>
+									<span
+										class="b64-meta"
+									>
+										<span
+											class="b64-name"
+										>{{image.name}}</span>
+										<span
+											class="b64-size"
+										>{{image.sizes}}</span>
+									</span>
+								</div>
+								<CanonButton
+									class="b64-remove"
+									@kind="cell"
+									@icon={{Remove}}
+									@label="Remove"
+									@onClick={{fn
+										this.remove
+										image.id
+									}}
+								/>
+							</div>
+							<textarea
+								class="b64-text"
+								readonly
+								rows="4"
+								aria-label="Base64 data URI"
+								value={{image.dataUri}}
+								{{on
+									"focus"
+									selectAll
+								}}
+								{{on
+									"click"
+									selectAll
+								}}
+							></textarea>
+							<CanonGrid>
+								<CanonButton
+									class="b64-copy-raw"
+									@text="Copy Raw Base64"
+									@icon={{Copy}}
+									@onClick={{fn
+										this.copyRaw
+										image
+									}}
+								/>
+								<CanonButton
+									class="b64-copy-uri"
+									@kind="primary"
+									@text="Copy Data URI"
+									@icon={{Copy}}
+									@onClick={{fn
+										this.copyUri
+										image
+									}}
+								/>
+							</CanonGrid>
+						</CanonRows>
+					{{else}}
+						<CanonRows @framed={{true}}>
+							<CanonHeading
+								@text="Encoded"
+							/>
+							<CanonEmptyRow
+								@text="Data URI"
+							/>
+						</CanonRows>
+					{{/if}}
+				{{/let}}
+				{{#if this.isBatch}}
 					<CanonRows
-						class="b64-block"
+						class="b64-batch"
 						@framed={{true}}
 					>
-						<div class="b64-top">
+						<CanonHeading @text="Batch" />
+						{{#each
+							this.rows key="image.id"
+							as |row|
+						}}
 							<button
 								type="button"
-								class="b64-head
+								class="b64-head b64-pick
 									{{if
-										(isLit
-											this.lit
-											image.id
-										)
-										'b64-head--lit'
+										row.shown
+										'b64-pick--shown'
 									}}"
-								aria-pressed={{if
-									this.lit
-									(if
-										(isLit
-											this.lit
-											image.id
-										)
-										"true"
-										"false"
-									)
+								aria-current={{if
+									row.shown
+									"true"
 								}}
 								{{on
 									"click"
 									(fn
 										this.select
-										image.id
+										row.image.id
+									)
+								}}
+								{{on
+									"focus"
+									(fn
+										this.select
+										row.image.id
 									)
 								}}
 							>
 								<span
+									class="b64-index"
+								>{{row.number}}</span>
+								<span
 									class="b64-thumb"
 								>
 									<img
-										src={{image.dataUri}}
+										src={{row.image.dataUri}}
 										alt=""
 									/>
 								</span>
@@ -313,67 +500,27 @@ export default class Base64ImageEncoder extends Component {
 								>
 									<span
 										class="b64-name"
-									>{{image.name}}</span>
+									>{{row.image.name}}</span>
 									<span
 										class="b64-size"
-									>{{image.sizes}}</span>
+									>{{row.image.sizes}}</span>
 								</span>
 							</button>
-							<CanonButton
-								class="b64-remove"
-								@kind="cell"
-								@icon={{Remove}}
-								@label="Remove"
-								@onClick={{fn
-									this.remove
-									image.id
-								}}
+						{{else}}
+							<CanonEmptyRow
+								@text="Images"
 							/>
-						</div>
-						<textarea
-							class="b64-text"
-							readonly
-							rows="4"
-							aria-label="Base64 data URI"
-							value={{image.dataUri}}
-							{{on "focus" selectAll}}
-							{{on "click" selectAll}}
-						></textarea>
-						<CanonGrid>
-							<CanonButton
-								class="b64-copy-raw"
-								@text="Copy Raw Base64"
-								@icon={{Copy}}
-								@onClick={{fn
-									this.copyRaw
-									image
-								}}
+						{{/each}}
+						{{#if this.images.length}}
+							<DownloadAll
+								@kind="secondary"
+								@files={{this.encodedFiles}}
+								@zipName="base64.zip"
 							/>
-							<CanonButton
-								class="b64-copy-uri"
-								@kind="primary"
-								@text="Copy Data URI"
-								@icon={{Copy}}
-								@onClick={{fn
-									this.copyUri
-									image
-								}}
-							/>
-						</CanonGrid>
+						{{/if}}
 					</CanonRows>
-				{{else}}
-					<CanonRows @framed={{true}}>
-						<CanonHeading @text="Encoded" />
-						<CanonEmptyRow
-							@text="Data URI"
-						/>
-					</CanonRows>
-				{{/each}}
+				{{/if}}
 			</:main>
 		</CanonSplit>
 	</template>
-}
-
-function isLit(lit: string | undefined, id: string) {
-	return lit === id;
 }
