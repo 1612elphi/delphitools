@@ -36,9 +36,9 @@ import {
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
-import { isTypingTarget } from 'delphitools-v2/lib/typing-target';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import Pager from './media/pager';
 import CodeSheetPicture from './qr-genny/picture';
 import {
@@ -1007,25 +1007,6 @@ export default class QrGennyTool extends Component {
 		);
 	};
 
-	batchKeys = modifier(() => {
-		const keydown = (event: KeyboardEvent) => {
-			if (
-				!this.isBatch ||
-				isTypingTarget(event.target) ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey
-			)
-				return;
-			if (event.key === 'ArrowLeft') this.stepBatch(-1);
-			else if (event.key === 'ArrowRight') this.stepBatch(1);
-			else return;
-			event.preventDefault();
-		};
-		document.addEventListener('keydown', keydown);
-		return () => document.removeEventListener('keydown', keydown);
-	});
-
 	setContent = (value: string) => {
 		this.#remember();
 		this.content = value;
@@ -1384,7 +1365,7 @@ export default class QrGennyTool extends Component {
 			@collapsesTo={{240}}
 			{{filePaste this.readLogo accept="image/*"}}
 			{{this.undoKeys}}
-			{{this.batchKeys}}
+			{{stepKeys this.stepBatch active=this.isBatch}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
