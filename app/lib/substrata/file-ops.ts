@@ -107,9 +107,7 @@ export async function saveScene(asCopy = false): Promise<void> {
 		);
 		if (!asCopy && saved) handle = saved;
 		toast('saved');
-	} catch {
-		// save dialog cancelled
-	}
+	} catch {}
 }
 
 export function saveTemplate(): void {

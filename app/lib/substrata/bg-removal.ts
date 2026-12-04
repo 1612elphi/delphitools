@@ -146,9 +146,7 @@ function loadPipeline(): NonNullable<typeof pipePromise> {
 						pipe,
 						device: 'webgpu' as const,
 					};
-				} catch {
-					// no webgpu: wasm fallback
-				}
+				} catch {}
 			}
 			const pipe = (await pipeline(
 				'image-segmentation',

@@ -25,7 +25,5 @@ export const DEFAULT_SETTINGS: EditorSettings = {
 export function clearStoredSettings(): void {
 	try {
 		localStorage.removeItem('delphitools-editor-settings');
-	} catch {
-		// storage unavailable
-	}
+	} catch {}
 }

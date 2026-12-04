@@ -281,9 +281,7 @@ export default class Omnibox extends Component<OmniboxSignature> {
 			this.clearFile();
 			this.raw = text;
 			this.#scheduleRead();
-		} catch {
-			// clipboard read denied
-		}
+		} catch {}
 	};
 
 	feelingLucky = () => {

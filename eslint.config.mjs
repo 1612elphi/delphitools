@@ -67,6 +67,10 @@ export default defineConfig([
 		linterOptions: {
 			reportUnusedDisableDirectives: 'error',
 		},
+		// empty catch ignores optional browser apis
+		rules: {
+			'no-empty': ['error', { allowEmptyCatch: true }],
+		},
 	},
 	{
 		files: ['**/*.js'],

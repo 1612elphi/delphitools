@@ -32,7 +32,5 @@ export function initSubstrataFilterBackend(): void {
 				{ once: true },
 			);
 		}
-	} catch {
-		// no webgl backend
-	}
+	} catch {}
 }

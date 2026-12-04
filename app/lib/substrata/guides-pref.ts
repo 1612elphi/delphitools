@@ -48,8 +48,6 @@ export function toggleGuide(key: keyof GuidesPref): void {
 	pref = { ...pref, [key]: !pref[key] };
 	try {
 		window.localStorage.setItem(KEY, JSON.stringify(pref));
-	} catch {
-		// storage unavailable
-	}
+	} catch {}
 	for (const l of listeners) l();
 }
