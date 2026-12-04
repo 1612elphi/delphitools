@@ -11,50 +11,20 @@ export const RELEASES: Release[] = [
 		version: '2.5.0',
 		since: '2.4.2',
 		features: [
-			// ∑CG: 2.5.0 feature, Schemata (new beta tool)
-			//   spec: one or two sentences, "Tool: ..." house style; universal file converter, all local, covers images, documents (pandoc), data (sqlite, parquet, yaml, toml), archives, fonts, 3D models, audio and video; batch mode, inspector and presets; beta
-			//   sample: "Schemata: A new universal file converter. Drop in images, documents, data, archives, fonts, audio or video and convert them right in your browser. Still in beta."
-			'∑CG',
-			// ∑CG: 2.5.0 feature, Schemata video size limit (issue #60 by @ajsirota)
-			//   spec: one sentence; video can be capped to a resolution and fitted under a size limit in MB (default 25), e.g. for chat upload limits; credit @ajsirota in the house "Thanks, @x on GitHub!" form
-			//   sample: "Schemata: Shrink a video to fit under a size limit, handy for chat apps. Thanks, @ajsirota on GitHub!"
-			'∑CG',
-			// ∑CG: 2.5.0 feature, IBAN Checker (new experiment)
-			//   spec: one sentence, "Tool: Experiment. ..." form as Rhyme Finder in 2.4.1; validates IBAN and BIC, bank lookup for German banks
-			//   sample: "IBAN Checker: Experiment. Check an IBAN or BIC, and see which bank it belongs to."
-			'∑CG',
-			// ∑CG: 2.5.0 feature, Code Generator batch preview (issue #81 by @garbosz)
-			//   spec: one sentence; in batch mode, step the preview through every entry with the arrows or the arrow keys, e.g. to scan a list one by one; credit @garbosz
-			//   sample: "Code Generator: Flip through a batch list on screen with the arrow keys, no download needed. Thanks, @garbosz on GitHub!"
-			'∑CG',
+			'Schemata: The delphitools file converter. Turn images, documents, data, archives, fonts, audio, video and more into increasingly ludricrous output formats.',
+			'Schemata: Shrink a video to fit under a specific size limit. Handy for chat apps. Thanks, @ajsirota on GitHub!',
+			'IBAN Checker: Experiment. Check an IBAN or BIC. Requested by Adina.',
+			'Code Generator: Flip through a batch list on screen with the arrow keys. Thanks, @garbosz on GitHub!',
 		],
 		fixes: [
-			// ∑CG: 2.5.0 fix, shortcuts on non-Latin keyboard layouts (PR #83 by @llgdd)
-			//   spec: one sentence; keyboard shortcuts now work on Cyrillic and other non-Latin layouts, and on AZERTY-style digit rows; credit @llgdd
-			//   sample: "Keyboard shortcuts now work on Cyrillic and other non-Latin layouts. Thanks, @llgdd on GitHub!"
-			'∑CG',
-			// ∑CG: 2.5.0 fix, home hero flip in Firefox (PR #85 by @llgdd)
-			//   spec: one short sentence; the flipping hero card on the home page renders correctly in Firefox; credit @llgdd
-			//   sample: "The home page hero flips properly in Firefox again. Thanks, @llgdd on GitHub!"
-			'∑CG',
-			// ∑CG: 2.5.0 fix, Substrata shear undo (issue #80 by @llgdd)
-			//   spec: one sentence; Shift-dragging a side handle (shear) can now be undone and redone, and the shear is kept when rasterizing, cropping or extracting; credit @llgdd
-			//   sample: "Substrata: Shearing can now be undone. Thanks, @llgdd on GitHub!"
-			'∑CG',
-			// ∑CG: 2.5.0 fix, page strips scroll with a mouse wheel (issue #84 by @Misael-Bispo)
-			//   spec: one sentence; every page strip (PDF Organiser, PDF Rotate & Crop, Imposer and the other page tools) now scrolls sideways with a regular mouse wheel, and PDF Organiser pages can be stepped through with the arrow keys; credit @Misael-Bispo
-			//   sample: "Page strips scroll with a regular mouse wheel, so long PDFs are reachable to the last page. Thanks, @Misael-Bispo on GitHub!"
-			'∑CG',
-			// ∑CG: 2.5.0 fix, alternative UI font removed (issue #82 by @dsnl-z80)
-			//   spec: one sentence; the font toggle in the top bar and the iA Writer Quattro interface font are gone, which also fixes the overlapping opacity label in Substrata's inspector; credit @dsnl-z80
-			//   sample: "The alternative interface font is gone, and with it the overlapping labels in Substrata. Thanks, @dsnl-z80 on GitHub!"
-			'∑CG',
+			'Keyboard shortcuts now work on Cyrillic and other non-Latin layouts. Thanks, @llgdd on GitHub!',
+			'The home page hero flips properly in Firefox again. Thanks, @llgdd on GitHub!',
+			'Substrata: Shearing can now be undone. Thanks, @llgdd on GitHub!',
+			'Page strips scroll with a regular mouse wheel, so long PDFs are reachable even without one of those cool horizontal scroll wheels. Thanks, @Misael-Bispo on GitHub!',
+			'iA Writer Quattro is gone. Long live Open Sans Condensed.',
 		],
 		technical: [
-			// ∑CG: 2.5.0 technical, dev server under bun without Node (issue #79 by @Valikzant)
-			//   spec: one sentence; `bun start` no longer hangs on "building..." when Node.js is not installed (bun 1.4.5 worker bug, worked around); credit @Valikzant
-			//   sample: "bun start works without Node.js installed. Thanks, @Valikzant on GitHub!"
-			'∑CG',
+			'bun start works without Node.js installed. Thanks, @Valikzant on GitHub!',
 		],
 	},
 	{
