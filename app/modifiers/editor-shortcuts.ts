@@ -24,6 +24,7 @@ import { openModal } from 'delphitools-v2/lib/substrata/modal';
 import { getActiveTool } from 'delphitools-v2/lib/substrata/tool';
 import { getToolSettings } from 'delphitools-v2/lib/substrata/tool-settings';
 import { viewport } from 'delphitools-v2/lib/substrata/viewport';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 
 const ARROWS: Record<string, readonly [number, number]> = {
@@ -76,7 +77,7 @@ export default modifier(() => {
 		}
 
 		if (!(e.metaKey || e.ctrlKey)) return;
-		const key = e.key.toLowerCase();
+		const key = shortcutKey(e);
 		if (key === 'z') {
 			e.preventDefault();
 			if (e.shiftKey) redo();

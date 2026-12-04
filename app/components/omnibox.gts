@@ -30,6 +30,7 @@ import {
 	type OmniReading,
 } from 'delphitools-v2/lib/omni';
 import { HERO_ART, isHalloween } from 'delphitools-v2/lib/hero-art';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { heroPatternStyle } from 'delphitools-v2/lib/icon-pattern';
 import WhatsNew from 'delphitools-v2/components/whats-new';
 import ChangelogPopup from 'delphitools-v2/components/changelog-popup';
@@ -177,7 +178,7 @@ export default class Omnibox extends Component<OmniboxSignature> {
 		const onKeydown = (event: KeyboardEvent) => {
 			if (
 				(event.metaKey || event.ctrlKey) &&
-				event.key.toLowerCase() === 'k'
+				shortcutKey(event) === 'k'
 			) {
 				event.preventDefault();
 				element.focus();

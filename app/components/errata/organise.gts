@@ -17,6 +17,7 @@ import {
 } from 'delphitools-v2/lib/errata/page-ops';
 import { setPageIndex, store } from 'delphitools-v2/lib/errata/store';
 import { closeMode, onMode } from 'delphitools-v2/lib/errata/ui';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
 import './organise.css';
 
@@ -36,7 +37,7 @@ export default class Organise extends Component {
 				(e.key === 'Delete' || e.key === 'Backspace')
 			)
 				this.remove();
-			else if (mod && e.key.toLowerCase() === 'a')
+			else if (mod && shortcutKey(e) === 'a')
 				this.selectAll();
 			else return false;
 			return true;
