@@ -107,9 +107,13 @@ export class EffectsImage extends FabricImage {
 			}
 			this._matteEpochSeen = matteEpoch();
 		}
+		const sx = Math.abs(this.scaleX) || 1;
+		const sy = Math.abs(this.scaleY) || 1;
 		paintEffects(ctx, content.canvas, this.effects, {
-			kx: t.a / (Math.abs(this.scaleX) || 1),
-			ky: t.d / (Math.abs(this.scaleY) || 1),
+			kx: t.a / sx,
+			ky: t.d / sy,
+			sx,
+			sy,
 			angle: this.getTotalAngle(),
 			flipX: this.flipX,
 			flipY: this.flipY,
