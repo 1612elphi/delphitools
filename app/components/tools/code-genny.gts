@@ -51,6 +51,7 @@ import {
 } from 'delphitools-v2/components/tools/code-genny/sheet';
 import CodeSheetPicture from 'delphitools-v2/components/tools/qr-genny/picture';
 import { pixelSize } from 'delphitools-v2/components/tools/qr-genny/code-sheet';
+import Pager from 'delphitools-v2/components/tools/media/pager';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import './code-genny/code-genny.css';
 
@@ -71,6 +72,12 @@ const Trash = <template><IconSvg @name="trash-2" /></template>;
 
 const rgbOf = (colour: string): Rgb => parseHex(colour) ?? [0, 0, 0];
 const slug = (name: string) => name.toLowerCase().replace(/\s+/g, '-');
+
+const typing = (target: EventTarget | null) =>
+	target instanceof Element &&
+	!!target.closest(
+		'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="radio"]',
+	);
 
 class BatchItem {
 	id = crypto.randomUUID();
@@ -112,6 +119,7 @@ export default class CodeGenny extends Component {
 	@tracked batch = false;
 	@tracked batchItems: BatchItem[] = [];
 	@tracked batchGenerating = false;
+	@tracked batchShown = 0;
 
 	#destroyed = false;
 	#focus = false;
@@ -225,8 +233,50 @@ export default class CodeGenny extends Component {
 
 	@cached
 	get made() {
-		return this.#make(this.content);
+		return this.#make(this.previewContent);
 	}
+
+	get batchIndex() {
+		return Math.max(
+			0,
+			Math.min(this.batchShown, this.batchItems.length - 1),
+		);
+	}
+
+	get previewContent() {
+		return this.batch
+			? (this.batchItems[this.batchIndex]?.content ?? '')
+			: this.content;
+	}
+
+	stepBatch = (delta: number) => {
+		this.batchShown = Math.max(
+			0,
+			Math.min(
+				this.batchIndex + delta,
+				this.batchItems.length - 1,
+			),
+		);
+	};
+
+	batchKeys = modifier(() => {
+		const keydown = (event: KeyboardEvent) => {
+			if (
+				!this.batch ||
+				typing(event.target) ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey
+			)
+				return;
+			if (event.key === 'ArrowLeft') this.stepBatch(-1);
+			else if (event.key === 'ArrowRight') this.stepBatch(1);
+			else return;
+			event.preventDefault();
+		};
+		document.addEventListener('keydown', keydown);
+		return () => document.removeEventListener('keydown', keydown);
+	});
 
 	get sheet() {
 		return this.made.sheet;
@@ -487,6 +537,7 @@ export default class CodeGenny extends Component {
 			class="code-genny"
 			@halves={{true}}
 			@collapsesTo={{240}}
+			{{this.batchKeys}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
@@ -494,11 +545,20 @@ export default class CodeGenny extends Component {
 						@sheet={{this.sheet}}
 						@caption={{this.info.name}}
 						@pixels={{this.pixels}}
-						@label={{this.content}}
+						@label={{this.previewContent}}
 						@emptyIcon="barcode"
 						@emptyText={{this.emptyText}}
 					/>
 				</CanonCanvas>
+				{{#if this.batch}}
+					<Pager
+						@page={{this.batchIndex}}
+						@count={{this.batchItems.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous barcode"
+						@next="Next barcode"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>

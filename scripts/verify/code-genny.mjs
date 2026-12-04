@@ -230,6 +230,29 @@ check(
 		(await page.$$('.cg-batch-thumb')).length === 2,
 );
 
+// batch preview paging
+await page.$$eval('.code-genny button', (els) => els.find((e) => e.textContent.trim() === 'Add Item')?.click());
+await sleep(100);
+await (await page.$$('.cg-batch-row .canon-text-cell'))[2].type('THREE');
+await page.$eval('.cg-batch-row .canon-text-cell', (el) => el.focus());
+const pager = () => page.$eval('.media-pager-text', (el) => el.textContent.trim());
+const previewed = async () => (await picture()).label;
+check('the preview starts on the first item', (await pager()) === '1 / 3' && (await previewed()).includes('ONE'), `${await pager()} ${await previewed()}`);
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('arrows inside a list field leave the preview', (await pager()) === '1 / 3');
+await page.click('.media-pager-forward');
+await page.click('.media-pager-forward');
+await sleep(100);
+check('Next twice shows the third item', (await pager()) === '3 / 3' && (await previewed()).includes('THREE'), `${await pager()} ${await previewed()}`);
+check('Next disables on the last item', await page.$eval('.media-pager-forward', (el) => el.disabled));
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('ArrowRight clamps on the last item', (await pager()) === '3 / 3');
+await page.keyboard.press('ArrowLeft');
+await sleep(100);
+check('ArrowLeft steps back', (await pager()) === '2 / 3' && (await previewed()).includes('TWO'), `${await pager()} ${await previewed()}`);
+
 await visit(page, '/tools/code-genny?codeKind=6&codeText=590123412345&codePadding=4&codeFormat=1');
 await sleep(500);
 check(
