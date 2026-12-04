@@ -27,6 +27,7 @@
 	position: relative;
 	grid-area: 1 / 1;
 	backface-visibility: hidden;
+	transform: rotateY(0deg);
 }
 
 .dt-hero-flip-face.is-back {
