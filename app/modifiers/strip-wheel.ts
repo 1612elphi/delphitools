@@ -4,12 +4,20 @@ import { modifier } from 'ember-modifier';
 export default modifier((strip: HTMLElement) => {
 	const onWheel = (event: WheelEvent) => {
 		const list = (event.target as Element).closest('ol');
-		if (!list || event.deltaX || event.ctrlKey) return;
-		const before = list.scrollLeft;
-		list.scrollLeft +=
+		if (
+			!list ||
+			Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+			event.ctrlKey
+		)
+			return;
+		const unit =
 			event.deltaMode === 1
-				? event.deltaY * 16
-				: event.deltaY;
+				? 16
+				: event.deltaMode === 2
+					? list.clientWidth
+					: 1;
+		const before = list.scrollLeft;
+		list.scrollLeft += event.deltaY * unit;
 		// ends pass to page
 		if (list.scrollLeft !== before) event.preventDefault();
 	};
