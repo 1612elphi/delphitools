@@ -1,3 +1,4 @@
+import { util } from 'fabric';
 import type { Layer, SubstrataDoc, Transform } from './doc-model';
 import { getSnapshot } from './doc-store';
 import { setTransforms } from './layer-ops';
@@ -46,12 +47,19 @@ interface Dims {
 
 function dimsOf(layer: Layer): Dims | null {
 	const d = layerDims(layer);
-	return d
-		? {
-				w: d.width * layer.transform.scaleX,
-				h: d.height * layer.transform.scaleY,
-			}
-		: null;
+	if (!d) return null;
+	const t = layer.transform;
+	const s = util.sizeAfterTransform(
+		d.width,
+		d.height,
+		util.composeMatrix({
+			scaleX: t.scaleX,
+			scaleY: t.scaleY,
+			skewX: t.skewX ?? 0,
+			skewY: t.skewY ?? 0,
+		}),
+	);
+	return { w: s.x, h: s.y };
 }
 
 export function arrangeLeaves(

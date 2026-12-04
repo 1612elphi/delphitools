@@ -42,7 +42,7 @@ export class EffectsImage extends FabricImage {
 	}
 
 	private pose(): string {
-		return `${this.getTotalAngle()}|${this.flipX}|${this.flipY}`;
+		return `${this.getTotalAngle()}|${this.flipX}|${this.flipY}|${this.skewX}|${this.skewY}`;
 	}
 
 	override _getCacheCanvasDimensions() {
@@ -113,6 +113,8 @@ export class EffectsImage extends FabricImage {
 			angle: this.getTotalAngle(),
 			flipX: this.flipX,
 			flipY: this.flipY,
+			skewX: this.skewX,
+			skewY: this.skewY,
 		});
 		this._composedPose = this.pose();
 	}

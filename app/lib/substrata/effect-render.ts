@@ -6,6 +6,9 @@ export interface EffectGeom {
 	angle: number;
 	flipX: boolean;
 	flipY: boolean;
+	/** degrees */
+	skewX: number;
+	skewY: number;
 }
 
 const num = (v: number | string | undefined): number =>
@@ -167,6 +170,8 @@ function bakedOffset(
 	let dy = ox * Math.sin(rad) + oy * Math.cos(rad);
 	if (g.flipX) dx = -dx;
 	if (g.flipY) dy = -dy;
+	dx -= Math.tan((g.skewX * Math.PI) / 180) * dy;
+	dy -= Math.tan((g.skewY * Math.PI) / 180) * dx;
 	return { dx: dx * g.kx, dy: dy * g.ky };
 }
 
