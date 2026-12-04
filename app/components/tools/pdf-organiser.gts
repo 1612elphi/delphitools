@@ -444,6 +444,35 @@ export default class PdfOrganiser extends Component {
 	stripKeys = modifier((strip: HTMLElement) => {
 		this.#strip = strip;
 		const onKey = (event: KeyboardEvent) => {
+			if (
+				!event.altKey &&
+				(event.key === 'ArrowLeft' ||
+					event.key === 'ArrowRight')
+			) {
+				const cell = (
+					event.target as HTMLElement
+				).closest<HTMLElement>('[data-page-index]');
+				if (!cell) return;
+				const rtl =
+					getComputedStyle(strip).direction ===
+					'rtl';
+				const step =
+					(event.key === 'ArrowRight') !== rtl
+						? 1
+						: -1;
+				const next = this.#button(
+					Number(cell.dataset['pageIndex']) +
+						step,
+				);
+				if (!next) return;
+				event.preventDefault();
+				next.focus();
+				next.scrollIntoView({
+					block: 'nearest',
+					inline: 'nearest',
+				});
+				return;
+			}
 			if (event.key !== 'Delete' && event.key !== 'Backspace')
 				return;
 			const cell = (
@@ -471,10 +500,29 @@ export default class PdfOrganiser extends Component {
 				event.metaKey ||
 				event.ctrlKey;
 		};
+		const onWheel = (event: WheelEvent) => {
+			const list = (event.target as HTMLElement).closest(
+				'ol',
+			);
+			if (
+				!list ||
+				event.deltaX ||
+				event.ctrlKey ||
+				list.scrollWidth <= list.clientWidth
+			)
+				return;
+			event.preventDefault();
+			list.scrollLeft +=
+				event.deltaMode === 1
+					? event.deltaY * 16
+					: event.deltaY;
+		};
 		strip.addEventListener('keydown', onKey);
+		strip.addEventListener('wheel', onWheel, { passive: false });
 		strip.addEventListener('click', onClick, true);
 		return () => {
 			strip.removeEventListener('keydown', onKey);
+			strip.removeEventListener('wheel', onWheel);
 			strip.removeEventListener('click', onClick, true);
 		};
 	});
