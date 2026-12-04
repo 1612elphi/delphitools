@@ -22,7 +22,6 @@
 	font-display: swap;
 }
 
-// beats the kit's later :root; iOS sizes
 // Iosevka 400 and 700: Latin-1, punctuation, arrows, box drawing; no ligatures
 @font-face {
 	font-family: Iosevka;
@@ -74,7 +73,7 @@ textarea {
 	letter-spacing: inherit;
 }
 
-// subtitle burn-in and recipe export
+// subtitle burn-in only
 @font-face {
 	font-family: "iA Writer Quattro";
 	src: url("/fonts/iAWriterQuattroV.woff2") format("woff2");
@@ -2685,8 +2684,6 @@ body {
 	display: flex;
 	flex-direction: column;
 	margin: 0;
-
-	// quattro glyph is 0.6em; "COLLECTED." is 10 glyphs
 	font-size: min(
 		calc((100vw - #{crayon.size(12)}) / 6.1),
 		calc((100svh - #{crayon.size(32)}) / 2.9)

@@ -75,14 +75,13 @@ export function fitFrame(
 		h: ch,
 	};
 
-	const centre = layerToScene(
-		t,
-		F.x + F.w / 2 - W / 2,
-		F.y + F.h / 2 - H / 2,
-	);
 	const transform = {
 		...t,
-		...centre,
+		...layerToScene(
+			t,
+			F.x + F.w / 2 - W / 2,
+			F.y + F.h / 2 - H / 2,
+		),
 		scaleX: s,
 		scaleY: s,
 	};

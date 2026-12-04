@@ -445,15 +445,16 @@ export default class PdfOrganiser extends Component {
 	stripKeys = modifier((strip: HTMLElement) => {
 		this.#strip = strip;
 		const onKey = (event: KeyboardEvent) => {
+			const cell = (
+				event.target as HTMLElement
+			).closest<HTMLElement>('[data-page-index]');
+			if (!cell) return;
+			const index = Number(cell.dataset['pageIndex']);
 			if (
 				!event.altKey &&
 				(event.key === 'ArrowLeft' ||
 					event.key === 'ArrowRight')
 			) {
-				const cell = (
-					event.target as HTMLElement
-				).closest<HTMLElement>('[data-page-index]');
-				if (!cell) return;
 				const rtl =
 					getComputedStyle(strip).direction ===
 					'rtl';
@@ -461,10 +462,7 @@ export default class PdfOrganiser extends Component {
 					(event.key === 'ArrowRight') !== rtl
 						? 1
 						: -1;
-				const next = this.#button(
-					Number(cell.dataset['pageIndex']) +
-						step,
-				);
+				const next = this.#button(index + step);
 				if (!next) return;
 				event.preventDefault();
 				next.focus();
@@ -476,15 +474,9 @@ export default class PdfOrganiser extends Component {
 			}
 			if (event.key !== 'Delete' && event.key !== 'Backspace')
 				return;
-			const cell = (
-				event.target as HTMLElement
-			).closest<HTMLElement>('[data-page-index]');
-			const id =
-				this.entries[Number(cell?.dataset['pageIndex'])]
-					?.id;
-			if (!cell || id === undefined || this.busy) return;
+			const id = this.entries[index]?.id;
+			if (id === undefined || this.busy) return;
 			event.preventDefault();
-			const index = Number(cell.dataset['pageIndex']);
 			this.#act(id, (entries, at) => entries.splice(at, 1));
 			requestAnimationFrame(() =>
 				this.#button(

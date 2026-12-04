@@ -10,7 +10,7 @@ export default modifier((strip: HTMLElement) => {
 			event.deltaMode === 1
 				? event.deltaY * 16
 				: event.deltaY;
-		// at either end the page scrolls instead
+		// ends pass to page
 		if (list.scrollLeft !== before) event.preventDefault();
 	};
 	strip.addEventListener('wheel', onWheel, { passive: false });

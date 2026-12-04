@@ -48,16 +48,10 @@ interface Dims {
 function dimsOf(layer: Layer): Dims | null {
 	const d = layerDims(layer);
 	if (!d) return null;
-	const t = layer.transform;
 	const s = util.sizeAfterTransform(
 		d.width,
 		d.height,
-		util.composeMatrix({
-			scaleX: t.scaleX,
-			scaleY: t.scaleY,
-			skewX: t.skewX ?? 0,
-			skewY: t.skewY ?? 0,
-		}),
+		util.calcDimensionsMatrix(layer.transform),
 	);
 	return { w: s.x, h: s.y };
 }
