@@ -114,6 +114,11 @@
 	font-size: var(--canon-text-footnote);
 }
 
+.qr-batch-row--shown .qr-batch-index {
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
+}
+
 .qr-batch-row .canon-text-cell {
 	flex: 1;
 	min-inline-size: 0;

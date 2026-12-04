@@ -360,6 +360,49 @@ check(
 	}),
 );
 
+// solo and batch
+const radios = () =>
+	page.$$eval('.qr-genny [role="radio"]', (els) =>
+		els.map((el) => `${el.textContent.trim()}${el.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
+	);
+const choose = (text) =>
+	page.$$eval('.qr-genny [role="radio"]', (els, t) => els.find((el) => el.textContent.trim() === t)?.click(), text);
+check('batch: Input reads Solo / Batch*, no type picker', (await radios()).slice(0, 2).join(' ') === 'Solo Batch*' && !(await radios()).includes('Text'), (await radios()).join(' '));
+const addItem = () =>
+	page.$$eval('.qr-genny button', (els) => els.find((el) => el.textContent.trim() === 'Add Item')?.click());
+for (const word of ['ONE', 'TWO', 'THREE']) {
+	await addItem();
+	await sleep(100);
+	await (await page.$$('.qr-batch-row .canon-text-cell')).at(-1).type(word);
+}
+await sleep(300);
+const pager = () => page.$eval('.media-pager-text', (el) => el.textContent.trim());
+const previewed = async () => (await picture()).label;
+check('batch: a new item is previewed', (await pager()) === '3 / 3' && (await previewed()) === 'THREE', `${await pager()} ${await previewed()}`);
+await page.$eval('.qr-batch-row .canon-text-cell', (el) => el.focus());
+await sleep(300);
+check('batch: focusing a row previews it', (await pager()) === '1 / 3' && (await previewed()) === 'ONE', `${await pager()} ${await previewed()}`);
+check('batch: the previewed row is marked', await page.$eval('.qr-batch-row', (el) => el.getAttribute('aria-current') === 'true'));
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('batch: arrows inside a field leave the preview', (await pager()) === '1 / 3');
+await page.click('.media-pager-forward');
+await sleep(300);
+check('batch: Next steps forward', (await pager()) === '2 / 3' && (await previewed()) === 'TWO', `${await pager()} ${await previewed()}`);
+await page.keyboard.press('ArrowRight');
+await page.keyboard.press('ArrowRight');
+await sleep(300);
+check('batch: ArrowRight clamps on the last item', (await pager()) === '3 / 3' && (await previewed()) === 'THREE', `${await pager()} ${await previewed()}`);
+await page.keyboard.press('ArrowLeft');
+await sleep(300);
+check('batch: ArrowLeft steps back', (await pager()) === '2 / 3', await pager());
+await visit(page, '/tools/qr-genny?qrKind=1&qrText=Home');
+await choose('Batch');
+await sleep(100);
+await choose('Solo');
+await sleep(100);
+check('solo: leaving batch returns to the last type', (await radios()).slice(0, 6).join(' ') === 'Solo* Batch Text WiFi* vCard Event', (await radios()).join(' '));
+
 // phone: stacked, the picture collapses, nothing scrolls sideways
 await page.setViewport({ width: 390, height: 844 });
 await visit(page, '/tools/qr-genny?qrText=https://delphi.tools');

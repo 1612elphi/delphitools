@@ -52,6 +52,7 @@ import CodeSheetPicture from 'delphitools-v2/components/tools/qr-genny/picture';
 import { pixelSize } from 'delphitools-v2/components/tools/qr-genny/code-sheet';
 import Pager from 'delphitools-v2/components/tools/media/pager';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { isTypingTarget } from 'delphitools-v2/lib/typing-target';
 import './code-genny/code-genny.css';
 
 interface Bwip {
@@ -71,12 +72,6 @@ const Trash = <template><IconSvg @name="trash-2" /></template>;
 
 const rgbOf = (colour: string): Rgb => parseHex(colour) ?? [0, 0, 0];
 const slug = (name: string) => name.toLowerCase().replace(/\s+/g, '-');
-
-const typing = (target: EventTarget | null) =>
-	target instanceof Element &&
-	!!target.closest(
-		'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="radio"]',
-	);
 
 class BatchItem {
 	id = crypto.randomUUID();
@@ -262,7 +257,7 @@ export default class CodeGenny extends Component {
 		const keydown = (event: KeyboardEvent) => {
 			if (
 				!this.batch ||
-				typing(event.target) ||
+				isTypingTarget(event.target) ||
 				event.metaKey ||
 				event.ctrlKey ||
 				event.altKey

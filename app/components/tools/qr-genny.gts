@@ -36,8 +36,10 @@ import {
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { isTypingTarget } from 'delphitools-v2/lib/typing-target';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import Pager from './media/pager';
 import CodeSheetPicture from './qr-genny/picture';
 import {
 	eventEndsBeforeStart,
@@ -123,7 +125,9 @@ const UNDO_PAUSE_MS = 600;
 const UNDO_LIMIT = 100;
 
 const MODES: Mode[] = ['single', 'wifi', 'vcard', 'batch', 'event'];
-const MODE_TITLES = ['Single', 'WiFi', 'vCard', 'Batch', 'Event'];
+const INPUTS = ['Solo', 'Batch'];
+const KINDS: Mode[] = ['single', 'wifi', 'vcard', 'event'];
+const KIND_TITLES = ['Text', 'WiFi', 'vCard', 'Event'];
 
 const DOT_STYLES: { value: DotType; label: string }[] = [
 	{ value: 'square', label: 'Boxy' },
@@ -406,6 +410,7 @@ export default class QrGennyTool extends Component {
 	@tracked urlMessage = '';
 	@tracked batchItems: BatchItem[] = [];
 	@tracked batchGenerating = false;
+	@tracked batchShown = 0;
 
 	vcard = new TrackedObject<VCardData>({
 		firstName: '',
@@ -442,6 +447,7 @@ export default class QrGennyTool extends Component {
 	#lastEdit = 0;
 	#picture?: { key: string; value: QrPicture | undefined };
 	#batchInput?: HTMLInputElement;
+	#solo: Mode = 'single';
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
@@ -603,8 +609,15 @@ export default class QrGennyTool extends Component {
 		return eventString(this.event);
 	}
 
-	get modeIndex() {
-		return MODES.indexOf(this.mode);
+	get kindIndex() {
+		return KINDS.indexOf(this.mode);
+	}
+
+	get batchIndex() {
+		return Math.max(
+			0,
+			Math.min(this.batchShown, this.batchItems.length - 1),
+		);
 	}
 
 	get isSecured() {
@@ -646,11 +659,7 @@ export default class QrGennyTool extends Component {
 		if (this.mode === 'event') return eventString(this.event);
 		if (this.mode === 'wifi') return wifiString(this.wifi);
 		if (this.mode === 'batch')
-			return (
-				this.batchItems.find((item) =>
-					item.content.trim(),
-				)?.content ?? ''
-			);
+			return this.batchItems[this.batchIndex]?.content ?? '';
 		return this.content;
 	}
 
@@ -953,7 +962,9 @@ export default class QrGennyTool extends Component {
 	get batchRows() {
 		return this.batchItems.map((item, index) => ({
 			item,
+			index,
 			number: `${index + 1}.`,
+			shown: index === this.batchIndex,
 		}));
 	}
 
@@ -969,10 +980,51 @@ export default class QrGennyTool extends Component {
 		this.background = style.background;
 	}
 
-	setMode = (index: number) => {
+	setInput = (index: number) => {
+		const batch = index === 1;
+		if (batch === this.isBatch) return;
 		this.#remember();
-		this.mode = MODES[index] ?? 'single';
+		if (batch) this.#solo = this.mode;
+		this.mode = batch ? 'batch' : this.#solo;
 	};
+
+	setKind = (index: number) => {
+		this.#remember();
+		this.mode = KINDS[index] ?? 'single';
+	};
+
+	showBatchRow = (index: number) => {
+		this.batchShown = index;
+	};
+
+	stepBatch = (delta: number) => {
+		this.batchShown = Math.max(
+			0,
+			Math.min(
+				this.batchIndex + delta,
+				this.batchItems.length - 1,
+			),
+		);
+	};
+
+	batchKeys = modifier(() => {
+		const keydown = (event: KeyboardEvent) => {
+			if (
+				!this.isBatch ||
+				isTypingTarget(event.target) ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.altKey
+			)
+				return;
+			if (event.key === 'ArrowLeft') this.stepBatch(-1);
+			else if (event.key === 'ArrowRight') this.stepBatch(1);
+			else return;
+			event.preventDefault();
+		};
+		document.addEventListener('keydown', keydown);
+		return () => document.removeEventListener('keydown', keydown);
+	});
 
 	setContent = (value: string) => {
 		this.#remember();
@@ -1235,6 +1287,7 @@ export default class QrGennyTool extends Component {
 
 	addBatchItem = () => {
 		this.batchItems = [...this.batchItems, new BatchItem('')];
+		this.batchShown = this.batchItems.length - 1;
 	};
 
 	removeBatchItem = (item: BatchItem) => {
@@ -1331,6 +1384,7 @@ export default class QrGennyTool extends Component {
 			@collapsesTo={{240}}
 			{{filePaste this.readLogo accept="image/*"}}
 			{{this.undoKeys}}
+			{{this.batchKeys}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
@@ -1343,17 +1397,39 @@ export default class QrGennyTool extends Component {
 						@emptyText={{this.emptyMessage}}
 					/>
 				</CanonCanvas>
+				{{#if this.isBatch}}
+					<Pager
+						@page={{this.batchIndex}}
+						@count={{this.batchItems.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous code"
+						@next="Next code"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>
-					<CanonHeading @text="Content" />
+					<CanonHeading @text="Input" />
 					<CanonSegmented
-						@items={{MODE_TITLES}}
-						@selected={{this.modeIndex}}
-						@columns={{5}}
-						@onChange={{this.setMode}}
-						aria-label="Type"
+						@items={{INPUTS}}
+						@selected={{if
+							this.isBatch
+							1
+							0
+						}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
 					/>
+					<CanonHeading @text="Content" />
+					{{#unless this.isBatch}}
+						<CanonSegmented
+							@items={{KIND_TITLES}}
+							@selected={{this.kindIndex}}
+							@columns={{4}}
+							@onChange={{this.setKind}}
+							aria-label="Type"
+						/>
+					{{/unless}}
 					{{#if this.isSingle}}
 						<CanonTextArea
 							class="qr-content"
@@ -1738,7 +1814,15 @@ export default class QrGennyTool extends Component {
 							as |row|
 						}}
 							<div
-								class="qr-batch-row"
+								class="qr-batch-row
+									{{if
+										row.shown
+										'qr-batch-row--shown'
+									}}"
+								aria-current={{if
+									row.shown
+									"true"
+								}}
 							>
 								<span
 									class="qr-batch-index"
@@ -1751,6 +1835,13 @@ export default class QrGennyTool extends Component {
 										row.item
 									}}
 									aria-label="Batch content"
+									{{on
+										"focusin"
+										(fn
+											this.showBatchRow
+											row.index
+										)
+									}}
 								/>
 								<span
 									class="qr-batch-state"
