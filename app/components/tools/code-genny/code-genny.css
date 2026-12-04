@@ -70,12 +70,3 @@
 .cg-hidden-input {
 	display: none;
 }
-
-.cg-about-note {
-	margin: 0;
-	padding: 12px var(--canon-panel-padding);
-	background: var(--canon-card);
-	color: var(--canon-muted-foreground);
-	font-family: var(--canon-font);
-	font-size: var(--canon-text-footnote);
-}

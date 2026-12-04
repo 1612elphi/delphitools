@@ -26,8 +26,6 @@ import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTextArea from 'delphicanon/components/canon-text-area';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import CanonTiles from 'delphicanon/components/canon-tiles';
-import CanonTooltip from 'delphicanon/components/canon-tooltip';
-import CanonValueLine from 'delphicanon/components/canon-value-line';
 import {
 	contrastFigure,
 	contrastRatio,
@@ -277,23 +275,9 @@ const EVENT_BACKWARDS = 'Causality violation: End date before start date.';
 const CONTENT_PLACEHOLDER = 'Enter URL, text, or data...';
 const NEEDS_PASSWORD = 'Enter the password to generate the QR code.';
 const HIDDEN_DETAIL = "For networks that don't broadcast their SSID.";
-const BATCH_HINT =
-	'Insert your data manually or upload a text file with one QR code content per line';
 const BATCH_GENERATE = 'Generate & Download ZIP';
-const LEVEL_HINT =
-	'Higher error correction allows the QR code to be readable even if partially damaged or obscured (e.g., by a logo).';
-const LOGO_TIP =
-	'Tip: Use High (H) error correction when adding a logo to ensure the QR code remains scannable.';
 const TOO_LONG = 'Too long for a QR code. Shorten your text!';
 const LOGO_PROMPT = 'Add a logo to the centre';
-
-const QR_INFO = {
-	name: 'QR Code',
-	inventor: 'Masahiro Hara (Denso Wave)',
-	year: '1994',
-	description:
-		'Quick Response code, originally for automotive tracking. Now ubiquitous for URLs, payments, and more.',
-};
 
 export function vcardString(data: VCardData): string {
 	const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
@@ -393,7 +377,6 @@ const Remove = <template><IconSvg @name="x" /></template>;
 const Plus = <template><IconSvg @name="plus" /></template>;
 const Upload = <template><IconSvg @name="upload" /></template>;
 const Trash = <template><IconSvg @name="trash-2" /></template>;
-const Info = <template><IconSvg @name="info" /></template>;
 const Peek = <template><IconSvg @name="eye" /></template>;
 const Hide = <template><IconSvg @name="eye-off" /></template>;
 
@@ -1833,11 +1816,6 @@ export default class QrGennyTool extends Component {
 								this.uploadBatchList
 							}}
 						/>
-						<CanonStatus
-							@text={{BATCH_HINT}}
-							@tone="muted"
-							@row={{true}}
-						/>
 						<CanonButton
 							@kind="primary"
 							@text={{BATCH_GENERATE}}
@@ -1930,11 +1908,6 @@ export default class QrGennyTool extends Component {
 								@onChange={{this.setLogoMargin}}
 							/>
 						</CanonRow>
-						<CanonStatus
-							@text={{LOGO_TIP}}
-							@tone="muted"
-							@row={{true}}
-						/>
 					{{else}}
 						<CanonDropZone
 							@prompt={{LOGO_PROMPT}}
@@ -1974,22 +1947,9 @@ export default class QrGennyTool extends Component {
 							aria-labelledby={{titleId}}
 						/>
 					</CanonRow>
-					<CanonRow
-						@title="Error Correction"
-						@form="flush"
-					>
-						<CanonTooltip
-							@text={{LEVEL_HINT}}
-							as |tip|
-						>
-							<CanonButton
-								{{tip.trigger}}
-								@kind="cell"
-								@icon={{Info}}
-								@label="Error Correction"
-							/>
-						</CanonTooltip>
-					</CanonRow>
+					<CanonHeading
+						@text="Error Correction"
+					/>
 					<CanonSegmented
 						@items={{ERROR_TITLES}}
 						@selected={{this.levelIndex}}
@@ -2069,25 +2029,6 @@ export default class QrGennyTool extends Component {
 							/>
 						</CanonGrid>
 					{{/unless}}
-				</CanonRows>
-
-				<CanonRows @framed={{true}}>
-					<CanonHeading
-						@text="About {{QR_INFO.name}}"
-					/>
-					<CanonValueLine
-						@label="Invented by"
-						@value={{QR_INFO.inventor}}
-						@labelWidth={{96}}
-					/>
-					<CanonValueLine
-						@label="Year"
-						@value={{QR_INFO.year}}
-						@labelWidth={{96}}
-					/>
-					<p
-						class="qr-about-note"
-					>{{QR_INFO.description}}</p>
 				</CanonRows>
 			</:main>
 		</CanonSplit>

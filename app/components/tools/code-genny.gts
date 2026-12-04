@@ -20,7 +20,6 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import CanonTiles from 'delphicanon/components/canon-tiles';
-import CanonValueLine from 'delphicanon/components/canon-value-line';
 import {
 	contrastFigure,
 	contrastRatio,
@@ -296,10 +295,6 @@ export default class CodeGenny extends Component {
 
 	get emptyText() {
 		return `Enter content to generate ${this.info.name}`;
-	}
-
-	get batchHint() {
-		return `${this.info.charHint}. Upload a text file with one item per line.`;
 	}
 
 	get tiles() {
@@ -651,11 +646,6 @@ export default class CodeGenny extends Component {
 								this.uploadBatchList
 							}}
 						/>
-						<CanonStatus
-							@text={{this.batchHint}}
-							@tone="muted"
-							@row={{true}}
-						/>
 						<CanonButton
 							class="cg-batch-run"
 							@kind="primary"
@@ -682,11 +672,6 @@ export default class CodeGenny extends Component {
 								this.selectAll
 							}}
 							{{this.focusOnLaunch}}
-						/>
-						<CanonStatus
-							@text={{this.info.charHint}}
-							@tone="muted"
-							@row={{true}}
 						/>
 						{{#if this.error}}
 							<CanonStatus
@@ -821,25 +806,6 @@ export default class CodeGenny extends Component {
 							/>
 						</CanonGrid>
 					{{/unless}}
-				</CanonRows>
-
-				<CanonRows @framed={{true}}>
-					<CanonHeading
-						@text="About {{this.info.name}}"
-					/>
-					<CanonValueLine
-						@label="Invented by"
-						@value={{this.info.inventor}}
-						@labelWidth={{96}}
-					/>
-					<CanonValueLine
-						@label="Year"
-						@value={{this.info.year}}
-						@labelWidth={{96}}
-					/>
-					<p
-						class="cg-about-note"
-					>{{this.info.description}}</p>
 				</CanonRows>
 			</:main>
 		</CanonSplit>
