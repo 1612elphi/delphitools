@@ -24,6 +24,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
@@ -737,6 +738,7 @@ export default class ImageToPdf extends Component {
 						/>
 					{{else}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="i2p-strip"
 							@pages={{this.stripPages}}
 							@reorders={{this.reorders}}

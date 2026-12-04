@@ -19,6 +19,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import {
 	MAX_SIZES,
@@ -296,6 +297,7 @@ export default class PdfCompressor extends Component {
 				>
 					{{#if this.file}}
 						<CanonPageStrip
+							{{stripWheel}}
 							@pages={{this.pages}}
 							@selected={{this.page}}
 							@onSelect={{this.selectPage}}

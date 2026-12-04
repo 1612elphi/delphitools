@@ -22,6 +22,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/pdf-compress';
 import {
@@ -500,29 +501,10 @@ export default class PdfOrganiser extends Component {
 				event.metaKey ||
 				event.ctrlKey;
 		};
-		const onWheel = (event: WheelEvent) => {
-			const list = (event.target as HTMLElement).closest(
-				'ol',
-			);
-			if (
-				!list ||
-				event.deltaX ||
-				event.ctrlKey ||
-				list.scrollWidth <= list.clientWidth
-			)
-				return;
-			event.preventDefault();
-			list.scrollLeft +=
-				event.deltaMode === 1
-					? event.deltaY * 16
-					: event.deltaY;
-		};
 		strip.addEventListener('keydown', onKey);
-		strip.addEventListener('wheel', onWheel, { passive: false });
 		strip.addEventListener('click', onClick, true);
 		return () => {
 			strip.removeEventListener('keydown', onKey);
-			strip.removeEventListener('wheel', onWheel);
 			strip.removeEventListener('click', onClick, true);
 		};
 	});
@@ -646,6 +628,7 @@ export default class PdfOrganiser extends Component {
 				>
 					{{#if this.entries.length}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="porg-strip"
 							@pages={{this.pages}}
 							@reorders={{if
@@ -833,6 +816,7 @@ export default class PdfOrganiser extends Component {
 					@background="var(--canon-muted)"
 				>
 					<CanonPageStrip
+						{{stripWheel}}
 						@pages={{this.parts}}
 						@empty="Parts"
 					/>

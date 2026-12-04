@@ -21,6 +21,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTiles from 'delphicanon/components/canon-tiles';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
@@ -378,6 +379,7 @@ export default class PdfPreflight extends Component {
 				>
 					{{#if this.pages.length}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="pf-strip"
 							@pages={{this.stripPages}}
 							@selected={{this.selected}}

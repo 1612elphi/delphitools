@@ -23,6 +23,7 @@ import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTiles from 'delphicanon/components/canon-tiles';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import {
 	DEFAULT_IMPOSITION_CONFIG,
@@ -876,6 +877,7 @@ export default class Imposer extends Component {
 					}}
 				>
 					<CanonPageStrip
+						{{stripWheel}}
 						@pages={{this.stripPages}}
 						@selected={{this.stripSelected}}
 						@onSelect={{this.pickSide}}

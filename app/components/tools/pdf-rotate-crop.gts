@@ -19,6 +19,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Fresh from 'delphitools-v2/components/substrata/panels/inspector/fresh';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { MM_TO_POINTS } from 'delphitools-v2/lib/imposition';
@@ -641,6 +642,7 @@ export default class PdfRotateCrop extends Component {
 				>
 					{{#if this.loaded}}
 						<CanonPageStrip
+							{{stripWheel}}
 							@pages={{this.pages}}
 							@selected={{this.page}}
 							@onSelect={{this.select}}

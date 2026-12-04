@@ -118,6 +118,7 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import 'delphitools-v2/components/canon-docs/icons';
 import { componentGroups } from 'delphitools-v2/lib/canon-docs';
 import { icons as iconSvgs } from 'delphitools-v2/lib/icons';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 
 const Icon: TOC<{ Args: { svg: string } }> = <template>
 	<IconSvg @name={{@svg}} />
@@ -890,6 +891,7 @@ class PageStrip extends Component {
 			@background="var(--canon-muted)"
 		>
 			<CanonPageStrip
+				{{stripWheel}}
 				@pages={{this.pages}}
 				@selected={{this.selected}}
 				@onSelect={{this.select}}
