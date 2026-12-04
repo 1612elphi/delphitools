@@ -40,6 +40,11 @@
 	font-size: var(--canon-text-footnote);
 }
 
+.cg-batch-row--shown .cg-batch-index {
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
+}
+
 .cg-batch-row .canon-text-cell {
 	flex: 1;
 	min-inline-size: 0;

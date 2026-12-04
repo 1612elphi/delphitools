@@ -52,7 +52,7 @@ import CodeSheetPicture from 'delphitools-v2/components/tools/qr-genny/picture';
 import { pixelSize } from 'delphitools-v2/components/tools/qr-genny/code-sheet';
 import Pager from 'delphitools-v2/components/tools/media/pager';
 import { downloadBlob } from 'delphitools-v2/lib/download';
-import { isTypingTarget } from 'delphitools-v2/lib/typing-target';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import './code-genny/code-genny.css';
 
 interface Bwip {
@@ -60,7 +60,7 @@ interface Bwip {
 }
 
 const TYPE_TITLES = TYPE_LIST.map(([, info]) => info.name);
-const MODES = ['Single', 'Batch Mode'];
+const INPUTS = ['Solo', 'Batch'];
 const FORMATS = ['PNG', 'SVG'];
 const BATCH_GENERATE = 'Generate & Download ZIP';
 
@@ -171,8 +171,8 @@ export default class CodeGenny extends Component {
 		return TYPE_LIST.findIndex(([id]) => id === this.codeType);
 	}
 
-	get modes() {
-		return MODES;
+	get inputs() {
+		return INPUTS;
 	}
 
 	get formats() {
@@ -253,24 +253,9 @@ export default class CodeGenny extends Component {
 		);
 	};
 
-	batchKeys = modifier(() => {
-		const keydown = (event: KeyboardEvent) => {
-			if (
-				!this.batch ||
-				isTypingTarget(event.target) ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey
-			)
-				return;
-			if (event.key === 'ArrowLeft') this.stepBatch(-1);
-			else if (event.key === 'ArrowRight') this.stepBatch(1);
-			else return;
-			event.preventDefault();
-		};
-		document.addEventListener('keydown', keydown);
-		return () => document.removeEventListener('keydown', keydown);
-	});
+	showBatchRow = (index: number) => {
+		this.batchShown = index;
+	};
 
 	get sheet() {
 		return this.made.sheet;
@@ -334,7 +319,9 @@ export default class CodeGenny extends Component {
 	get batchRows() {
 		return this.batchItems.map((item, index) => ({
 			item,
+			index,
 			number: index + 1,
+			shown: index === this.batchIndex,
 		}));
 	}
 
@@ -363,8 +350,12 @@ export default class CodeGenny extends Component {
 		this.padding = defaultPadding[type];
 	};
 
-	setMode = (index: number) => {
-		this.batch = index === 1;
+	setInput = (index: number) => {
+		const batch = index === 1;
+		if (batch === this.batch) return;
+		if (batch && this.batchItems.length === 0 && this.content)
+			this.batchItems = [new BatchItem(this.content)];
+		this.batch = batch;
 	};
 
 	setForeground = (colour: Rgb) => {
@@ -440,6 +431,7 @@ export default class CodeGenny extends Component {
 
 	addBatchItem = () => {
 		this.batchItems = [...this.batchItems, new BatchItem('')];
+		this.batchShown = this.batchItems.length - 1;
 	};
 
 	removeBatchItem = (item: BatchItem) => {
@@ -477,6 +469,8 @@ export default class CodeGenny extends Component {
 					),
 				)
 				.filter((line) => line.length > 0);
+			if (lines.length === 0) return;
+			this.batchShown = this.batchItems.length;
 			this.batchItems = [
 				...this.batchItems,
 				...lines.map((line) => new BatchItem(line)),
@@ -527,7 +521,7 @@ export default class CodeGenny extends Component {
 			class="code-genny"
 			@halves={{true}}
 			@collapsesTo={{240}}
-			{{this.batchKeys}}
+			{{stepKeys this.stepBatch active=this.batch}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
@@ -552,6 +546,13 @@ export default class CodeGenny extends Component {
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>
+					<CanonHeading @text="Input" />
+					<CanonSegmented
+						@items={{this.inputs}}
+						@selected={{if this.batch 1 0}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
+					/>
 					<CanonHeading @text="Content" />
 					{{#if this.batch}}
 						{{#each
@@ -560,7 +561,15 @@ export default class CodeGenny extends Component {
 							as |row|
 						}}
 							<div
-								class="cg-batch-row"
+								class="cg-batch-row
+									{{if
+										row.shown
+										'cg-batch-row--shown'
+									}}"
+								aria-current={{if
+									row.shown
+									"true"
+								}}
 							>
 								<span
 									class="cg-batch-index"
@@ -574,6 +583,13 @@ export default class CodeGenny extends Component {
 										(fn
 											this.typeBatchItem
 											row.item
+										)
+									}}
+									{{on
+										"focusin"
+										(fn
+											this.showBatchRow
+											row.index
 										)
 									}}
 								/>
@@ -685,12 +701,6 @@ export default class CodeGenny extends Component {
 						@columns={{4}}
 						@onChange={{this.setType}}
 						aria-label="Code Type"
-					/>
-					<CanonSegmented
-						@items={{this.modes}}
-						@selected={{if this.batch 1 0}}
-						@onChange={{this.setMode}}
-						aria-label="Mode"
 					/>
 				</CanonRows>
 
