@@ -146,6 +146,7 @@
 		"fonteditor-core": "^2.6.3",
 		"gsap": "^3.15.1",
 		"hyparquet": "^1.33.1",
+		"ibantools": "4.5.4",
 		"imagetracerjs": "^1.2.6",
 		"jszip": "^3.10.2",
 		"libarchive.js": "^2.0.2",

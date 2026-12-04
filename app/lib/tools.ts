@@ -1273,6 +1273,14 @@ export const toolCategories: ToolCategory[] = [
 				href: '/tools/rhyme-finder',
 				canon: true,
 			},
+			{
+				id: 'iban-checker',
+				name: 'IBAN Checker',
+				description: 'Check an IBAN and/or BIC',
+				icon: 'landmark',
+				href: '/tools/iban-checker',
+				canon: true,
+			},
 		],
 	},
 ];
