@@ -141,6 +141,7 @@ import iItalic from '../icons/italic.svg?raw';
 import iKeyRound from '../icons/key-round.svg?raw';
 import iKeySquare from '../icons/key-square.svg?raw';
 import iKeyboard from '../icons/keyboard.svg?raw';
+import iLandmark from '../icons/landmark.svg?raw';
 import iLanguages from '../icons/languages.svg?raw';
 import iLasso from '../icons/lasso.svg?raw';
 import iLayers from '../icons/layers.svg?raw';
@@ -410,6 +411,7 @@ export const icons: Record<string, string> = {
 	'key-round': iKeyRound,
 	'key-square': iKeySquare,
 	keyboard: iKeyboard,
+	landmark: iLandmark,
 	languages: iLanguages,
 	lasso: iLasso,
 	layers: iLayers,
