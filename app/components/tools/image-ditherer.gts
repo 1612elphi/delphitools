@@ -21,6 +21,7 @@ import Drop from 'delphitools-v2/components/tools/media/drop';
 import DropMore from 'delphitools-v2/components/tools/media/drop-more';
 import Slot from 'delphitools-v2/components/tools/media/slot';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
+import Pager from 'delphitools-v2/components/tools/media/pager';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import {
 	dither,
@@ -33,6 +34,7 @@ import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
 import { stem } from 'delphicanon/lib/files';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import type {
 	DitherReply,
 	DitherRequest,
@@ -41,6 +43,7 @@ import './image-ditherer/image-ditherer.css';
 
 const ACCEPT = 'image/*';
 const MODES = ['Monochrome', 'Colour'];
+const INPUTS = ['Solo', 'Batch'];
 
 const whole = (value: number) => String(Math.round(value));
 const px = (value: number) => `${Math.round(value)} px`;
@@ -137,6 +140,7 @@ function launchFlags() {
 }
 
 export default class ImageDitherer extends Component {
+	@tracked batch = false;
 	@tracked files: File[] = [];
 	@tracked current?: File;
 	@tracked bitmap?: ImageBitmap;
@@ -195,8 +199,13 @@ export default class ImageDitherer extends Component {
 		return { algorithm, colour, levels, scale };
 	}
 
-	get many() {
-		return this.files.length > 1;
+	get index() {
+		return this.current ? this.files.indexOf(this.current) : 0;
+	}
+
+	get sources() {
+		if (this.batch) return this.files;
+		return this.current ? [this.current] : [];
 	}
 
 	get aspect() {
@@ -204,9 +213,35 @@ export default class ImageDitherer extends Component {
 		return bitmap ? Math.max(1, bitmap.width / bitmap.height) : 1.5;
 	}
 
+	shown = (file: File) => this.batch && file === this.current;
+
+	/** Solo swaps a lone image for one file; several files open Batch. */
 	add = (files: File[]) => {
-		this.files = [...this.files, ...files];
-		if (!this.current && files[0]) void this.show(files[0]);
+		const [first] = files;
+		if (!first) return;
+		if (
+			!this.batch &&
+			files.length === 1 &&
+			this.files.length === 1
+		)
+			this.files = [first];
+		else {
+			if (files.length > 1) this.batch = true;
+			this.files = [...this.files, ...files];
+		}
+		void this.show(first);
+	};
+
+	setInput = (index: number) => {
+		this.batch = index === 1;
+	};
+
+	stepBatch = (delta: number) => {
+		const at = Math.max(
+			0,
+			Math.min(this.index + delta, this.files.length - 1),
+		);
+		void this.show(this.files[at]);
 	};
 
 	addOne = (file: File) => this.add([file]);
@@ -214,6 +249,7 @@ export default class ImageDitherer extends Component {
 	drop = new Drop(ACCEPT, this.add, true);
 
 	show = async (file: File | undefined) => {
+		if (file && file === this.current) return;
 		this.current = file;
 		this.failed = false;
 		this.bitmap?.close();
@@ -425,6 +461,7 @@ export default class ImageDitherer extends Component {
 			{{on "dragover" this.drop.enter}}
 			{{on "dragleave" this.drop.leave}}
 			{{on "drop" this.drop.drop}}
+			{{stepKeys this.stepBatch active=this.batch}}
 		>
 			<:sidebar>
 				<CanonCanvas
@@ -465,19 +502,54 @@ export default class ImageDitherer extends Component {
 						/>
 					{{/if}}
 				</CanonCanvas>
+				{{#if this.batch}}
+					<Pager
+						@page={{this.index}}
+						@count={{this.files.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous image"
+						@next="Next image"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>
+					<CanonHeading @text="Input" />
+					<CanonSegmented
+						@items={{INPUTS}}
+						@selected={{if this.batch 1 0}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
+					/>
 					<CanonHeading @text="Source" />
-					{{#if this.files.length}}
-						{{#each this.files as |file|}}
+					{{#if this.sources.length}}
+						{{#each this.sources as |file|}}
 							<CanonRow
-								class="dith-source"
+								class="dith-source
+									{{if
+										(this.shown
+											file
+										)
+										'dith-source--shown'
+									}}"
+								aria-current={{if
+									(this.shown
+										file
+									)
+									"true"
+								}}
 								@title={{file.name}}
 								@form="flush"
+								{{on
+									"focusin"
+									(fn
+										this.show
+										file
+									)
+								}}
 							>
 								{{#if
-									this.many
+									this.batch
 								}}
 									<CanonButton
 										class="dith-show"
@@ -516,9 +588,14 @@ export default class ImageDitherer extends Component {
 						{{/each}}
 						<DropMore
 							class="dith-more"
+							@prompt={{if
+								this.batch
+								undefined
+								"Replace image"
+							}}
 							@onFiles={{this.add}}
 						/>
-						{{#if this.many}}
+						{{#if this.batch}}
 							<CanonButton
 								class="dith-clear"
 								@kind="cell"
@@ -636,7 +713,7 @@ export default class ImageDitherer extends Component {
 							}}
 							@onClick={{this.save}}
 						/>
-						{{#if this.many}}
+						{{#if this.batch}}
 							<DownloadAll
 								class="dith-all"
 								@kind="secondary"

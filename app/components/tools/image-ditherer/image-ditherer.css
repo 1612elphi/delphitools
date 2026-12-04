@@ -27,6 +27,14 @@
 	white-space: nowrap;
 }
 
+.image-ditherer .dith-source--shown {
+	box-shadow: inset 4px 0 0 var(--canon-primary);
+}
+
+.image-ditherer .dith-source--shown .canon-row-title {
+	color: var(--canon-primary);
+}
+
 .image-ditherer .dith-failed {
 	display: grid;
 	block-size: 100%;
