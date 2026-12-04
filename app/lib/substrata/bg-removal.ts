@@ -147,6 +147,7 @@ function loadPipeline(): NonNullable<typeof pipePromise> {
 						device: 'webgpu' as const,
 					};
 				} catch {
+					// no webgpu: wasm fallback
 				}
 			}
 			const pipe = (await pipeline(

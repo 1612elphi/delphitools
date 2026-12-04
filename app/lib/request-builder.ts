@@ -61,6 +61,7 @@ export function toHttp(spec: RequestSpec): string {
 		host = url.host;
 		target = url.pathname + url.search;
 	} catch {
+		// invalid url keeps defaults
 	}
 
 	const headers = live(spec.headers);

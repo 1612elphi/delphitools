@@ -3117,7 +3117,9 @@ export default class FabricCanvas extends Component {
 								);
 							}
 						}
-					} catch {}
+					} catch {
+						// pixel probe is optional
+					}
 					return {
 						ok: true,
 						size: outcome.blob.size,
