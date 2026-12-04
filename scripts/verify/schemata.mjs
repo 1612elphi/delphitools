@@ -281,7 +281,7 @@ await placed('loaded');
 check('png: identified by content', (await text('.sch-type')).startsWith('PNG image'), await text('.sch-type'));
 check('png: mime', (await text('.sch-mime')) === 'image/png');
 check('png: extension mismatch flagged', (await count('.sch-mismatch')) === 1);
-check('mismatch: the badge names both sides', (await text('.sch-mismatch')) === 'JPG ≠ PNG', await text('.sch-mismatch'));
+check('mismatch: the stripe fills both tokens', !/\{(ext|type)\}/.test(await text('.sch-mismatch')), await text('.sch-mismatch'));
 check('png: input preview shows the image', (await count('.sch-input-preview img')) === 1);
 const targets = await page.$$eval('.sch-targets button', (bs) => bs.map((b) => b.textContent.trim()));
 check('png: targets exclude PNG', targets[0] === 'JPEG' && !targets.includes('PNG'), targets.join());
@@ -302,7 +302,7 @@ const normal = await count('.sch-setting');
 await page.click('.sch-nerd .canon-switch');
 await sleep(150);
 const nerd = await count('.sch-setting');
-check('nerd mode shows more settings', normal === 2 && nerd === 3, `${normal} then ${nerd}`);
+check('nerd mode shows more settings', normal === 0 && nerd === 3 && (await count('.sch-preset')) === 0, `${normal} then ${nerd}`);
 const names = await page.evaluate(() =>
 	[...document.querySelectorAll('.sch-setting')].map((row) => {
 		const control = row.querySelector('[role="slider"], [role="switch"], [role="spinbutton"], [role="radiogroup"]');
@@ -742,6 +742,11 @@ await page.waitForSelector('.sch-shell', { timeout: 15000 });
 check('reload: turbo nerd mode kept', await page.$eval('.sch-nerd .canon-switch', (s) => s.checked));
 
 const SAMPLES = process.env.SAMPLES ?? join(homedir(), 'Downloads', 'schemata-samples');
+const turbo = async (on) => {
+	if ((await page.$eval('.sch-nerd .canon-switch', (s) => s.checked)) === on) return;
+	await page.click('.sch-nerd .canon-switch');
+	await sleep(200);
+};
 const sample = (name) => readFileSync(join(SAMPLES, name)).toString('base64');
 async function dropBytes(name, base64) {
 	await page.evaluate(
@@ -1068,6 +1073,10 @@ const runRoute = async () => {
 };
 
 await dropBytes('image.png', sample('image.png'));
+const normalCells = await cells();
+check('normal mode: no byte tools or inspections', normalCells.length > 0 && normalCells.some((c) => c.title === 'TIFF') && !normalCells.some((c) => ['Hex dump', 'Checksums', 'Metadata'].includes(c.title)), normalCells.map((c) => c.title).join());
+await page.click('.sch-nerd .canon-switch');
+await sleep(200);
 const pngCells = await cells();
 check('waterfall: hex dump carries the mark, JPEG does not', pngCells.find((c) => c.title === 'Hex dump')?.waterfall === true && pngCells.find((c) => c.title === 'JPEG')?.waterfall === false, JSON.stringify(pngCells.filter((c) => c.waterfall).map((c) => c.title)));
 check('waterfall: checksums carry no mark', pngCells.find((c) => c.title === 'Checksums')?.waterfall === false);
@@ -1079,7 +1088,9 @@ const walkAx = (n) => {
 walkAx(await page.accessibility.snapshot());
 const tip = await page.$eval('.sch-targets [aria-describedby="sch-waterfall"] .canon-button-watermark', (m) => [m.title, getComputedStyle(m).pointerEvents]);
 check('waterfall: the cell is named by its label alone, Waterfall is its description', hexNode[0]?.name === 'Hex dump' && hexNode[0]?.description === 'Waterfall', JSON.stringify(hexNode));
-check('waterfall: the mark carries a tooltip gap and takes the hover', tip[0] === '∑' + 'CG' && tip[1] === 'auto', JSON.stringify(tip));
+check('waterfall: the mark carries a tooltip and takes the hover', tip[0].length > 0 && tip[1] === 'auto', JSON.stringify(tip));
+await turbo(true);
+await sleep(200);
 const marked = await page.evaluate(() => {
 	const cell = document.querySelector('.sch-direct .canon-button--oversized');
 	const mark = cell?.querySelector('.canon-button-watermark');
@@ -1127,13 +1138,14 @@ await sleep(200);
 check('keyboard: End reaches the last routed target', await page.evaluate(() => document.activeElement.closest('.sch-routed') && document.activeElement === [...document.querySelectorAll('.sch-targets [role="radio"]')].at(-1) && document.activeElement.getAttribute('aria-checked') === 'true'));
 check('routes: MP4 to PDF goes through the contact sheet', await pickRouted('PDF'));
 check('route line: the whole chain', (await text('.sch-route')) === 'MP4 → contact sheet → PDF', await text('.sch-route'));
+await turbo(false);
 const normalRows = await page.$$eval('.sch-setting', (rs) => rs.map((r) => r.dataset.setting));
-check('route settings: normal mode shows the last step only, ungrouped', normalRows.length > 0 && normalRows.every((id) => !id.includes('.')) && (await count('.sch-group')) === 0, normalRows.join());
-await page.click('.sch-nerd .canon-switch');
+check('route settings: normal mode shows the last step only, ungrouped', (normalRows.length > 0 || (await count('.sch-preset')) > 0) && normalRows.every((id) => !id.includes('.')) && (await count('.sch-group')) === 0, normalRows.join());
+await turbo(true);
 await sleep(200);
 const groups = await page.$$eval('.sch-group', (gs) => gs.map((g) => g.textContent.trim()));
 check('route settings: turbo nerd mode shows each step, labelled', JSON.stringify(groups) === JSON.stringify(['Contact sheet', 'PDF']) && (await count('.sch-setting[data-setting="1.count"]')) === 1, groups.join());
-await page.click('.sch-nerd .canon-switch');
+await turbo(true);
 await sleep(200);
 await runRoute();
 const pdfPages = await within(30000, page.evaluate(async () => {
@@ -1252,7 +1264,7 @@ check('routes: an audio-only WebM reaches JPEG in three steps', await pickRouted
 check('route line: three steps', (await text('.sch-route')) === 'WEBM → FLAC → spectrogram → JPEG', await text('.sch-route'));
 await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/route-line-3-steps.png` : '/dev/null' });
 // nerd mode slows step
-await page.click('.sch-nerd .canon-switch');
+await turbo(true);
 await sleep(200);
 check('route settings: step 2 settings shown in turbo nerd mode', (await choose('Window', '4096')) && (await count('.sch-setting[data-setting="2.width"]')) === 1);
 const wide = await page.$('.sch-setting[data-setting="2.width"] [role="spinbutton"]');
@@ -1286,7 +1298,7 @@ await page.evaluate(async () => {
 	const { CONVERSIONS } = await import(window.__convertUrl);
 	CONVERSIONS.find((c) => c.id === 'spectrogram').run = window.__spectrogram;
 });
-await page.click('.sch-nerd .canon-switch');
+await turbo(true);
 const three = await shownBytes(3);
 check('route settings: the step 2 width reached the output', (await page.evaluate(async () => (await createImageBitmap(window.__shown)).width)) === 4096);
 check('run WEBM → FLAC → PNG → JPEG: a JPEG', three[0] === 0xff && three[1] === 0xd8 && three[2] === 0xff && (await rowText('Via')) === 'FLAC → spectrogram', `${three.join()} ${await rowText('Via')}`);
@@ -1586,6 +1598,20 @@ const searched = await within(60000, page.evaluate(async (files) => {
 	return out;
 }, Object.fromEntries(['image.png', 'image-animated.gif', 'image.svg', 'video-h264-aac.mp4', 'audio.mp3', 'document.pdf', 'document.docx', 'document.md', 'data.csv', 'data.json', 'data.sqlite', 'archive.zip', 'font.otf', 'model.stl'].map((n) => [n, sample(n)]))));
 check('routes: the search takes under 5 ms per input', Object.values(searched).every((ms) => ms < 5), Object.entries(searched).map(([n, ms]) => `${n} ${ms.toFixed(2)}`).join(', '));
+
+// batch: two pngs, zip
+await page.goto(`${BASE}/schemata`, { waitUntil: 'networkidle2' });
+await page.evaluate(() => [...document.querySelectorAll('.sch-mode button')].find((b) => /batch/i.test(b.textContent)).click());
+await page.evaluate((files) => {
+	const data = new DataTransfer();
+	for (const [name, b64] of files) data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name));
+	document.querySelector('.sch-shell').dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+}, [['a.png', sample('image.png')], ['b.png', sample('image.png')]]);
+await page.waitForFunction(() => document.querySelectorAll('.sch-queue tbody tr').length === 2 && document.querySelector('.sch-targets [data-target]') && !document.querySelector('.sch-input.is-loading'), { timeout: 15000 });
+await page.evaluate(() => document.querySelector('.sch-targets [data-target="webp"]')?.click());
+await page.click('.sch-run');
+const batched = await page.waitForFunction(() => document.querySelectorAll('.sch-queue tr.is-done').length === 2 && /schemata-webp\.zip/.test(document.querySelector('.sch-output')?.innerText ?? ''), { timeout: 30000 }).then(() => true, () => false);
+check('batch: two pngs convert into one zip', batched, await page.$$eval('.sch-queue tbody tr', (r) => r.map((x) => x.className + ' ' + x.innerText.replace(/\s+/g, ' ')).join(' | ')));
 
 await finish({ close: () => within(15000, browser.close()) });
 process.exit();

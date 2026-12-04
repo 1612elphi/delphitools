@@ -5,7 +5,14 @@ import type { Conversion, Progress, Setting, Values } from './convert';
 import type { Identity } from './identify';
 import { embedded, pngHead, pngText, type Embedded } from './image-meta';
 import { jpegFileEnd, pngFileEnd } from './polyglot';
-import { openFrames, perFile, pngFrames, stopping } from './shared';
+import {
+	compression,
+	openFrames,
+	perFile,
+	pngFrames,
+	stopping,
+	type Preset,
+} from './shared';
 import { safeSvg } from './svg-safe';
 
 const isImage = (identity: Identity) => identity.kind === 'image';
@@ -217,6 +224,11 @@ const QUALITY: Setting = {
 	step: 1,
 	initial: 90,
 };
+const QUALITY_PRESETS = compression(
+	{ quality: 90 },
+	{ quality: 75 },
+	{ quality: 50 },
+);
 const SCALE: Setting = {
 	id: 'scale',
 	label: 'Scale',
@@ -226,6 +238,7 @@ const SCALE: Setting = {
 	step: 5,
 	initial: 100,
 	unit: '%',
+	nerd: true,
 };
 const SMOOTH: Setting = {
 	id: 'smoothing',
@@ -244,6 +257,7 @@ interface Target {
 	lossy?: boolean;
 	matte?: boolean;
 	extra?: Setting[];
+	presets?: Preset[];
 	/** engine keeps all frames */
 	animate?: Animated;
 	encode: Encode;
@@ -360,7 +374,7 @@ const FRAME: Setting = {
 
 function byFrames(
 	still: Conversion,
-	animated?: Pick<Conversion, 'output' | 'run' | 'settings'>,
+	animated?: Pick<Conversion, 'output' | 'run' | 'settings' | 'presets'>,
 ): Conversion[] {
 	return [
 		{
@@ -404,6 +418,9 @@ function raster(target: Target): Conversion[] {
 			...(target.extra ?? []),
 			SMOOTH,
 		],
+		presets:
+			target.presets ??
+			(target.lossy ? QUALITY_PRESETS : undefined),
 		async run(file, identity, values, progress, signal) {
 			const bitmap = await decode(
 				file,
@@ -435,6 +452,7 @@ function raster(target: Target): Conversion[] {
 		animate && {
 			output: { ...still.output!, animated: true },
 			// gif frames: lossless smaller
+			presets: animate === 'WebP' ? undefined : still.presets,
 			settings:
 				animate === 'WebP'
 					? still.settings.filter(
@@ -587,6 +605,11 @@ const TARGETS: Target[] = [
 		id: 'pdf',
 		label: 'PDF',
 		mimes: ['application/pdf'],
+		presets: compression(
+			{ lossless: true },
+			{ lossless: false, quality: 75 },
+			{ lossless: false, quality: 50 },
+		),
 		extra: [
 			{ ...QUALITY, offWhen: 'lossless' },
 			{

@@ -48,6 +48,7 @@ const TOC: Setting = {
 	label: 'Contents',
 	type: 'switch',
 	initial: false,
+	nerd: true,
 };
 const NUMBERS: Setting = {
 	id: 'numbers',
@@ -70,6 +71,7 @@ const FLAVOUR: Setting = {
 	type: 'choice',
 	items: ['Pandoc', 'GitHub', 'CommonMark'],
 	initial: 0,
+	nerd: true,
 };
 
 function document(format: PandocFormat, ext: string): Conversion {

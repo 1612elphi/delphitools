@@ -265,6 +265,7 @@ const specimen: Conversion = {
 	settings: [
 		{
 			id: 'width',
+			nerd: true,
 			label: 'Width',
 			type: 'number',
 			min: 512,

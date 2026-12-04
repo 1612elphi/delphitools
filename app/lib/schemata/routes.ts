@@ -146,6 +146,7 @@ function composite({ steps, mimes }: Path): Conversion {
 					]),
 				)),
 		settings: routeSettings(steps),
+		presets: last.presets,
 		async run(file, identity, values, progress, signal) {
 			let input = file;
 			let current = identity;

@@ -1,5 +1,5 @@
 import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
+import { cached, tracked } from '@glimmer/tracking';
 import type { TOC } from '@ember/component/template-only';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
@@ -11,6 +11,7 @@ import type Owner from '@ember/owner';
 import { modifier } from 'ember-modifier';
 import gsap from 'gsap';
 import CanonButton from 'delphicanon/components/canon-button';
+import CanonDialog from 'delphicanon/components/canon-dialog';
 import CanonDropZone from 'delphicanon/components/canon-drop-zone';
 import press from 'delphicanon/modifiers/canon-press';
 import CanonGrid from 'delphicanon/components/canon-grid';
@@ -20,6 +21,7 @@ import CanonNumberField from 'delphicanon/components/canon-number-field';
 import CanonRow from 'delphicanon/components/canon-row';
 import CanonRows from 'delphicanon/components/canon-rows';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
+import { oneOrZip } from 'delphitools-v2/lib/schemata/shared';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonStatus from 'delphicanon/components/canon-status';
 import CanonSwitch from 'delphicanon/components/canon-switch';
@@ -55,6 +57,11 @@ import {
 	StepError,
 	viaOf,
 } from 'delphitools-v2/lib/schemata/routes';
+import {
+	contentsOf,
+	treeOf,
+	type TreeRow,
+} from 'delphitools-v2/lib/schemata/archives';
 import { ERRATA_MIME } from 'delphitools-v2/lib/schemata/polyglot';
 import { safeSvg } from 'delphitools-v2/lib/schemata/svg-safe';
 import { toolsForFile } from 'delphitools-v2/lib/omni';
@@ -95,6 +102,11 @@ const STOPS = ['pointerdown', 'keydown', 'wheel'] as const;
 const SHIFT_PX = 520;
 const PREVIEW_BYTES = 65536;
 const RECENT = 4;
+const MODES = ['Solo', 'Batch'];
+const MODES_NORMAL = ['Convert', 'Compress'];
+const MISMATCH = 'File extension is {ext} but the file is actually a {type}';
+// rows rendered, rest counted
+const SHOWN_ENTRIES = 200;
 const turbo = persistencePref('schemata-turbo');
 const SVG = 'image/svg+xml';
 const MEDIA = new Set<Kind>(['image', 'audio', 'video']);
@@ -107,10 +119,8 @@ const message = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 const duration = (ms: number) =>
 	ms < 100 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
-// ∑CG: tooltip on the waterfall mark of a target cell
-//   spec: one sentence, 90 chars at most, plain; says this output only repackages or reinterprets the bytes and keeps nothing of what the file means
-//   sample: "Shows the raw bytes another way; what the file means is not kept"
-const WATERFALL_TIP = '∑CG';
+const WATERFALL_TIP =
+	'Waterfall conversion: Shows raw bytes in a different representation. Kind of a cop out, if you ask me.';
 const PHONE = '(width < 800px)';
 
 interface SettingRow {
@@ -167,10 +177,27 @@ interface ReportRow {
 
 type Limits = Record<string, Record<string, { max: number }>>;
 
+class Job {
+	@tracked identity: Identity | null = null;
+	offered?: Conversion[];
+	@tracked state: 'waiting' | 'running' | 'done' | 'failed' = 'waiting';
+	@tracked result = '';
+	@tracked error = '';
+	constructor(readonly file: File) {}
+}
+
+interface Entry extends TreeRow {
+	bytes: string;
+}
+
 interface Kept {
+	offered: Conversion[];
+	batch: boolean;
+	queue: Job[];
 	file: File | null;
 	identity: Identity | null;
 	facts: string[];
+	contents: Entry[];
 	conversions: Conversion[];
 	expanded: boolean;
 	limits: Limits;
@@ -426,6 +453,124 @@ function reveal(scroll: HTMLElement) {
 		scroll.scrollTop += chosen.bottom - frame.bottom;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// lettering height in boxes
+const PIXEL_PX = 14;
+// delay per column
+const BUILD_MS = 16;
+
+const drawn = new Map<string, ReturnType<typeof inked>>();
+const pixelsOf = (text: string) => {
+	let found = drawn.get(text);
+	if (!found) {
+		found = inked(text);
+		found.catch(() => drawn.delete(text));
+		drawn.set(text, found);
+	}
+	return found;
+};
+
+// one box per pixel
+async function inked(text: string) {
+	const font = `700 ${PIXEL_PX}px "Open Sans Condensed"`;
+	await document.fonts.load(font);
+	const probe = new OffscreenCanvas(1, 1).getContext('2d')!;
+	probe.font = font;
+	const m = probe.measureText(text);
+	const left = Math.ceil(m.actualBoundingBoxLeft);
+	const cols = Math.max(1, left + Math.ceil(m.actualBoundingBoxRight));
+	const top = Math.ceil(m.actualBoundingBoxAscent);
+	const rows = Math.max(1, top + Math.ceil(m.actualBoundingBoxDescent));
+	const ctx = new OffscreenCanvas(cols, rows).getContext('2d')!;
+	ctx.font = font;
+	ctx.fillText(text, left, top);
+	const { data } = ctx.getImageData(0, 0, cols, rows);
+	const cells: [number, number][] = [];
+	for (let y = 0; y < rows; y++)
+		for (let x = 0; x < cols; x++)
+			if (data[(y * cols + x) * 4 + 3]! >= 128)
+				cells.push([x, y]);
+	return { cols, rows, cells };
+}
+
+const CELLS = '.sch-targets [data-target]';
+const SETTINGS = '.sch-settings .sch-scroll > *';
+
+// flip kept, grow new
+async function reshuffle(change: () => void) {
+	const before = new Map(
+		[...document.querySelectorAll<HTMLElement>(CELLS)].map(
+			(cell) => [
+				cell.dataset['target']!,
+				{ cell, box: cell.getBoundingClientRect() },
+			],
+		),
+	);
+	change();
+	// glimmer renders next frame
+	await new Promise(requestAnimationFrame);
+	// reads before tween writes
+	const after = [...document.querySelectorAll<HTMLElement>(CELLS)].map(
+		(cell) => ({ cell, box: cell.getBoundingClientRect() }),
+	);
+	const kept = new Set<string>();
+	let fresh = 0;
+	for (const { cell, box } of after) {
+		const id = cell.dataset['target']!;
+		const was = before.get(id);
+		if (was) {
+			kept.add(id);
+			gsap.from(cell, {
+				x: was.box.left - box.left,
+				y: was.box.top - box.top,
+				duration: 0.4,
+				ease: 'power3.out',
+				clearProps: 'transform',
+			});
+		} else
+			gsap.from(cell, {
+				opacity: 0,
+				scale: 0.6,
+				duration: 0.3,
+				delay: 0.15 + 0.02 * fresh++,
+				ease: 'back.out(2)',
+				clearProps: 'transform,opacity',
+			});
+	}
+	for (const [id, { cell, box }] of before) {
+		if (kept.has(id)) continue;
+		const ghost = cell.cloneNode(true) as HTMLElement;
+		Object.assign(ghost.style, {
+			position: 'fixed',
+			left: `${box.left}px`,
+			top: `${box.top}px`,
+			width: `${box.width}px`,
+			height: `${box.height}px`,
+			margin: '0',
+			pointerEvents: 'none',
+			zIndex: '5',
+		});
+		ghost.setAttribute('aria-hidden', 'true');
+		// card keeps cell styles
+		(cell.closest('.sch-targets') ?? document.body).append(ghost);
+		gsap.to(ghost, {
+			opacity: 0,
+			scale: 0.6,
+			duration: 0.25,
+			ease: 'power2.in',
+			onComplete: () => ghost.remove(),
+		});
+	}
+	gsap.from(document.querySelectorAll(SETTINGS), {
+		opacity: 0,
+		y: 10,
+		duration: 0.3,
+		stagger: 0.03,
+		ease: 'power2.out',
+		clearProps: 'transform,opacity',
+	});
+}
+
 const rise = (module: HTMLElement) => {
 	if (reducedMotion()) return;
 	gsap.from(module, {
@@ -438,14 +583,31 @@ const rise = (module: HTMLElement) => {
 };
 
 const Preview: TOC<{
-	Args: { view: View; unshown: (event: Event) => void };
+	Args: {
+		view: View;
+		unshown: (event: Event) => void;
+		enlarge?: () => void;
+	};
 }> = <template>
 	{{#if (is @view.preview "image")}}
-		<img
-			src={{@view.url}}
-			alt={{@view.file.name}}
-			{{on "error" @unshown}}
-		/>
+		{{#if @enlarge}}
+			<button
+				type="button"
+				class="sch-enlarge"
+				aria-label="Enlarge"
+				{{on "click" @enlarge}}
+			><img
+					src={{@view.url}}
+					alt={{@view.file.name}}
+					{{on "error" @unshown}}
+				/></button>
+		{{else}}
+			<img
+				src={{@view.url}}
+				alt={{@view.file.name}}
+				{{on "error" @unshown}}
+			/>
+		{{/if}}
 	{{else if (is @view.preview "audio")}}
 		{{! template-lint-disable require-media-caption }}
 		<audio
@@ -512,6 +674,13 @@ export default class SchemataShell extends Component {
 	@tracked file: File | null = null;
 	@tracked identity: Identity | null = null;
 	@tracked facts: string[] = [];
+	@tracked contents: Entry[] = [];
+	/** before normal mode filter */
+	offered: Conversion[] = [];
+	@tracked batch = false;
+	@tracked queue: Job[] = [];
+	@tracked shut = new Set<string>();
+	@tracked lightbox = false;
 	@tracked conversions: Conversion[] = [];
 	@tracked expanded = false;
 	@tracked limits: Limits = {};
@@ -567,9 +736,13 @@ export default class SchemataShell extends Component {
 			stopIdleWorker();
 			for (const stop of this.#torn) stop();
 			const {
+				offered,
+				batch,
+				queue,
 				file,
 				identity,
 				facts,
+				contents,
 				conversions,
 				expanded,
 				limits,
@@ -578,9 +751,13 @@ export default class SchemataShell extends Component {
 			const values = unsecret(this.conversion, this.values);
 			const { input, output, recent } = this;
 			kept = {
+				offered,
+				batch,
+				queue,
 				file,
 				identity,
 				facts,
+				contents,
 				conversions,
 				expanded,
 				limits,
@@ -647,6 +824,41 @@ export default class SchemataShell extends Component {
 		return [...new Set(parts)].join(', ');
 	}
 
+	@cached
+	get openContents() {
+		const open: Entry[] = [];
+		let hidden = '';
+		for (const row of this.contents) {
+			if (hidden && row.path.startsWith(hidden)) continue;
+			hidden =
+				row.dir && this.shut.has(row.path)
+					? `${row.path}/`
+					: '';
+			open.push(row);
+		}
+		return open;
+	}
+
+	get shownContents() {
+		return this.openContents.slice(0, SHOWN_ENTRIES);
+	}
+
+	get moreContents() {
+		const more = this.openContents.length - SHOWN_ENTRIES;
+		return more > 0 ? `+${more}` : '';
+	}
+
+	fold = (path: string) => {
+		const shut = new Set(this.shut);
+		if (!shut.delete(path)) shut.add(path);
+		this.shut = shut;
+	};
+
+	isShut = (path: string) => this.shut.has(path);
+
+	enlarge = () => (this.lightbox = true);
+	shrink = () => (this.lightbox = false);
+
 	get also() {
 		return this.identity?.also ?? [];
 	}
@@ -672,7 +884,10 @@ export default class SchemataShell extends Component {
 	get mismatch() {
 		const { identity } = this;
 		return identity
-			? `${identity.extension.toUpperCase()} ≠ ${identity.short}`
+			? MISMATCH.replace(
+					'{ext}',
+					identity.extension.toUpperCase(),
+				).replace('{type}', identity.short)
 			: '';
 	}
 
@@ -684,12 +899,26 @@ export default class SchemataShell extends Component {
 		return this.limits[this.conversion?.id ?? ''] ?? {};
 	}
 
+	/** normal mode only */
+	get presets() {
+		return this.nerd ? undefined : this.conversion?.presets;
+	}
+
+	get preset() {
+		const index = this.values['preset'];
+		return typeof index === 'number' ? index : 0;
+	}
+
 	/** values within this file's limits */
 	get bounded(): Values {
 		const { bound } = this;
 		const settings = this.conversion?.settings ?? [];
+		const values = {
+			...this.values,
+			...this.presets?.[this.preset]?.values,
+		};
 		return Object.fromEntries(
-			Object.entries(this.values).map(([id, v]) => {
+			Object.entries(values).map(([id, v]) => {
 				const max = bound[id]?.max;
 				if (
 					typeof v !== 'number' ||
@@ -711,9 +940,38 @@ export default class SchemataShell extends Component {
 		);
 	}
 
+	@cached
 	get rows(): SettingRow[] {
+		return this.settingRows(
+			new Set(
+				this.presets?.flatMap((p) =>
+					Object.keys(p.values),
+				),
+			),
+		);
+	}
+
+	get compressing() {
+		return this.preset > 0;
+	}
+
+	@cached
+	get levels() {
+		return (this.presets ?? []).slice(1).map((p) => p.label);
+	}
+
+	get level() {
+		return this.preset - 1;
+	}
+
+	setCompress = (index: number) =>
+		this.setValue('preset', index && Math.max(1, this.preset));
+
+	setLevel = (index: number) => this.setValue('preset', index + 1);
+
+	settingRows(covered: Set<string>): SettingRow[] {
 		const settings = (this.conversion?.settings ?? []).filter(
-			(s) => this.nerd || !s.nerd,
+			(s) => (this.nerd || !s.nerd) && !covered.has(s.id),
 		);
 		const values = this.bounded;
 		const grouped = new Set(settings.map((s) => s.group)).size > 1;
@@ -772,7 +1030,11 @@ export default class SchemataShell extends Component {
 	}
 
 	get bare() {
-		return !!this.conversion && !this.rows.length;
+		return !!this.conversion && !this.rows.length && !this.presets;
+	}
+
+	get goal() {
+		return !!this.presets || this.bare;
 	}
 
 	get idle() {
@@ -814,12 +1076,21 @@ export default class SchemataShell extends Component {
 
 	get route() {
 		const { identity, conversion } = this;
-		if (!identity || !conversion) return '';
-		return [
-			identity.short,
-			...viaOf(conversion),
-			conversion.label,
-		].join(' → ');
+		const from = this.batch
+			? [
+					...new Set(
+						this.queue.map(
+							(job) =>
+								job.identity
+									?.short,
+						),
+					),
+				].join('/')
+			: identity?.short;
+		if (!from || !conversion) return '';
+		return [from, ...viaOf(conversion), conversion.label].join(
+			' → ',
+		);
 	}
 
 	get percent() {
@@ -844,6 +1115,8 @@ export default class SchemataShell extends Component {
 
 	load = async (file: File) => {
 		const load = ++this.#loads;
+		this.batch = false;
+		this.queue = [];
 		fresh = true;
 		this.reset();
 		this.tear();
@@ -867,6 +1140,18 @@ export default class SchemataShell extends Component {
 				},
 				() => undefined,
 			);
+			void contentsOf(file, identity).then((found) => {
+				if (load === this.#loads)
+					this.contents = treeOf(
+						found.map(({ name, blob }) => ({
+							name,
+							size: blob.size,
+						})),
+					).map((row) => ({
+						...row,
+						bytes: formatBytes(row.size),
+					}));
+			});
 			// unfiltered until checks finish
 			this.offer(conversionsFor(identity));
 			if (identity.kind !== 'binary')
@@ -908,7 +1193,7 @@ export default class SchemataShell extends Component {
 			this.input = input;
 			this.limits = limits;
 			if (
-				offered.length !== this.conversions.length ||
+				offered.length !== this.offered.length ||
 				direct !== this.direct
 			)
 				this.offer(offered);
@@ -925,7 +1210,20 @@ export default class SchemataShell extends Component {
 		}
 	};
 
-	offer = (conversions: Conversion[]) => {
+	offer = (offered: Conversion[]) => {
+		this.offered = offered;
+		const identity = this.identity ?? this.queue[0]?.identity;
+		const plain = offered.filter(
+			(c) =>
+				!c.inspection &&
+				!(identity && c.waterfall?.(identity)) &&
+				!c.steps?.some(
+					(step) => step.via || step.inspection,
+				),
+		);
+		// none plain: keep all
+		const conversions =
+			this.nerd || !plain.length ? offered : plain;
 		const wanted = targetFor.get(this.identity?.mime ?? '');
 		const id = conversions.some((c) => c.id === wanted)
 			? wanted
@@ -953,6 +1251,10 @@ export default class SchemataShell extends Component {
 
 	files = (files: File[]) => {
 		if (!files[0]) return;
+		if (this.batch) {
+			void this.enqueue(files);
+			return;
+		}
 		void this.load(files[0]);
 		this.ignored = files.length - 1;
 	};
@@ -964,8 +1266,78 @@ export default class SchemataShell extends Component {
 		this.files(Array.from(event.dataTransfer?.files ?? []));
 	};
 
+	setMode = (index: number) => {
+		const batch = index === 1;
+		if (batch === this.batch) return;
+		this.clear();
+		this.batch = batch;
+	};
+
+	enqueue = async (files: File[]) => {
+		if (this.busy) return;
+		const load = ++this.#loads;
+		this.reset();
+		this.tear();
+		drop(this.output);
+		this.output = null;
+		this.error = '';
+		this.failure = '';
+		const queue = [
+			...this.queue,
+			...files.map((file) => new Job(file)),
+		];
+		this.queue = queue;
+		this.loading = true;
+		try {
+			const offered = await Promise.all(
+				queue.map(async (job) => {
+					if (job.offered) return job.offered;
+					try {
+						job.identity ??= await identify(
+							job.file,
+						);
+						const fits =
+							await conversionsForFile(
+								job.file,
+								job.identity,
+							);
+						return (job.offered = [
+							...fits,
+							...routesFor(
+								job.identity,
+								fits,
+							),
+						]);
+					} catch (error) {
+						// unreadable files skip targets
+						job.state = 'failed';
+						job.result = '✕';
+						job.error = message(error);
+						return (job.offered =
+							undefined);
+					}
+				}),
+			);
+			if (load !== this.#loads) return;
+			const lists = offered.filter((list) => !!list);
+			const [first = []] = lists;
+			this.offer(
+				first.filter((c) =>
+					lists.every((list) =>
+						list.some((o) => o.id === c.id),
+					),
+				),
+			);
+		} catch (error) {
+			if (load === this.#loads) this.error = message(error);
+		} finally {
+			if (load === this.#loads) this.loading = false;
+		}
+	};
+
 	clear = () => {
 		this.#loads++;
+		this.queue = [];
 		this.reset();
 		this.file = null;
 		this.loading = false;
@@ -976,7 +1348,11 @@ export default class SchemataShell extends Component {
 		this.phase = 'idle';
 		this.identity = null;
 		this.facts = [];
+		this.contents = [];
+		this.shut = new Set();
+		this.lightbox = false;
 		this.conversions = [];
+		this.offered = [];
 		this.expanded = false;
 		this.limits = {};
 		this.ignored = 0;
@@ -1044,8 +1420,13 @@ export default class SchemataShell extends Component {
 	};
 
 	setNerd = (on: boolean) => {
-		this.nerd = on;
 		turbo.set(on);
+		const change = () => {
+			this.nerd = on;
+			if (this.idle) this.offer(this.offered);
+		};
+		if (reducedMotion()) change();
+		else void reshuffle(change);
 	};
 
 	flash = async (word: string, ms: number) => {
@@ -1082,6 +1463,10 @@ export default class SchemataShell extends Component {
 	run = async () => {
 		if (!this.idle) {
 			this.cancel();
+			return;
+		}
+		if (this.batch) {
+			await this.runBatch();
 			return;
 		}
 		const { file, identity, conversion } = this;
@@ -1221,6 +1606,145 @@ export default class SchemataShell extends Component {
 					: []),
 				{ label: 'Error', value: this.failure },
 				{ label: 'Time', value: took() },
+			];
+			this.#reported = null;
+		} finally {
+			if (current()) {
+				this.phase = 'idle';
+				this.#abort = null;
+				this.#work = null;
+			}
+		}
+	};
+
+	runBatch = async () => {
+		const { queue, conversion } = this;
+		if (!queue.length || !conversion) return;
+		const values = this.bounded;
+		const token = ++this.#runs;
+		const current = () => token === this.#runs;
+		const abort = new AbortController();
+		this.#abort = abort;
+		this.status = '';
+		this.tear();
+		drop(this.output);
+		this.output = null;
+		this.error = '';
+		this.failure = '';
+		this.progress = 0;
+		this.phase = 'prep';
+		for (const job of queue) {
+			job.state = 'waiting';
+			job.result = '';
+			job.error = '';
+		}
+		const started = performance.now();
+		const convert = async () => {
+			const made: { name: string; blob: Blob }[] = [];
+			for (const [i, job] of queue.entries()) {
+				abort.signal.throwIfAborted();
+				if (!job.identity) continue;
+				job.state = 'running';
+				job.result = '…';
+				try {
+					const blob = await conversion.run(
+						job.file,
+						job.identity,
+						values,
+						(f) => {
+							if (current())
+								this.progress =
+									(i +
+										f) /
+									queue.length;
+						},
+						abort.signal,
+					);
+					made.push({
+						name:
+							blob instanceof File
+								? blob.name
+								: outputName(
+										job
+											.file
+											.name,
+										conversion.ext,
+									),
+						blob,
+					});
+					job.state = 'done';
+					job.result = formatBytes(blob.size);
+				} catch (error) {
+					if (abort.signal.aborted) {
+						job.state = 'waiting';
+						job.result = '';
+						throw error;
+					}
+					job.state = 'failed';
+					job.result = '✕';
+					job.error = message(error);
+				}
+			}
+			if (!made.length) throw new Error('nothing converted');
+			const zip = `schemata-${conversion.id}.zip`;
+			const out = await oneOrZip(made, made[0]!.name);
+			return out instanceof File
+				? out
+				: new File([out], zip, {
+						type: 'application/zip',
+					});
+		};
+		try {
+			const work = convert();
+			this.#work = work;
+			// also avoids unhandled rejection
+			work.catch(() => undefined);
+			await wait(PREP_MS);
+			if (!current()) return;
+			this.phase = 'run';
+			const zip = await work;
+			if (!current()) return;
+			const time = duration(performance.now() - started);
+			this.progress = 1;
+			await wait(FILL_MS);
+			if (!current()) return;
+			const shown = await view(zip, kindOf(zip.type));
+			if (!current()) {
+				drop(shown);
+				return;
+			}
+			this.show(shown);
+			this.#arrived = true;
+			const size = formatBytes(zip.size);
+			this.recent = [
+				{
+					file: zip,
+					label: `${conversion.label} · ${size} · ${zip.name}`,
+				},
+				...this.recent,
+			].slice(0, RECENT);
+			const failed = queue.filter(
+				(job) => job.state === 'failed',
+			);
+			this.report = [
+				{ label: 'Files', value: String(queue.length) },
+				{ label: 'Target', value: conversion.label },
+				{
+					label: 'Failed',
+					value: String(failed.length),
+				},
+				{ label: 'Output', value: zip.name },
+				{ label: 'Size out', value: size },
+				{ label: 'Time', value: time },
+			];
+			this.#reported = zip;
+		} catch (error) {
+			if (!current()) return;
+			this.failure = message(error);
+			this.report = [
+				{ label: 'Files', value: String(queue.length) },
+				{ label: 'Target', value: conversion.label },
+				{ label: 'Error', value: this.failure },
 			];
 			this.#reported = null;
 		} finally {
@@ -1573,6 +2097,52 @@ export default class SchemataShell extends Component {
 
 	appear = modifier((module: HTMLElement) => rise(module));
 
+	pixels = modifier((svg: SVGSVGElement, [text]: [string]) => {
+		let live = true;
+		void pixelsOf(text).then(
+			({ cols, rows, cells }) => {
+				if (!live) return;
+				svg.setAttribute(
+					'viewBox',
+					`0 0 ${cols} ${rows}`,
+				);
+				svg.replaceChildren(
+					...cells.map(([x, y]) => {
+						const box =
+							document.createElementNS(
+								SVG_NS,
+								'rect',
+							);
+						box.setAttribute(
+							'x',
+							String(x),
+						);
+						box.setAttribute(
+							'y',
+							String(y),
+						);
+						box.setAttribute(
+							'width',
+							'0.84',
+						);
+						box.setAttribute(
+							'height',
+							'0.84',
+						);
+						// left to right, staggered
+						box.style.animationDelay = `${x * BUILD_MS + ((x * 7 + y * 13) % 5) * 40}ms`;
+						return box;
+					}),
+				);
+				// aria-label keeps it readable
+			},
+			() => undefined,
+		);
+		return () => {
+			live = false;
+		};
+	});
+
 	breakable = modifier((code: HTMLElement, [text]: [string]) =>
 		code.replaceChildren(
 			...text
@@ -1753,6 +2323,20 @@ export default class SchemataShell extends Component {
 				role="status"
 			>{{this.status}}</span>
 
+			{{#if this.input}}
+				<CanonDialog
+					class="sch-lightbox"
+					@open={{this.lightbox}}
+					@title={{this.input.file.name}}
+					@onClose={{this.shrink}}
+				>
+					<img
+						src={{this.input.url}}
+						alt={{this.input.file.name}}
+					/>
+				</CanonDialog>
+			{{/if}}
+
 			<header class="sch-top">
 				<LinkTo
 					class="sch-home"
@@ -1819,10 +2403,116 @@ export default class SchemataShell extends Component {
 							@framed={{true}}
 							inert={{this.loading}}
 						>
-							<CanonHeading
-								@text="Input"
-							/>
-							{{#if this.file}}
+							<div
+								class="sch-input-head"
+							>
+								<CanonHeading
+									@text="Input"
+								/>
+								<CanonSegmented
+									class="sch-mode"
+									@items={{MODES}}
+									@selected={{if
+										this.batch
+										1
+										0
+									}}
+									@disabled={{this.busy}}
+									@onChange={{this.setMode}}
+								/>
+							</div>
+							{{#if this.batch}}
+								{{#if
+									this.queue.length
+								}}
+									<div
+										class="sch-tree-scroll sch-queue"
+										tabindex="0"
+									>
+										<table
+											class="sch-tree"
+										>
+											<thead
+											>
+												<tr
+												>
+													<th
+														scope="col"
+													>Name</th>
+													<th
+														scope="col"
+													>Type</th>
+													<th
+														scope="col"
+													>Out</th>
+												</tr>
+											</thead>
+											<tbody
+											>
+												{{#each
+													this.queue
+													as |job|
+												}}
+													<tr
+														class="is-{{job.state}}"
+													>
+														<td
+															class="sch-tree-name"
+															title={{job.file.name}}
+														>
+															<div
+																class="sch-tree-line"
+															>
+																<span
+																	class="sch-tree-file"
+																>{{job.file.name}}</span>
+															</div>
+														</td>
+														<td
+															class="sch-queue-type"
+														>{{if
+																job.identity
+																job.identity.short
+																"…"
+															}}</td>
+														<td
+															class="sch-tree-size"
+															title={{job.error}}
+														>{{job.result}}</td>
+													</tr>
+												{{/each}}
+											</tbody>
+										</table>
+									</div>
+								{{/if}}
+								<CanonDropZone
+									class="sch-drop
+										{{if
+											this.queue.length
+											'is-more'
+										}}"
+									@prompt="Drop any files"
+									@icon={{AnyFile}}
+									@accept=""
+									@multiple={{true}}
+									@paste={{false}}
+									@onFiles={{this.files}}
+								/>
+								{{#if
+									this.queue.length
+								}}
+									<CanonGrid
+									>
+										<CanonButton
+											class="sch-clear"
+											@kind="cell"
+											@text="Clear"
+											@icon={{Clear}}
+											@onClick={{this.clear}}
+										/>
+									</CanonGrid>
+								{{/if}}
+							{{else if this.file}}
 								<div
 									class="sch-identity"
 								>
@@ -1852,6 +2542,27 @@ export default class SchemataShell extends Component {
 									></code>
 								</div>
 								{{#if
+									this.identity.mismatch
+								}}
+									<div
+										class="sch-mismatch"
+										role="note"
+									>
+										<span
+											class="sch-mismatch-track"
+											aria-hidden="true"
+										>
+											<span
+											>{{this.mismatch}}</span>
+											<span
+											>{{this.mismatch}}</span>
+										</span>
+										<span
+											class="dt-sr-only"
+										>{{this.mismatch}}</span>
+									</div>
+								{{/if}}
+								{{#if
 									this.input
 								}}
 									<div
@@ -1860,6 +2571,7 @@ export default class SchemataShell extends Component {
 										<Preview
 											@view={{this.input}}
 											@unshown={{this.unshown}}
+											@enlarge={{this.enlarge}}
 										/>
 									</div>
 								{{/if}}
@@ -1871,15 +2583,7 @@ export default class SchemataShell extends Component {
 								<CanonRow
 									@title="Extension"
 									@detail={{this.extension}}
-								>
-									{{#if
-										this.identity.mismatch
-									}}
-										<span
-											class="sch-mismatch"
-										>{{this.mismatch}}</span>
-									{{/if}}
-								</CanonRow>
+								/>
 								<CanonRow
 									@title="Size"
 									@detail={{this.size}}
@@ -1892,6 +2596,126 @@ export default class SchemataShell extends Component {
 										@title="Details"
 										@detail={{this.details}}
 									/>
+								{{/if}}
+								{{#if
+									this.contents.length
+								}}
+									<div
+										class="sch-contents"
+									>
+										<CanonHeading
+											@text="Contents"
+										/>
+										<div
+											class="sch-tree-scroll"
+											tabindex="0"
+										>
+											<table
+												class="sch-tree"
+											>
+												<thead
+												>
+													<tr
+													>
+														<th
+															scope="col"
+														>Name</th>
+														<th
+															scope="col"
+														>Size</th>
+													</tr>
+												</thead>
+												<tbody
+												>
+													{{#each
+														this.shownContents
+														as |row|
+													}}
+														<tr
+															class={{if
+																row.dir
+																"is-dir"
+															}}
+														>
+															<td
+																class="sch-tree-name"
+																title={{row.path}}
+															><div
+																	class="sch-tree-line"
+																>
+																	{{#each
+																		row.guides
+																		as |line|
+																	}}
+																		<span
+																			class="sch-tree-guide
+																				{{if
+																					line
+																					'has-line'
+																				}}"
+																		></span>
+																	{{/each}}
+																	{{#if
+																		row.depth
+																	}}
+																		<span
+																			class="sch-tree-elbow
+																				{{if
+																					row.last
+																					'is-last'
+																				}}"
+																		></span>
+																	{{/if}}
+																	{{#if
+																		row.dir
+																	}}
+																		<button
+																			type="button"
+																			class="sch-tree-fold"
+																			aria-expanded={{if
+																				(this.isShut
+																					row.path
+																				)
+																				"false"
+																				"true"
+																			}}
+																			{{on
+																				"click"
+																				(fn
+																					this.fold
+																					row.path
+																				)
+																			}}
+																		><IconSvg
+																				@name="chevron-right"
+																			/><span
+																			>{{row.name}}</span></button>
+																	{{else}}
+																		<span
+																			class="sch-tree-file"
+																		>{{row.name}}</span>
+																	{{/if}}
+																</div></td>
+															<td
+																class="sch-tree-size"
+															>{{row.bytes}}</td>
+														</tr>
+													{{/each}}
+													{{#if
+														this.moreContents
+													}}
+														<tr
+														>
+															<td
+																class="sch-tree-more"
+																colspan="2"
+															>{{this.moreContents}}</td>
+														</tr>
+													{{/if}}
+												</tbody>
+											</table>
+										</div>
+									</div>
 								{{/if}}
 								{{#if
 									this.also.length
@@ -2112,6 +2936,65 @@ export default class SchemataShell extends Component {
 										<div
 											class="sch-scroll"
 										>
+											{{#if
+												this.goal
+											}}
+												<div
+													class="sch-goal"
+												>
+													<span
+														class="sch-kicker"
+													>Convert
+														to</span>
+													<svg
+														class="sch-pixels"
+														role="img"
+														aria-label={{this.conversion.label}}
+														{{this.pixels
+															this.conversion.label
+														}}
+													></svg>
+													{{#if
+														this.bare
+													}}
+														<span
+															class="sch-kicker sch-none"
+														>Nothing
+															to
+															set</span>
+													{{/if}}
+												</div>
+											{{/if}}
+											{{#if
+												this.presets
+											}}
+												<div
+													class="sch-presets"
+												>
+													<CanonSegmented
+														class="sch-preset"
+														aria-label="Mode"
+														@items={{MODES_NORMAL}}
+														@selected={{if
+															this.compressing
+															1
+															0
+														}}
+														@onChange={{this.setCompress}}
+													/>
+													{{#if
+														this.compressing
+													}}
+														<CanonSegmented
+															class="sch-preset sch-level"
+															aria-label="Compression"
+															@items={{this.levels}}
+															@selected={{this.level}}
+															@onChange={{this.setLevel}}
+														/>
+													{{/if}}
+												</div>
+											{{/if}}
 											{{#each
 												this.rows
 												key="id"

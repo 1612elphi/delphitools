@@ -235,6 +235,7 @@ function turntable(container: 'mp4' | 'webm' | 'gif') {
 const TURNTABLE: Setting[] = [
 	{
 		id: 'size',
+		nerd: true,
 		label: 'Size',
 		type: 'number',
 		min: 128,
@@ -246,6 +247,7 @@ const TURNTABLE: Setting[] = [
 	},
 	{
 		id: 'seconds',
+		nerd: true,
 		label: 'Length',
 		type: 'slider',
 		min: 1,
@@ -256,6 +258,7 @@ const TURNTABLE: Setting[] = [
 	},
 	{
 		id: 'fps',
+		nerd: true,
 		label: 'Frame rate',
 		type: 'choice',
 		items: FPS.map((n) => `${n} fps`),
@@ -295,6 +298,7 @@ const UP_AXIS: Setting = {
 	// stl z-up, gltf y-up
 	items: ['Keep', 'Z to Y', 'Y to Z'],
 	initial: 0,
+	nerd: true,
 };
 
 function model(
@@ -425,6 +429,7 @@ export const MODEL_CONVERSIONS: Conversion[] = [
 		[
 			{
 				id: 'size',
+				nerd: true,
 				label: 'Size',
 				type: 'number',
 				min: 256,
@@ -472,6 +477,7 @@ export const MODEL_CONVERSIONS: Conversion[] = [
 		[
 			{
 				id: 'size',
+				nerd: true,
 				label: 'Size',
 				type: 'number',
 				min: 256,

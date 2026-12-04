@@ -67,6 +67,80 @@ const listing = perFile(async (file: File): Promise<NamedBlob[]> => {
 	}
 });
 
+/** Paths and sizes inside an archive or zip-based document, sorted by path; empty when the file is too big to list or does not open. */
+export const contentsOf = (file: File, identity: Identity) =>
+	(isArchive(identity) || isZipBased(identity.mime)) &&
+	file.size <= LIST_LIMIT
+		? listing(file).catch(() => [])
+		: Promise.resolve([]);
+
+export interface TreeRow {
+	/** slash-joined, without a trailing slash */
+	path: string;
+	name: string;
+	/** bytes; a directory sums its files */
+	size: number;
+	dir: boolean;
+	depth: number;
+	/** last among its siblings */
+	last: boolean;
+	/** per ancestor below the top level: whether its line continues past this row */
+	guides: boolean[];
+}
+
+interface Node {
+	size: number;
+	dir: boolean;
+	children: Map<string, Node>;
+}
+
+/** Directories first, then files, each by name; depth-first so a directory's rows follow it. */
+export function treeOf(files: { name: string; size: number }[]): TreeRow[] {
+	const root: Node = { size: 0, dir: true, children: new Map() };
+	for (const { name, size } of files) {
+		let node = root;
+		for (const part of name.split('/').filter(Boolean)) {
+			node.size += size;
+			let child = node.children.get(part);
+			if (!child) {
+				child = {
+					size: 0,
+					dir: true,
+					children: new Map(),
+				};
+				node.children.set(part, child);
+			}
+			node = child;
+		}
+		node.size += size;
+		node.dir = false;
+	}
+	const rows: TreeRow[] = [];
+	const walk = (node: Node, path: string, guides: boolean[]) => {
+		const sorted = [...node.children].sort(
+			([a, x], [b, y]) =>
+				Number(y.dir) - Number(x.dir) ||
+				a.localeCompare(b),
+		);
+		sorted.forEach(([name, child], i) => {
+			const last = i === sorted.length - 1;
+			const full = path ? `${path}/${name}` : name;
+			rows.push({
+				path: full,
+				name,
+				size: child.size,
+				dir: child.dir && child.children.size > 0,
+				depth: guides.length,
+				last,
+				guides: guides.slice(1),
+			});
+			walk(child, full, [...guides, !last]);
+		});
+	};
+	walk(root, '', []);
+	return rows;
+}
+
 const entries = async (file: File) =>
 	file.size > LIST_LIMIT ? 1 : (await listing(file)).length;
 

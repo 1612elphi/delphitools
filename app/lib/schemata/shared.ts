@@ -1,5 +1,6 @@
 // leaf: avoids import cycle
 import { zipFiles, type NamedBlob } from 'delphitools-v2/lib/zip-files';
+import type { Values } from './convert';
 
 export function outputName(input: string, ext: string): string {
 	const dot = input.lastIndexOf('.');
@@ -102,3 +103,21 @@ export function oneOrZip(files: NamedBlob[], name: string): Promise<Blob> {
 		);
 	return zipFiles(files);
 }
+
+/** Normal mode shows a conversion's presets in place of its settings; the first is the default. */
+export interface Preset {
+	label: string;
+	/** laid over the settings' values */
+	values: Values;
+}
+
+/** Three presets from least to most compressed. */
+export const compression = (
+	keep: Values,
+	little: Values,
+	lot: Values,
+): Preset[] => [
+	{ label: 'Convert', values: keep },
+	{ label: 'Compress a little', values: little },
+	{ label: 'Compress a lot', values: lot },
+];

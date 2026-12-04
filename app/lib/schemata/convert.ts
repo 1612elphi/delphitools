@@ -7,7 +7,15 @@ import {
 	fftMagnitudes,
 	wavHeader,
 } from 'delphitools-v2/lib/audio-dsp';
-import { outputName, pngFrames, stopping } from './shared';
+import {
+	compression,
+	outputName,
+	pngFrames,
+	stopping,
+	type Preset,
+} from './shared';
+
+export type { Preset };
 import type { VideoCodec } from 'mediabunny';
 import { ARCHIVE_CONVERSIONS } from './archives';
 import { blockEntropies, blockSize } from './bytes-views';
@@ -57,6 +65,13 @@ export type Setting =
 
 /** A choice is stored as its index. */
 export type Values = Record<string, number | boolean | string>;
+
+// small, balanced, high indices
+const QUALITY_PRESETS = compression(
+	{ quality: 2 },
+	{ quality: 1 },
+	{ quality: 0 },
+);
 export type Progress = (fraction: number) => void;
 
 export { outputName };
@@ -100,6 +115,7 @@ export interface Conversion {
 		identity: Identity,
 	) => Promise<Record<string, { max: number }>>;
 	settings: Setting[];
+	presets?: Preset[];
 	run: (
 		file: File,
 		identity: Identity,
@@ -482,6 +498,7 @@ const spectrogram: Conversion = {
 	settings: [
 		{
 			id: 'width',
+			nerd: true,
 			label: 'Width',
 			type: 'number',
 			min: 64,
@@ -492,6 +509,7 @@ const spectrogram: Conversion = {
 		},
 		{
 			id: 'height',
+			nerd: true,
 			label: 'Height',
 			type: 'number',
 			min: 64,
@@ -502,12 +520,19 @@ const spectrogram: Conversion = {
 		},
 		{
 			id: 'scale',
+			nerd: true,
 			label: 'Scale',
 			type: 'choice',
 			items: ['Linear', 'Log'],
 			initial: 1,
 		},
-		{ id: 'axes', label: 'Axes', type: 'switch', initial: true },
+		{
+			id: 'axes',
+			label: 'Axes',
+			type: 'switch',
+			initial: true,
+			nerd: true,
+		},
 		{
 			id: 'window',
 			label: 'Window',
@@ -651,8 +676,10 @@ function audio(
 				type: 'choice',
 				items: ['Keep', 'Mono'],
 				initial: 0,
+				nerd: true,
 			},
 		],
+		presets: lossy ? QUALITY_PRESETS : undefined,
 		async run(file, _identity, values, progress, signal) {
 			const { convertAudio } = await import('./video');
 			return convertAudio(
@@ -681,6 +708,7 @@ const waveform: Conversion = {
 	settings: [
 		{
 			id: 'width',
+			nerd: true,
 			label: 'Width',
 			type: 'number',
 			min: 64,
@@ -691,6 +719,7 @@ const waveform: Conversion = {
 		},
 		{
 			id: 'height',
+			nerd: true,
 			label: 'Height',
 			type: 'number',
 			min: 32,
@@ -782,6 +811,7 @@ const sound: Conversion = {
 	settings: [
 		{
 			id: 'seconds',
+			nerd: true,
 			label: 'Duration',
 			type: 'number',
 			min: 1,
@@ -792,6 +822,7 @@ const sound: Conversion = {
 		},
 		{
 			id: 'scale',
+			nerd: true,
 			label: 'Scale',
 			type: 'choice',
 			items: ['Linear', 'Log'],
@@ -831,6 +862,7 @@ const sound: Conversion = {
 
 const FRAME_WIDTH: Setting = {
 	id: 'width',
+	nerd: true,
 	label: 'Width',
 	type: 'number',
 	min: 64,
@@ -877,6 +909,12 @@ const gif: Conversion = {
 			nerd: true,
 		},
 	],
+	// fps is GIF_RATES index
+	presets: compression(
+		{ width: 480, fps: 1 },
+		{ width: 360, fps: 1 },
+		{ width: 240, fps: 0 },
+	),
 	async run(file, _identity, values, progress) {
 		const [{ videoFrames }, { AnimatedGifEncoder }] =
 			await Promise.all([
@@ -948,6 +986,7 @@ const sheet: Conversion = {
 		FRAME_COUNT,
 		{
 			id: 'columns',
+			nerd: true,
 			label: 'Columns',
 			type: 'number',
 			min: 1,
@@ -1060,6 +1099,7 @@ function video(
 				type: 'choice',
 				items: [...codecs.map(codecName), 'Copy'],
 				initial: 0,
+				nerd: true,
 			},
 			{ ...QUALITY, offWhen: 'fit' },
 			{
@@ -1080,6 +1120,7 @@ function video(
 			{
 				id: 'limit',
 				label: 'Size limit',
+				nerd: true,
 				type: 'number',
 				min: 1,
 				max: 4096,
@@ -1089,6 +1130,12 @@ function video(
 				onWhen: 'fit',
 			},
 		],
+		// 720p grew screen recordings
+		presets: compression(
+			{ quality: 2, resolution: 0, fit: false },
+			{ quality: 1, resolution: 0, fit: false },
+			{ quality: 0, resolution: 0, fit: false },
+		),
 		async run(file, _identity, values, progress, signal) {
 			const { convertVideo } = await import('./video');
 			const codec = codecs[values['codec'] as number];
@@ -1144,6 +1191,7 @@ function animation(
 			animatable(identity) && 'ImageDecoder' in globalThis,
 		check: isAnimated,
 		settings: [QUALITY],
+		presets: QUALITY_PRESETS,
 		async run(file, identity, values, progress) {
 			const { animationToVideo } = await import('./video');
 			return animationToVideo(
@@ -1202,6 +1250,7 @@ const base64: Conversion = {
 	settings: [
 		{
 			id: 'uri',
+			nerd: true,
 			label: 'Data URI',
 			type: 'switch',
 			initial: false,
@@ -1254,6 +1303,7 @@ const strings: Conversion = {
 	settings: [
 		{
 			id: 'min',
+			nerd: true,
 			label: 'Minimum length',
 			type: 'number',
 			min: 2,
@@ -1305,6 +1355,7 @@ const entropyMap: Conversion = {
 	settings: [
 		{
 			id: 'block',
+			nerd: true,
 			label: 'Block size',
 			type: 'choice',
 			items: ['256 B', '1 KB', '4 KB', '16 KB'],
@@ -1363,6 +1414,7 @@ const histogram: Conversion = {
 	settings: [
 		{
 			id: 'scale',
+			nerd: true,
 			label: 'Scale',
 			type: 'choice',
 			items: ['Linear', 'Log'],
@@ -1408,6 +1460,7 @@ const greyscale: Conversion = {
 	settings: [
 		{
 			id: 'width',
+			nerd: true,
 			label: 'Width',
 			type: 'number',
 			min: 16,
@@ -1454,6 +1507,7 @@ const pcm: Conversion = {
 	settings: [
 		{
 			id: 'rate',
+			nerd: true,
 			label: 'Sample rate',
 			type: 'choice',
 			items: PCM_RATES.map(String),
@@ -1461,6 +1515,7 @@ const pcm: Conversion = {
 		},
 		{
 			id: 'bits',
+			nerd: true,
 			label: 'Bit depth',
 			type: 'choice',
 			items: ['8-bit', '16-bit'],
