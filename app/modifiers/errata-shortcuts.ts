@@ -18,6 +18,7 @@ import {
 } from 'delphitools-v2/lib/errata/ui';
 import { markup, stopMarkup } from 'delphitools-v2/lib/errata/write/markup';
 import { writeStore } from 'delphitools-v2/lib/errata/write/store';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { viewport } from 'delphitools-v2/lib/substrata/viewport';
 import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 
@@ -56,22 +57,22 @@ export default modifier(() => {
 				return;
 			}
 			if (marking) return;
+			const key = shortcutKey(e);
 			// mode bar blocks tools
-			if (boxMode.get() && /^[a-z]$/i.test(e.key)) return;
-			if (e.key.toLowerCase() === 'c') {
+			if (boxMode.get() && /^[a-z]$/i.test(key)) return;
+			if (key === 'c') {
 				toolbox.set(false);
 				setMode('crop');
 				return;
 			}
-			if (e.key === 'PageDown' || e.key === ']') {
+			if (e.key === 'PageDown' || key === ']') {
 				setPageIndex(getPageIndex() + 1);
 				return;
 			}
-			if (e.key === 'PageUp' || e.key === '[') {
+			if (e.key === 'PageUp' || key === '[') {
 				setPageIndex(getPageIndex() - 1);
 				return;
 			}
-			const key = e.key.toLowerCase();
 			const tool = TOOL_ORDER.find(
 				(t) => t.key.toLowerCase() === key,
 			);
@@ -84,7 +85,7 @@ export default modifier(() => {
 			}
 		}
 		if (!mod) return;
-		const key = e.key.toLowerCase();
+		const key = shortcutKey(e);
 		if (key === 'z') {
 			e.preventDefault();
 			if (pressed) return;

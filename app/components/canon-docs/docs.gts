@@ -26,6 +26,7 @@ import {
 	pageFor,
 	type DocsPage,
 } from 'delphitools-v2/lib/canon-docs';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import './canon-docs.css';
 
 const iconFor = (name: string): ComponentLike => <template>
@@ -90,7 +91,7 @@ export default class CanonDocs extends Component {
 
 	listen = modifier(() => {
 		const keydown = (event: KeyboardEvent) => {
-			if (event.key.toLowerCase() !== 'k') return;
+			if (shortcutKey(event) !== 'k') return;
 			if (!(event.metaKey || event.ctrlKey) || event.altKey)
 				return;
 			event.preventDefault();

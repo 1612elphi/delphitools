@@ -1,4 +1,5 @@
 import { channel } from 'delphitools-v2/lib/channel';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { browserMetrics, ensureFonts, filesForFamilies } from './fonts';
 import {
 	caretRect,
@@ -1235,7 +1236,7 @@ export function keydown(e: KeyboardEvent, layout: Layout): boolean {
 		insertNote(e.code === 'KeyF' ? 'foot' : 'end');
 		return true;
 	}
-	switch (e.key.toLowerCase()) {
+	switch (shortcutKey(e)) {
 		case 'a':
 			select({ anchor: docStart(), focus: docEnd(doc) });
 			return true;

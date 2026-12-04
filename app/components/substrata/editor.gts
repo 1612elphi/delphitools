@@ -55,6 +55,7 @@ import {
 	viewport,
 } from 'delphitools-v2/lib/substrata/viewport';
 import { sharePanels } from 'delphitools-v2/lib/substrata/rail-share';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
 import './editor/editor.css';
@@ -432,7 +433,7 @@ export default class SubstrataEditor extends Component {
 					))
 			)
 				return;
-			const hit = toolForKey(e.key);
+			const hit = toolForKey(shortcutKey(e));
 			if (!hit) return;
 			e.preventDefault();
 			setActiveSub(hit[0], hit[1]);
