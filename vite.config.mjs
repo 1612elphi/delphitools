@@ -6,6 +6,9 @@ import { defineConfig } from 'vite';
 import { extensions, classicEmberSupport, ember } from '@embroider/vite';
 import { babel } from '@rollup/plugin-babel';
 
+// bun's worker_threads drop messages to babel workers, hanging the ember prebuild
+if (process.versions.bun) process.env.JOBS ??= '1';
+
 function commitSha() {
 	if (process.env.DT_COMMIT_SHA) return process.env.DT_COMMIT_SHA;
 	try {
