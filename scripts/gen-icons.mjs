@@ -62,6 +62,7 @@ const EXTRA = [
 	'sliders-horizontal',
 	'star',
 	'swatch-book',
+	'waterfall',
 	...Object.values(FX_ICONS),
 	...errataIcons,
 	FX_ICON_FALLBACK,
@@ -98,7 +99,13 @@ for (const file of walk(join(root, 'app')).filter((f) => f.endsWith('.gts'))) {
 }
 
 // lucide stand-ins until drawn
-const STAND_IN = { substrata: 'brush', errata: 'signature' };
+const STAND_IN = {
+	substrata: 'brush',
+	errata: 'signature',
+	schemata: 'replace',
+	'drag-handle': 'grip-horizontal',
+	waterfall: 'droplets',
+};
 const lucideFile = (n) => STAND_IN[n] ?? n;
 const lucide = (n) =>
 	existsSync(

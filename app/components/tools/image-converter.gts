@@ -28,12 +28,14 @@ import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
 import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import DropMore from 'delphitools-v2/components/tools/media/drop-more';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
 import Picture from 'delphitools-v2/components/tools/image-converter/picture';
+import Pager from 'delphitools-v2/components/tools/media/pager';
 import {
 	BIT_DEPTHS,
 	DEFAULTS,
@@ -54,6 +56,8 @@ import {
 	type Size,
 } from 'delphitools-v2/components/tools/image-converter/encode';
 import './image-converter/image-converter.css';
+
+const INPUTS = ['Solo', 'Batch'];
 
 const ACCEPT = 'image/*,.jxl';
 const FAILED = 'Conversion failed for this format.';
@@ -163,6 +167,7 @@ export default class ImageConverter extends Component {
 	@tracked current?: Source;
 	@tracked settings: Settings;
 	@tracked result?: { blob: Blob; url: string };
+	@tracked batch = false;
 	@tracked failed = false;
 	@tracked busy = false;
 	@tracked loadError = '';
@@ -186,8 +191,21 @@ export default class ImageConverter extends Component {
 			void drawnSample().then((file) => this.add([file]));
 	}
 
-	get many() {
-		return this.sources.length > 1;
+	get listed() {
+		return this.batch && this.sources.length > 0;
+	}
+
+	get rows() {
+		if (this.batch) return this.sources;
+		return this.current ? [this.current] : [];
+	}
+
+	get shownIndex() {
+		return this.current ? this.sources.indexOf(this.current) : 0;
+	}
+
+	get marked() {
+		return this.batch ? this.current : undefined;
 	}
 
 	get formatIndex() {
@@ -274,7 +292,7 @@ export default class ImageConverter extends Component {
 			Math.max(0.8, output.width / output.height),
 		);
 		// ponytail: a fixed share for the film strip's row, not its measured 56 px
-		return this.many ? shape * 0.85 : shape;
+		return this.listed ? shape * 0.85 : shape;
 	}
 
 	get resultName() {
@@ -295,7 +313,7 @@ export default class ImageConverter extends Component {
 	}
 
 	get thumbs() {
-		return this.many
+		return this.listed
 			? this.sources.map((source) => ({
 					url: source.url,
 					name: source.name,
@@ -307,6 +325,21 @@ export default class ImageConverter extends Component {
 	showAt = (index: number) => {
 		const source = this.sources[index];
 		if (source) this.show(source);
+	};
+
+	stepBatch = (delta: number) =>
+		this.showAt(
+			Math.max(
+				0,
+				Math.min(
+					this.shownIndex + delta,
+					this.sources.length - 1,
+				),
+			),
+		);
+
+	setInput = (index: number) => {
+		this.batch = index === 1;
 	};
 
 	sourceDetail = (source: Source) =>
@@ -350,7 +383,11 @@ export default class ImageConverter extends Component {
 				(s): s is string => typeof s === 'string',
 			) ?? '';
 		if (!added.length) return;
-		this.sources = [...this.sources, ...added];
+		if (images.length > 1) this.batch = true;
+		if (!this.batch && this.sources.length === 1) {
+			URL.revokeObjectURL(this.sources[0]!.url);
+			this.sources = added;
+		} else this.sources = [...this.sources, ...added];
 		if (!this.settings.width) {
 			const { width, height } = added[0]!.natural;
 			this.settings = { ...this.settings, width, height };
@@ -568,6 +605,7 @@ export default class ImageConverter extends Component {
 			{{on "dragover" this.drop.enter}}
 			{{on "dragleave" this.drop.leave}}
 			{{on "drop" this.drop.drop}}
+			{{stepKeys this.stepBatch active=this.batch}}
 		>
 			<:sidebar>
 				<CanonCanvas
@@ -591,25 +629,60 @@ export default class ImageConverter extends Component {
 						@onPick={{this.showAt}}
 					/>
 				</CanonCanvas>
+				{{#if this.batch}}
+					<Pager
+						@page={{this.shownIndex}}
+						@count={{this.sources.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous image"
+						@next="Next image"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows class="conv-source" @framed={{true}}>
+					<CanonHeading @text="Input" />
+					<CanonSegmented
+						class="conv-input"
+						@items={{INPUTS}}
+						@selected={{if this.batch 1 0}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
+					/>
 					<CanonHeading @text="Source" />
 					{{#if this.sources.length}}
-						{{#each
-							this.sources
-							as |source|
-						}}
+						{{#each this.rows as |source|}}
 							<CanonRow
-								class="conv-file"
+								class="conv-file
+									{{if
+										(is
+											source
+											this.marked
+										)
+										'conv-file--shown'
+									}}"
+								aria-current={{if
+									(is
+										source
+										this.marked
+									)
+									"true"
+								}}
 								@title={{source.name}}
 								@detail={{this.sourceDetail
 									source
 								}}
 								@form="flush"
+								{{on
+									"focusin"
+									(fn
+										this.show
+										source
+									)
+								}}
 							>
 								{{#if
-									this.many
+									this.batch
 								}}
 									<CanonButton
 										class="conv-show"
@@ -657,11 +730,13 @@ export default class ImageConverter extends Component {
 								{{/if}}
 							</CanonRow>
 						{{/each}}
-						<DropMore
-							class="conv-more"
-							@accept={{ACCEPT}}
-							@onFiles={{this.add}}
-						/>
+						{{#if this.batch}}
+							<DropMore
+								class="conv-more"
+								@accept={{ACCEPT}}
+								@onFiles={{this.add}}
+							/>
+						{{/if}}
 						<CanonGrid class="conv-add">
 							<CanonButton
 								class="conv-files"
@@ -677,7 +752,7 @@ export default class ImageConverter extends Component {
 								@icon={{Paste}}
 								@onClick={{this.pasteImages}}
 							/>
-							{{#if this.many}}
+							{{#if this.batch}}
 								<CanonButton
 									class="conv-clear-all"
 									@kind="cell"
@@ -1122,7 +1197,7 @@ export default class ImageConverter extends Component {
 							@onClick={{this.download}}
 						/>
 					</CanonGrid>
-					{{#if this.many}}
+					{{#if this.listed}}
 						<DownloadAll
 							class="conv-all"
 							@kind="secondary"

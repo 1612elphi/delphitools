@@ -53,6 +53,19 @@ module('Unit | Service | sidebar', function (hooks) {
 		assert.true(document.cookie.includes(`${COOKIE}=false`));
 	});
 
+	test('Ctrl+B with Caps Lock toggles the rail', function (assert) {
+		const sidebar = lookup(this);
+		const before = sidebar.open;
+		window.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				key: 'B',
+				code: 'KeyB',
+				ctrlKey: true,
+			}),
+		);
+		assert.strictEqual(sidebar.open, !before);
+	});
+
 	test('a phone shows the opposite of the wide state', function (assert) {
 		document.cookie = `${COOKIE}=false; path=/`;
 		const sidebar = lookup(this);

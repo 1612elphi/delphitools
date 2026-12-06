@@ -14,8 +14,6 @@ module.exports = function (environment) {
 		APP: {},
 	};
 
-	if (environment === 'development') {}
-
 	if (environment === 'test') {
 		// testem requires no location
 		ENV.locationType = 'none';
@@ -26,8 +24,6 @@ module.exports = function (environment) {
 		ENV.APP.rootElement = '#ember-testing';
 		ENV.APP.autoboot = false;
 	}
-
-	if (environment === 'production') {}
 
 	return ENV;
 };

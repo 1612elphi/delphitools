@@ -1,7 +1,7 @@
 import type { PandocConvertResult, PandocQueryOptions } from './pandoc-core';
 
-// wasm exceeds deployment file limit
-const WASM_URL = 'https://unpkg.com/pandoc-wasm@1.0.1/src/pandoc.wasm';
+// raw wasm (55.7 MiB) exceeds the 25 MiB deployment file limit; pandoc-wasm 1.0.1, gzip -9
+const WASM_URL = '/pandoc/pandoc.wasm.gz';
 
 export type EngineState = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -177,6 +177,17 @@ export function loadEngine(
 	})();
 
 	return readyPromise;
+}
+
+/** Ends the worker and rejects its calls; the next `loadEngine` starts a new one. */
+export function stopEngine(reason: unknown): void {
+	if (!worker) return;
+	worker.terminate();
+	worker = null;
+	readyPromise = null;
+	engineState = 'idle';
+	for (const entry of pending.values()) entry.reject(reason as Error);
+	pending.clear();
 }
 
 function call<T>(payload: Record<string, unknown>): Promise<T> {

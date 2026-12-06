@@ -36,7 +36,9 @@ export default class ApplicationTemplate extends Component {
 	get isBare() {
 		return [
 			'editor',
+			'substrata',
 			'errata',
+			'schemata',
 			'workflow',
 			'not-found',
 			'privacy',
@@ -128,16 +130,6 @@ export default class ApplicationTemplate extends Component {
 							<ColourNotationSelector
 							/>
 						{{/if}}
-						<CanonButton
-							class="dt-bar-pref"
-							@kind="cell"
-							@label="Toggle font"
-							@icon={{component
-								IconSvg
-								name="type"
-							}}
-							@onClick={{this.theme.toggleFont}}
-						/>
 						<CanonButton
 							class="dt-bar-pref"
 							@kind="cell"

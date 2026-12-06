@@ -34,6 +34,7 @@ import {
 	type ZineFoldLayout,
 } from 'delphitools-v2/lib/zine-folds';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import {
 	ACCEPT,
 	fillOrder,
@@ -581,6 +582,7 @@ export default class ZineImposer extends Component {
 					@background="var(--canon-muted)"
 				>
 					<CanonPageStrip
+						{{stripWheel}}
 						class="zi-strip"
 						@pages={{this.pages}}
 						@selected={{this.litIndex}}

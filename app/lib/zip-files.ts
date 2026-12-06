@@ -9,9 +9,19 @@ export async function zipFiles(files: NamedBlob[]): Promise<Blob> {
 	const zip = new JSZip();
 	const taken = new Set<string>();
 	for (const file of files) {
-		zip.file(uniqueName(file.name, taken), file.blob);
+		zip.file(uniqueName(safePath(file.name), taken), file.blob);
 	}
 	return zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
+}
+
+/** An entry path that stays inside the folder a ZIP is extracted to. */
+export function safePath(name: string): string {
+	return (
+		name
+			.split(/[\\/]+/)
+			.filter((part) => part && part !== '.' && part !== '..')
+			.join('/') || 'file'
+	);
 }
 
 export function uniqueName(name: string, taken: Set<string>): string {

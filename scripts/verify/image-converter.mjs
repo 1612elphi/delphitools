@@ -131,6 +131,11 @@ check(
 	s.slot,
 );
 check('empty: the source drop zone with Files and Paste', s.drop);
+const inputs = () =>
+	page.$$eval('.conv-input [role="radio"]', (els) =>
+		els.map((el) => `${el.textContent.trim()}${el.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join(' '),
+	);
+check('empty: Input reads Solo / Batch, Solo picked', (await inputs()) === 'Solo* Batch', await inputs());
 check(
 	'empty: Files and Paste cells',
 	(await page.$$eval('.conv-drop button', (b) =>
@@ -180,6 +185,7 @@ await chooser.accept([logo, photo]);
 await page.waitForSelector('.conv-file', { timeout: 5000 });
 await settle();
 s = await state();
+check('picking two in Solo switches to Batch', (await inputs()) === 'Solo Batch*', await inputs());
 check(
 	'batch: both files listed with size and bytes',
 	s.files.length === 2 &&
@@ -338,7 +344,7 @@ check('zip: both files converted', zip.pk && zip.names === 2, JSON.stringify(zip
 await page.evaluate(() => document.querySelectorAll('.conv-remove')[1].click());
 await settle();
 s = await state();
-check('remove: one row left with Clear, shown', s.files.length === 1 && !!(await page.$('.conv-clear')) && s.resultTitle === 'logo.png' && !s.zip);
+check('remove: one row left, shown, still a batch', s.files.length === 1 && !!(await page.$('.conv-remove')) && s.resultTitle === 'logo.png' && s.zip);
 
 // paste anywhere and drop on the picture add files
 const pngBase64 = await make(320, 200, 'image/png', false);
@@ -399,6 +405,83 @@ await page.click('.conv-clear-all');
 await sleep(100);
 s = await state();
 check('clear all: back to the empty layout', s.files.length === 0 && s.drop && s.slotTag === 'BUTTON' && s.download);
+
+// solo and batch
+const choose = async (label) => {
+	await page.$$eval('.conv-input [role="radio"]', (els, t) => els.find((el) => el.textContent.trim() === t).click(), label);
+	await sleep(100);
+	await settle();
+};
+const pager = () => page.$eval('.media-pager-text', (el) => el.textContent.trim()).catch(() => null);
+const marked = () => page.$$eval('.conv-file[aria-current="true"] .canon-row-title', (els) => els.map((el) => el.textContent.trim()).join());
+const names = () => page.$$eval('.conv-file .canon-row-title', (els) => els.map((el) => el.textContent.trim()).join());
+const dropOn = (files) =>
+	page.evaluate(
+		(b64, files) => {
+			const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+			const transfer = new DataTransfer();
+			for (const name of files) transfer.items.add(new File([bytes], name, { type: 'image/png' }));
+			document.querySelector('.conv-picture').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+		},
+		pngBase64,
+		files,
+	);
+await visit(page, '/tools/image-converter?convSample');
+await page.waitForSelector('.conv-file', { timeout: 5000 });
+await settle();
+s = await state();
+check(
+	'solo: one file, Clear, no strip, pager, drop-more or zip',
+	(await inputs()) === 'Solo* Batch' && s.files.length === 1 && !!(await page.$('.conv-clear')) && !s.thumbs.length && !(await pager()) && !s.more && !s.zip,
+	`${await inputs()} ${s.files} ${s.thumbs} ${await pager()}`,
+);
+await dropOn(['one.png']);
+await page.waitForFunction(() => document.querySelector('.conv-file .canon-row-title')?.textContent.trim() === 'one.png', { timeout: 5000 }).catch(() => {});
+await settle();
+s = await state();
+check('solo: a dropped image replaces the shown one', (await names()) === 'one.png' && s.resultTitle === 'one.webp', `${await names()} ${s.resultTitle}`);
+await dropOn(['a.png', 'b.png']);
+await page.waitForFunction(() => document.querySelectorAll('.conv-file').length === 3, { timeout: 5000 }).catch(() => {});
+await settle();
+s = await state();
+check('solo: dropping two switches to Batch, keeping the solo image', (await inputs()) === 'Solo Batch*' && (await names()) === 'one.png,a.png,b.png', `${await inputs()} ${await names()}`);
+check(
+	'batch: the first new image is previewed and marked',
+	(await pager()) === '2 / 3' && s.resultTitle === 'a.webp' && (await marked()) === 'a.png' && s.thumbs.join() === 'one.png,a.png*,b.png',
+	`${await pager()} ${s.resultTitle} ${await marked()} ${s.thumbs}`,
+);
+await page.focus('.conv-file .conv-remove');
+await settle();
+s = await state();
+check('batch: focusing a row previews it', (await pager()) === '1 / 3' && s.resultTitle === 'one.webp' && (await marked()) === 'one.png', `${await pager()} ${s.resultTitle} ${await marked()}`);
+await page.click('.media-pager-forward');
+await settle();
+check('batch: Next steps forward', (await pager()) === '2 / 3' && (await state()).resultTitle === 'a.webp', await pager());
+await page.keyboard.press('ArrowRight');
+await page.keyboard.press('ArrowRight');
+await settle();
+check('batch: ArrowRight clamps on the last', (await pager()) === '3 / 3' && (await state()).resultTitle === 'b.webp', await pager());
+await page.keyboard.press('ArrowLeft');
+await page.keyboard.press('ArrowLeft');
+await page.keyboard.press('ArrowLeft');
+await settle();
+check('batch: ArrowLeft clamps on the first', (await pager()) === '1 / 3' && (await state()).resultTitle === 'one.webp', await pager());
+await pick('.conv-resize', 'Percentage');
+await page.focus('.conv-percent input');
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('batch: arrows inside a field leave the preview', (await pager()) === '1 / 3', await pager());
+await page.click('.media-pager-forward');
+await settle();
+await choose('Solo');
+s = await state();
+check(
+	'batch to solo: the previewed image stays, alone',
+	(await inputs()) === 'Solo* Batch' && (await names()) === 'a.png' && s.resultTitle === 'a.webp' && !(await pager()) && !s.thumbs.length && !s.zip,
+	`${await names()} ${s.resultTitle}`,
+);
+await choose('Batch');
+check('solo to batch: the list is kept', (await names()) === 'one.png,a.png,b.png' && (await pager()) === '2 / 3' && (await marked()) === 'a.png', `${await names()} ${await pager()}`);
 
 // iOS launch arguments
 await visit(page, '/tools/image-converter?convSample&convFormat=JPEG&convQuality=40&convResize=1&convPercent=50');

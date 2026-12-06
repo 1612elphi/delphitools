@@ -237,7 +237,9 @@ export default class FxBlock extends Component<Signature> {
 						class="sub-fxp-grip"
 						aria-label="Reorder"
 						title="Reorder"
-					><IconSvg @name="menu" /></button>
+					><IconSvg
+							@name="drag-handle"
+						/></button>
 					{{#if this.expandable}}
 						<button
 							type="button"

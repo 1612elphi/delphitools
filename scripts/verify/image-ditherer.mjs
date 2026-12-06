@@ -79,26 +79,50 @@ check(
 );
 if (shots) await page.screenshot({ path: join(shots, 'image-ditherer.png') });
 
-// second file via drop-more
-await page.evaluate(async () => {
-	const canvas = document.createElement('canvas');
-	canvas.width = 40;
-	canvas.height = 30;
-	const context = canvas.getContext('2d');
-	const fade = context.createLinearGradient(0, 0, 40, 0);
-	fade.addColorStop(0, '#000');
-	fade.addColorStop(1, '#fff');
-	context.fillStyle = fade;
-	context.fillRect(0, 0, 40, 30);
-	const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-	const transfer = new DataTransfer();
-	transfer.items.add(new File([blob], `frame-0002-${'9'.repeat(90)}.jpg`, { type: 'image/png' }));
-	const input = document.querySelector('.image-ditherer input[type="file"]');
-	input.files = transfer.files;
-	input.dispatchEvent(new Event('change', { bubbles: true }));
-});
-await sleep(600);
-check('two rows: Download, Download all and Zip', (await page.$$('.dith-source')).length === 2 && !!(await page.$('.dith-all .media-download-all-zip')) && !!(await page.$('.dith-download')));
+// solo and batch
+const radios = () =>
+	page.$$eval('.image-ditherer [role="radio"]', (els) =>
+		els.map((el) => `${el.textContent.trim()}${el.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
+	);
+const choose = (text) =>
+	page.$$eval('.image-ditherer [role="radio"]', (els, t) => els.find((el) => el.textContent.trim() === t)?.click(), text);
+const pick = (files) =>
+	page.evaluate(async (files) => {
+		const transfer = new DataTransfer();
+		for (const [name, width, height] of files) {
+			const canvas = document.createElement('canvas');
+			canvas.width = width;
+			canvas.height = height;
+			const context = canvas.getContext('2d');
+			const fade = context.createLinearGradient(0, 0, width, 0);
+			fade.addColorStop(0, '#000');
+			fade.addColorStop(1, '#fff');
+			context.fillStyle = fade;
+			context.fillRect(0, 0, width, height);
+			const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+			transfer.items.add(new File([blob], name, { type: 'image/png' }));
+		}
+		const input = document.querySelector('.image-ditherer input[type="file"]');
+		input.files = transfer.files;
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	}, files);
+const pager = async () => (await page.$('.media-pager-text')) && page.$eval('.media-pager-text', (el) => el.textContent.trim());
+const size = async () => {
+	const p = await picture();
+	return p && `${p.width}x${p.height}`;
+};
+const long = `frame-0002-${'9'.repeat(90)}.jpg`;
+check('solo: Input reads Solo* / Batch, no pager', (await radios()).slice(0, 2).join(' ') === 'Solo* Batch' && !(await pager()), (await radios()).join(' '));
+await pick([['swap.png', 30, 20]]);
+await sleep(700);
+check('solo: one more image replaces the shown one', (await page.$$('.dith-source')).length === 1 && (await size()) === '30x20', await size());
+await visit(page, '/tools/image-ditherer?ditherSample&ditherMode=colour&ditherScale=4');
+await page.waitForSelector('.dith-picture', { timeout: 10000 });
+await pick([[long, 40, 30], ['small.png', 20, 10]]);
+await sleep(700);
+check('solo: picking several opens Batch with all', (await radios()).slice(0, 2).join(' ') === 'Solo Batch*' && (await page.$$('.dith-source')).length === 3, (await radios()).join(' '));
+check('batch: the first new image is previewed', (await pager()) === '2 / 3' && (await size()) === '40x30', `${await pager()} ${await size()}`);
+check('rows: Download, Download all and Zip', !!(await page.$('.dith-all .media-download-all-zip')) && !!(await page.$('.dith-download')));
 check(
 	'a long name is cut, its cells stay on the row',
 	await page.evaluate(() => {
@@ -111,11 +135,42 @@ check(
 	'the picture is left of the settings',
 	await page.evaluate(() => document.querySelector('.dith-picture').getBoundingClientRect().right <= document.querySelector('.dith-source').getBoundingClientRect().left),
 );
-
-await page.evaluate(() => document.querySelectorAll('.dith-show')[1].click());
+await page.evaluate(() => document.querySelectorAll('.dith-show')[0].click());
 await sleep(700);
-const second = await picture(4);
-check('Preview shows the second file', second.width === 40 && second.height === 30, `${second.width}x${second.height}`);
+check('batch: Preview shows that file', (await pager()) === '1 / 3' && (await size()) === '1600x1200', `${await pager()} ${await size()}`);
+check('batch: the previewed row is marked', await page.$$eval('.dith-source', (els) => els.map((el) => el.getAttribute('aria-current')).join() === 'true,,'));
+await page.evaluate(() => document.querySelectorAll('.dith-remove')[2].focus());
+await sleep(700);
+check('batch: focusing a row previews it', (await pager()) === '3 / 3' && (await size()) === '20x10', `${await pager()} ${await size()}`);
+await page.evaluate(() => document.activeElement.blur());
+await page.keyboard.press('ArrowRight');
+await sleep(300);
+check('batch: ArrowRight clamps on the last image', (await pager()) === '3 / 3', await pager());
+await page.keyboard.press('ArrowLeft');
+await sleep(700);
+check('batch: ArrowLeft steps back', (await pager()) === '2 / 3' && (await size()) === '40x30', `${await pager()} ${await size()}`);
+await page.focus('.dith-levels [role="slider"]');
+await page.keyboard.press('ArrowLeft');
+await sleep(300);
+check('batch: arrows on a slider leave the preview', (await pager()) === '2 / 3', await pager());
+await page.evaluate(() => document.activeElement.blur());
+await page.click('.media-pager-back');
+await sleep(700);
+check('batch: Previous steps back', (await pager()) === '1 / 3' && (await size()) === '1600x1200', `${await pager()} ${await size()}`);
+await page.click('.media-pager-back');
+await sleep(300);
+check('batch: Previous clamps on the first', (await pager()) === '1 / 3', await pager());
+await page.click('.media-pager-forward');
+await sleep(700);
+await choose('Solo');
+await sleep(300);
+check('solo: shows the previewed image alone', (await page.$$('.dith-source')).length === 1 && (await size()) === '40x30' && !(await page.$('.dith-all')) && !(await pager()), await size());
+await page.keyboard.press('ArrowRight');
+await sleep(300);
+check('solo: arrows do nothing', (await size()) === '40x30', await size());
+await choose('Batch');
+await sleep(300);
+check('batch: the list survives Solo', (await page.$$('.dith-source')).length === 3 && (await pager()) === '2 / 3', await pager());
 
 await captureObjectUrl(page);
 await page.click('.dith-all .media-download-all-zip');
@@ -125,12 +180,24 @@ const names = await page.evaluate(async () => {
 	if (!JSZip) return null;
 	return Object.keys((await JSZip.loadAsync(window.__result)).files).sort();
 });
-check('the zip holds both files as PNG', names === null ? (await page.evaluate(() => window.__result.size)) > 1000 : names.join() === `frame-0002-${'9'.repeat(90)}.png,sample.png`, String(names));
+check('the zip holds every file as PNG', names === null ? (await page.evaluate(() => window.__result.size)) > 1000 : names.join() === `frame-0002-${'9'.repeat(90)}.png,sample.png,small.png`, String(names));
 
 await page.evaluate(() => document.querySelectorAll('.dith-remove')[1].click());
 await sleep(700);
-const back = await picture(4);
-check('Remove returns to the first file', (await page.$$('.dith-source')).length === 1 && back.width === 1600);
+check('Remove shows the next file', (await page.$$('.dith-source')).length === 2 && (await size()) === '20x10', await size());
+await page.evaluate(() => document.querySelectorAll('.dith-remove')[1].click());
+await sleep(700);
+check('Remove returns to the first file', (await page.$$('.dith-source')).length === 1 && (await size()) === '1600x1200', await size());
+await pick([['b.png', 40, 30], ['c.png', 20, 10]]);
+await sleep(700);
+await choose('Solo');
+await sleep(300);
+await pick([['d.png', 30, 20]]);
+await sleep(700);
+check('solo: one image beside a batch is added and shown', (await page.$$('.dith-source')).length === 1 && (await size()) === '30x20', await size());
+await choose('Batch');
+await sleep(300);
+check('batch: the solo image joins the list', (await page.$$('.dith-source')).length === 4 && (await pager()) === '4 / 4', await pager());
 
 const tiles = await page.evaluate(() =>
 	[...document.querySelectorAll('.dith-tile img')].map((img) => {

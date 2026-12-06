@@ -1,0 +1,193 @@
+/* the picture: the PEM editor over the chain */
+.cert-picture {
+	display: flex;
+	flex-direction: column;
+	block-size: 100%;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+	container-type: inline-size;
+}
+
+.cert-picture-head,
+.cert-picture-body {
+	box-sizing: border-box;
+	inline-size: min(100%, 736px);
+	margin-inline: auto;
+	padding-inline: var(--canon-panel-padding);
+}
+
+.cert-picture-head {
+	display: flex;
+	flex: none;
+	gap: 24px;
+	align-items: center;
+	block-size: 44px;
+	margin-block-start: 6px;
+}
+
+.cert-picture-figure {
+	display: inline-flex;
+	gap: 10px;
+	align-items: baseline;
+}
+
+.cert-picture-word {
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.cert-picture-tools {
+	display: flex;
+	gap: var(--canon-hairline);
+	margin-inline-start: auto;
+}
+
+.cert-picture-scroll {
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.cert-picture-body {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	padding-block: 4px var(--canon-panel-padding);
+}
+
+/* a 64-character PEM line fits the width where it can, Iosevka being half an em wide */
+.cert-pem {
+	font-family: var(--canon-mono-font);
+	font-size: clamp(
+		11px,
+		(100cqi - 2 * var(--canon-panel-padding)) / 34,
+		15px
+	);
+	line-height: 1.5;
+	letter-spacing: 0;
+	word-break: break-all;
+}
+
+/* dashed box only empty; filled, it sizes to its own wrapped text, so an engine wrapping it unlike the marks grows the row instead of clipping */
+.cert-pem .media-marked-source:not(:placeholder-shown) {
+	min-block-size: 0;
+	field-sizing: content;
+}
+
+.cert-picture--over .cert-pem .media-marked-source {
+	border-style: solid;
+	border-color: var(--canon-primary);
+}
+
+.cert-mark--frame {
+	color: var(--canon-muted-foreground);
+	font-weight: var(--canon-weight-bold);
+}
+
+.cert-mark--body {
+	color: var(--canon-foreground);
+}
+
+.cert-mark--alt {
+	color: var(--canon-primary);
+}
+
+.cert-mark--failed {
+	color: var(--canon-destructive);
+	text-decoration: underline wavy;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+/* the chain: one bar per block, the share of its validity used, links between */
+.cert-chain {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--canon-text-caption);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.cert-entry {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 12px;
+}
+
+.cert-entry-bar {
+	grid-column: 1 / -1;
+	block-size: 10px;
+	margin-block-end: 6px;
+	background: linear-gradient(var(--cert-state) 0 0) left /
+		var(--cert-used) 100% no-repeat;
+	box-shadow: inset 0 0 0 var(--canon-hairline) var(--cert-state);
+}
+
+.cert-entry-bar:not([style]) {
+	border: var(--canon-hairline) dashed var(--canon-muted-foreground);
+	box-shadow: none;
+}
+
+.cert-entry-name,
+.cert-entry-detail {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.cert-entry-detail {
+	color: var(--canon-muted-foreground);
+	font-variant-numeric: tabular-nums;
+}
+
+.cert-entry--failed {
+	color: var(--canon-destructive);
+}
+
+.cert-entry--failed .cert-entry-bar {
+	border-color: var(--canon-destructive);
+}
+
+.cert-link {
+	position: relative;
+	padding-block: 8px;
+	padding-inline-start: 18px;
+	color: var(--canon-primary);
+}
+
+.cert-link::before {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 6px;
+	inline-size: 2px;
+	background: currentcolor;
+	content: "";
+}
+
+.cert-link--broken {
+	color: var(--canon-destructive);
+}
+
+.cert-link--broken::before {
+	background: repeating-linear-gradient(
+		currentcolor 0 3px,
+		transparent 3px 6px
+	);
+}
+
+/* the settings pane: hex values in the mono face */
+.cert-decoder .cert-mono .canon-value-line-value {
+	font-family: var(--canon-mono-font);
+}
+
+/* one certificate: rows on hairlines as the pane's, laid out only near the screen */
+.cert-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	content-visibility: auto;
+	contain-intrinsic-size: auto 1400px;
+}

@@ -3,9 +3,15 @@ import type { Effect } from './doc-model';
 export interface EffectGeom {
 	kx: number;
 	ky: number;
+	/** absolute scale */
+	sx: number;
+	sy: number;
 	angle: number;
 	flipX: boolean;
 	flipY: boolean;
+	/** degrees */
+	skewX: number;
+	skewY: number;
 }
 
 const num = (v: number | string | undefined): number =>
@@ -157,17 +163,20 @@ function carve(
 	return b.canvas;
 }
 
-function bakedOffset(
+export function bakedOffset(
 	ox: number,
 	oy: number,
 	g: EffectGeom,
 ): { dx: number; dy: number } {
 	const rad = (-g.angle * Math.PI) / 180;
-	let dx = ox * Math.cos(rad) - oy * Math.sin(rad);
-	let dy = ox * Math.sin(rad) + oy * Math.cos(rad);
-	if (g.flipX) dx = -dx;
-	if (g.flipY) dy = -dy;
-	return { dx: dx * g.kx, dy: dy * g.ky };
+	let lx = (ox * Math.cos(rad) - oy * Math.sin(rad)) / g.sx;
+	let ly = (ox * Math.sin(rad) + oy * Math.cos(rad)) / g.sy;
+	if (g.flipX) lx = -lx;
+	if (g.flipY) ly = -ly;
+	// fabric skews after scaling
+	lx -= Math.tan((g.skewX * Math.PI) / 180) * ly;
+	ly -= Math.tan((g.skewY * Math.PI) / 180) * lx;
+	return { dx: lx * g.sx * g.kx, dy: ly * g.sy * g.ky };
 }
 
 export function paintEffects(

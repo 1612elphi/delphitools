@@ -1,0 +1,499 @@
+.unicode-inspector {
+	--ui-invisible: var(--canon-destructive);
+	--ui-bidi: var(--canon-math-clay);
+	--ui-control: var(--canon-foreground);
+	--ui-space: var(--canon-muted-foreground);
+	--ui-confusable: var(--canon-math-yellow);
+	--ui-mixed: var(--canon-primary);
+	--ui-nfc: var(--canon-math-blue);
+}
+
+/* picture: the text as the editor, marks underneath */
+.ui-picture {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	block-size: 100%;
+	container-type: inline-size;
+}
+
+.ui-picture-head,
+.ui-picture-text {
+	box-sizing: border-box;
+	inline-size: min(100%, 736px);
+	margin-inline: auto;
+	padding-inline: var(--canon-panel-padding);
+}
+
+.ui-picture-head {
+	display: flex;
+	flex: none;
+	gap: 24px;
+	align-items: center;
+	block-size: 44px;
+	margin-block-start: 6px;
+}
+
+.ui-picture-figure {
+	display: inline-flex;
+	gap: 8px;
+	align-items: baseline;
+}
+
+.ui-picture-word {
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.ui-picture-tools {
+	display: flex;
+	gap: var(--canon-hairline);
+	margin-inline-start: auto;
+}
+
+.ui-picture-scroll {
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.ui-picture-text {
+	padding-block: 4px var(--canon-panel-padding);
+	color: var(--canon-foreground);
+	font-family: var(--canon-mono-font);
+	font-size: 15px;
+	line-height: 1.6;
+}
+
+@container (min-width: 420px) {
+	.ui-picture-text {
+		font-size: 17px;
+	}
+}
+
+@container (min-width: 560px) {
+	.ui-picture-text {
+		font-size: 19px;
+	}
+}
+
+/* marks take no room, so the text keeps the editor's metrics */
+.ui-mark {
+	position: relative;
+}
+
+.ui-mark--nfc {
+	box-shadow: inset 0 -2px var(--ui-nfc);
+}
+
+.ui-mark--mixed {
+	text-decoration: underline wavy var(--ui-mixed);
+	text-decoration-skip-ink: none;
+	text-underline-offset: 4px;
+}
+
+.ui-mark--space {
+	background: color-mix(in srgb, var(--ui-space) 30%, transparent);
+}
+
+.ui-mark--confusable {
+	background: color-mix(in srgb, var(--ui-confusable) 45%, transparent);
+}
+
+.ui-mark--control,
+.ui-mark--invisible,
+.ui-mark--bidi {
+	background: color-mix(in srgb, var(--ui-ink) 30%, transparent);
+}
+
+.ui-mark--control {
+	--ui-ink: var(--ui-control);
+}
+
+.ui-mark--invisible {
+	--ui-ink: var(--ui-invisible);
+}
+
+.ui-mark--bidi {
+	--ui-ink: var(--ui-bidi);
+}
+
+.ui-mark--control::before,
+.ui-mark--invisible::before,
+.ui-mark--bidi::before {
+	position: absolute;
+	inset-block: -2px;
+	inset-inline-start: -1px;
+	inline-size: 2px;
+	background: var(--ui-ink);
+	content: "";
+}
+
+/* flags: swatch, label, count */
+.ui-flag {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 10px var(--canon-panel-padding);
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-body);
+}
+
+.ui-flag--found {
+	color: var(--canon-foreground);
+}
+
+.ui-flag-swatch {
+	flex: none;
+	inline-size: 10px;
+	block-size: 10px;
+	background: var(--ui-ink);
+	opacity: 0.35;
+}
+
+.ui-flag--found .ui-flag-swatch {
+	opacity: 1;
+}
+
+.ui-flag-label {
+	flex: 0 1 auto;
+	min-inline-size: 0;
+}
+
+.ui-flag-count {
+	margin-inline-start: auto;
+	font-variant-numeric: tabular-nums;
+}
+
+.ui-flag--found .ui-flag-count {
+	font-weight: var(--canon-weight-semibold);
+}
+
+.ui-flag--invisible {
+	--ui-ink: var(--ui-invisible);
+}
+
+.ui-flag--bidi {
+	--ui-ink: var(--ui-bidi);
+}
+
+.ui-flag--space {
+	--ui-ink: var(--ui-space);
+}
+
+.ui-flag--control {
+	--ui-ink: var(--ui-control);
+}
+
+.ui-flag--confusable {
+	--ui-ink: var(--ui-confusable);
+}
+
+.ui-flag--mixed {
+	--ui-ink: var(--ui-mixed);
+}
+
+.ui-flag--nfc {
+	--ui-ink: var(--ui-nfc);
+}
+
+/* a file dragged over the tool */
+.ui-picture--over::after {
+	position: absolute;
+	z-index: 3;
+	inset: 6px;
+	border: 2px dashed var(--canon-primary);
+	content: "";
+	pointer-events: none;
+}
+
+/* inspect mode: the text as a document under inspection, one element per grapheme */
+.ui-picture {
+	--ui-beam: var(--canon-destructive);
+}
+
+.ui-picture-page {
+	position: relative;
+	display: grid;
+}
+
+.ui-picture-page > * {
+	grid-area: 1 / 1;
+	min-inline-size: 0;
+}
+
+.ui-inspect {
+	/* above the editor's positioned marks */
+	position: relative;
+	z-index: 1;
+	background:
+		repeating-linear-gradient(
+				to bottom,
+				transparent 0 calc(1.6em - 1px),
+				color-mix(
+						in srgb,
+						var(--ui-beam) 14%,
+						transparent
+					)
+					calc(1.6em - 1px) 1.6em
+			)
+			0 4px / 100% 100% no-repeat,
+		color-mix(in srgb, var(--ui-beam) 4%, var(--canon-card));
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	outline: none;
+	cursor: crosshair;
+}
+
+.ui-inspect:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--canon-primary);
+}
+
+.ui-inspect i {
+	font-style: normal;
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.ui-inspect i:hover {
+		background: color-mix(
+			in srgb,
+			var(--canon-primary) 18%,
+			transparent
+		);
+	}
+}
+
+.ui-inspect i.ui-active {
+	background: color-mix(in srgb, var(--canon-primary) 28%, transparent);
+	outline: 2px solid var(--canon-primary);
+	outline-offset: 1px;
+}
+
+/* what draws nothing gets a box to click; a bidi control in a box no longer reorders the line */
+.ui-inspect .ui-box {
+	display: inline-block;
+	box-sizing: border-box;
+	inline-size: 1.1ch;
+	block-size: 1.15em;
+	margin-inline: 1px;
+	border: 2px solid var(--ui-ink);
+	background: color-mix(in srgb, var(--ui-ink) 22%, transparent);
+	vertical-align: -0.2em;
+}
+
+.ui-inspect .ui-box::before {
+	content: none;
+}
+
+/* an invisible joined to a visible character */
+.ui-inspect .ui-mark--invisible:not(.ui-box),
+.ui-inspect .ui-mark--bidi:not(.ui-box) {
+	outline: 2px solid var(--ui-ink);
+	outline-offset: -1px;
+}
+
+.ui-mark--space {
+	--ui-ink: var(--ui-space);
+}
+
+.ui-mark--confusable {
+	--ui-ink: var(--ui-confusable);
+}
+
+.ui-mark--mixed {
+	--ui-ink: var(--ui-mixed);
+}
+
+.ui-mark--nfc {
+	--ui-ink: var(--ui-nfc);
+}
+
+/* the pass: tracers run right-angled traces from the Inspect button; script builds and moves them */
+.ui-tracers {
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.ui-tracer polyline {
+	fill: none;
+	stroke: var(--ui-beam);
+	stroke-linecap: square;
+	stroke-linejoin: miter;
+}
+
+/* each landing lights its character */
+.ui-inspect .ui-lit {
+	/* no fill: unlit until its tracer arrives */
+	animation: ui-lit 420ms ease-out;
+}
+
+@keyframes ui-lit {
+	from {
+		background: var(--ui-ink, var(--ui-beam));
+		box-shadow: 0 0 0 3px var(--ui-ink, var(--ui-beam));
+	}
+}
+
+/* the character card, beside the character */
+.ui-card-panel {
+	inline-size: 320px;
+	max-inline-size: calc(100vw - 2 * var(--canon-panel-padding));
+}
+
+.ui-card {
+	--ui-face:
+		system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif,
+		"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+
+	display: flex;
+	flex-direction: column;
+}
+
+.ui-card-top {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	padding: 14px;
+	border-block-end: var(--canon-hairline) solid var(--canon-border);
+}
+
+.ui-card-square {
+	display: grid;
+	flex: none;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 84px;
+	aspect-ratio: 1;
+	overflow: hidden;
+	border: var(--canon-hairline) solid var(--canon-border);
+	background: var(--canon-background);
+}
+
+.ui-card-square--blank {
+	border: 2px dashed var(--canon-destructive);
+	background: color-mix(
+		in srgb,
+		var(--canon-destructive) 8%,
+		transparent
+	);
+}
+
+.ui-card-glyph {
+	color: var(--canon-foreground);
+	font-family: var(--ui-face);
+	font-size: 48px;
+	line-height: 1;
+	white-space: pre;
+}
+
+.ui-card-words {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: flex-start;
+	min-inline-size: 0;
+}
+
+.ui-card-figure {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--canon-foreground);
+	cursor: pointer;
+	appearance: none;
+}
+
+@media (hover: hover) {
+	.ui-card-figure:hover {
+		background: var(--canon-accent-bg);
+	}
+}
+
+.ui-card-figure:focus-visible,
+.ui-card-point:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: 2px;
+}
+
+.ui-card-name {
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+	overflow-wrap: anywhere;
+}
+
+.ui-card-flag {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	color: var(--canon-muted-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-caption);
+}
+
+.ui-card-flag .ui-flag-swatch {
+	opacity: 1;
+}
+
+/* a cluster's code points, each opening its own lines below */
+.ui-card-points {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--canon-hairline);
+	border-block-end: var(--canon-hairline) solid var(--canon-border);
+	background: var(--canon-border);
+}
+
+.ui-card-point {
+	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
+	gap: 2px;
+	align-items: center;
+	padding: 8px 10px;
+	border: 0;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	cursor: pointer;
+	appearance: none;
+}
+
+.ui-card-point[aria-pressed="true"] {
+	background: var(--canon-accent-bg);
+	box-shadow: inset 0 -2px var(--canon-primary);
+}
+
+.ui-card-point-glyph {
+	font-family: var(--ui-face);
+	font-size: 20px;
+	line-height: 1.2;
+	white-space: pre;
+}
+
+.ui-card-point-code {
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-caption);
+}
+
+.ui-card-point[class*="ui-flag--"] .ui-card-point-code {
+	color: var(--ui-ink);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.ui-card-values {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+}

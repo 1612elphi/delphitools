@@ -20,7 +20,6 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import CanonTiles from 'delphicanon/components/canon-tiles';
-import CanonValueLine from 'delphicanon/components/canon-value-line';
 import {
 	contrastFigure,
 	contrastRatio,
@@ -51,7 +50,9 @@ import {
 } from 'delphitools-v2/components/tools/code-genny/sheet';
 import CodeSheetPicture from 'delphitools-v2/components/tools/qr-genny/picture';
 import { pixelSize } from 'delphitools-v2/components/tools/qr-genny/code-sheet';
+import Pager from 'delphitools-v2/components/tools/media/pager';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import './code-genny/code-genny.css';
 
 interface Bwip {
@@ -59,7 +60,7 @@ interface Bwip {
 }
 
 const TYPE_TITLES = TYPE_LIST.map(([, info]) => info.name);
-const MODES = ['Single', 'Batch Mode'];
+const INPUTS = ['Solo', 'Batch'];
 const FORMATS = ['PNG', 'SVG'];
 const BATCH_GENERATE = 'Generate & Download ZIP';
 
@@ -112,6 +113,7 @@ export default class CodeGenny extends Component {
 	@tracked batch = false;
 	@tracked batchItems: BatchItem[] = [];
 	@tracked batchGenerating = false;
+	@tracked batchShown = 0;
 
 	#destroyed = false;
 	#focus = false;
@@ -169,8 +171,8 @@ export default class CodeGenny extends Component {
 		return TYPE_LIST.findIndex(([id]) => id === this.codeType);
 	}
 
-	get modes() {
-		return MODES;
+	get inputs() {
+		return INPUTS;
 	}
 
 	get formats() {
@@ -225,8 +227,35 @@ export default class CodeGenny extends Component {
 
 	@cached
 	get made() {
-		return this.#make(this.content);
+		return this.#make(this.previewContent);
 	}
+
+	get batchIndex() {
+		return Math.max(
+			0,
+			Math.min(this.batchShown, this.batchItems.length - 1),
+		);
+	}
+
+	get previewContent() {
+		return this.batch
+			? (this.batchItems[this.batchIndex]?.content ?? '')
+			: this.content;
+	}
+
+	stepBatch = (delta: number) => {
+		this.batchShown = Math.max(
+			0,
+			Math.min(
+				this.batchIndex + delta,
+				this.batchItems.length - 1,
+			),
+		);
+	};
+
+	showBatchRow = (index: number) => {
+		this.batchShown = index;
+	};
 
 	get sheet() {
 		return this.made.sheet;
@@ -246,10 +275,6 @@ export default class CodeGenny extends Component {
 
 	get emptyText() {
 		return `Enter content to generate ${this.info.name}`;
-	}
-
-	get batchHint() {
-		return `${this.info.charHint}. Upload a text file with one item per line.`;
 	}
 
 	get tiles() {
@@ -294,7 +319,9 @@ export default class CodeGenny extends Component {
 	get batchRows() {
 		return this.batchItems.map((item, index) => ({
 			item,
+			index,
 			number: index + 1,
+			shown: index === this.batchIndex,
 		}));
 	}
 
@@ -323,8 +350,12 @@ export default class CodeGenny extends Component {
 		this.padding = defaultPadding[type];
 	};
 
-	setMode = (index: number) => {
-		this.batch = index === 1;
+	setInput = (index: number) => {
+		const batch = index === 1;
+		if (batch === this.batch) return;
+		if (batch && this.batchItems.length === 0 && this.content)
+			this.batchItems = [new BatchItem(this.content)];
+		this.batch = batch;
 	};
 
 	setForeground = (colour: Rgb) => {
@@ -400,6 +431,7 @@ export default class CodeGenny extends Component {
 
 	addBatchItem = () => {
 		this.batchItems = [...this.batchItems, new BatchItem('')];
+		this.batchShown = this.batchItems.length - 1;
 	};
 
 	removeBatchItem = (item: BatchItem) => {
@@ -437,6 +469,8 @@ export default class CodeGenny extends Component {
 					),
 				)
 				.filter((line) => line.length > 0);
+			if (lines.length === 0) return;
+			this.batchShown = this.batchItems.length;
 			this.batchItems = [
 				...this.batchItems,
 				...lines.map((line) => new BatchItem(line)),
@@ -487,6 +521,7 @@ export default class CodeGenny extends Component {
 			class="code-genny"
 			@halves={{true}}
 			@collapsesTo={{240}}
+			{{stepKeys this.stepBatch active=this.batch}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
@@ -494,14 +529,30 @@ export default class CodeGenny extends Component {
 						@sheet={{this.sheet}}
 						@caption={{this.info.name}}
 						@pixels={{this.pixels}}
-						@label={{this.content}}
+						@label={{this.previewContent}}
 						@emptyIcon="barcode"
 						@emptyText={{this.emptyText}}
 					/>
 				</CanonCanvas>
+				{{#if this.batch}}
+					<Pager
+						@page={{this.batchIndex}}
+						@count={{this.batchItems.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous barcode"
+						@next="Next barcode"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>
+					<CanonHeading @text="Input" />
+					<CanonSegmented
+						@items={{this.inputs}}
+						@selected={{if this.batch 1 0}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
+					/>
 					<CanonHeading @text="Content" />
 					{{#if this.batch}}
 						{{#each
@@ -510,7 +561,15 @@ export default class CodeGenny extends Component {
 							as |row|
 						}}
 							<div
-								class="cg-batch-row"
+								class="cg-batch-row
+									{{if
+										row.shown
+										'cg-batch-row--shown'
+									}}"
+								aria-current={{if
+									row.shown
+									"true"
+								}}
 							>
 								<span
 									class="cg-batch-index"
@@ -524,6 +583,13 @@ export default class CodeGenny extends Component {
 										(fn
 											this.typeBatchItem
 											row.item
+										)
+									}}
+									{{on
+										"focusin"
+										(fn
+											this.showBatchRow
+											row.index
 										)
 									}}
 								/>
@@ -591,11 +657,6 @@ export default class CodeGenny extends Component {
 								this.uploadBatchList
 							}}
 						/>
-						<CanonStatus
-							@text={{this.batchHint}}
-							@tone="muted"
-							@row={{true}}
-						/>
 						<CanonButton
 							class="cg-batch-run"
 							@kind="primary"
@@ -623,11 +684,6 @@ export default class CodeGenny extends Component {
 							}}
 							{{this.focusOnLaunch}}
 						/>
-						<CanonStatus
-							@text={{this.info.charHint}}
-							@tone="muted"
-							@row={{true}}
-						/>
 						{{#if this.error}}
 							<CanonStatus
 								class="cg-error"
@@ -645,12 +701,6 @@ export default class CodeGenny extends Component {
 						@columns={{4}}
 						@onChange={{this.setType}}
 						aria-label="Code Type"
-					/>
-					<CanonSegmented
-						@items={{this.modes}}
-						@selected={{if this.batch 1 0}}
-						@onChange={{this.setMode}}
-						aria-label="Mode"
 					/>
 				</CanonRows>
 
@@ -761,25 +811,6 @@ export default class CodeGenny extends Component {
 							/>
 						</CanonGrid>
 					{{/unless}}
-				</CanonRows>
-
-				<CanonRows @framed={{true}}>
-					<CanonHeading
-						@text="About {{this.info.name}}"
-					/>
-					<CanonValueLine
-						@label="Invented by"
-						@value={{this.info.inventor}}
-						@labelWidth={{96}}
-					/>
-					<CanonValueLine
-						@label="Year"
-						@value={{this.info.year}}
-						@labelWidth={{96}}
-					/>
-					<p
-						class="cg-about-note"
-					>{{this.info.description}}</p>
 				</CanonRows>
 			</:main>
 		</CanonSplit>

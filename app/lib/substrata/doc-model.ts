@@ -29,6 +29,9 @@ export interface Transform {
 	angle: number;
 	flipX: boolean;
 	flipY: boolean;
+	/** degrees; shear */
+	skewX?: number;
+	skewY?: number;
 }
 
 /** raster, inside-only */

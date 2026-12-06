@@ -11,11 +11,7 @@ export type BarcodeType =
 export interface BarcodeInfo {
 	name: string;
 	category: '2d' | '1d';
-	charHint: string;
 	allowedPattern: RegExp;
-	inventor: string;
-	year: string;
-	description: string;
 	placeholder: string;
 	validate?: (value: string) => string | null;
 }
@@ -43,67 +39,37 @@ export const BARCODE_TYPES: Record<BarcodeType, BarcodeInfo> = {
 	microqr: {
 		name: 'Micro QR',
 		category: '2d',
-		charHint: 'Letters, numbers, and symbols',
 		allowedPattern: ASCII,
-		inventor: 'Denso Wave',
-		year: '2004',
-		description:
-			'Smaller version of QR code for space-constrained applications. Uses only one position detection pattern.',
 		placeholder: 'Short text or URL',
 	},
 	datamatrix: {
 		name: 'Data Matrix',
 		category: '2d',
-		charHint: 'Letters, numbers, and symbols',
 		allowedPattern: ASCII,
-		inventor: 'International Data Matrix Inc. (RVSI Acuity CiMatrix)',
-		year: '1987',
-		description:
-			'Used extensively in electronics, healthcare, and logistics. Can encode up to 2,335 alphanumeric characters.',
 		placeholder: 'Product ID or serial number',
 	},
 	azteccode: {
 		name: 'Aztec Code',
 		category: '2d',
-		charHint: 'Letters, numbers, and symbols',
 		allowedPattern: ASCII,
-		inventor: 'Andrew Longacre Jr. (Welch Allyn)',
-		year: '1995',
-		description:
-			'Named for resemblance to Aztec pyramids. Used on airline boarding passes and by Deutsche Bahn.',
 		placeholder: 'Boarding pass or ticket data',
 	},
 	pdf417: {
 		name: 'PDF417',
 		category: '2d',
-		charHint: 'Letters, numbers, and symbols',
 		allowedPattern: ASCII,
-		inventor: 'Ynjiun Paul Wang (Symbol Technologies)',
-		year: '1991',
-		description:
-			'Portable Data File with 4 bars and spaces in 17 modules. Used on IDs, shipping labels, and boarding passes.',
 		placeholder: 'ID or licence data',
 	},
 	code128: {
 		name: 'Code 128',
 		category: '1d',
-		charHint: 'Letters, numbers, and symbols',
 		allowedPattern: ASCII,
-		inventor: 'Computer Identics Corporation',
-		year: '1981',
-		description:
-			'High-density barcode for alphanumeric data. Widely used in shipping and packaging industries.',
 		placeholder: 'ABC-12345',
 	},
 	code39: {
 		name: 'Code 39',
 		category: '1d',
-		charHint: 'A-Z (uppercase), 0-9, and - . $ / + % space',
 		allowedPattern: CODE39,
-		inventor: 'David Allais & Ray Stevens (Intermec)',
-		year: '1974',
-		description:
-			'One of the first alphanumeric barcodes. Still used in automotive, defence, and healthcare.',
 		placeholder: 'CODE39TEST',
 		validate: (value) =>
 			CODE39.test(value)
@@ -113,12 +79,7 @@ export const BARCODE_TYPES: Record<BarcodeType, BarcodeInfo> = {
 	ean13: {
 		name: 'EAN-13',
 		category: '1d',
-		charHint: 'Numbers only (12-13 digits)',
 		allowedPattern: DIGITS,
-		inventor: 'George Laurer (IBM), adapted from UPC',
-		year: '1976',
-		description:
-			'European Article Number. Standard barcode for retail products worldwide.',
 		placeholder: '5901234123457',
 		validate: (value) => {
 			if (value.length === 0) return null;
@@ -141,12 +102,7 @@ export const BARCODE_TYPES: Record<BarcodeType, BarcodeInfo> = {
 	upca: {
 		name: 'UPC-A',
 		category: '1d',
-		charHint: 'Numbers only (11-12 digits)',
 		allowedPattern: DIGITS,
-		inventor: 'George Laurer (IBM)',
-		year: '1973',
-		description:
-			'Universal Product Code. The original retail barcode, still dominant in North America.',
 		placeholder: '012345678905',
 		validate: (value) => {
 			if (value.length === 0) return null;

@@ -1,0 +1,56 @@
+.vc-video {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}
+
+.vc-source .canon-row-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vc-slot {
+	--media-slot-inset: var(--canon-panel-padding);
+}
+
+/* a platform cell: the name, then its limit */
+html:root .vc-presets .canon-button-icon {
+	inline-size: auto;
+	block-size: auto;
+}
+
+.vc-target {
+	display: flex;
+	gap: 6px;
+	align-items: baseline;
+}
+
+.vc-target-size {
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-caption);
+	opacity: 0.7;
+}
+
+.vc-audio-box {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+}
+
+.vc-audio-box--silent > .canon-segmented {
+	opacity: 0.3;
+}
+
+.vc-no-audio {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--canon-foreground);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+	pointer-events: none;
+}

@@ -1,4 +1,4 @@
-// the canon base64-image-encoder: list, mosaic banner, copy through the toast
+// the canon base64-image-encoder: Solo/Batch, mosaic banner, pager, copy through the toast
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,6 +51,38 @@ check('empty: the drop zone opens the sidebar', empty.drop);
 check('empty: Encoded shows the empty row', empty.row === 'Data URI', empty.row);
 check('empty: no Clear all', !empty.clear);
 
+const radios = () =>
+	page.$$eval('.b64-encoder [role="radio"]', (els) =>
+		els.map((el) => `${el.textContent.trim()}${el.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join(' '),
+	);
+const choose = async (text) => {
+	await page.$$eval('.b64-encoder [role="radio"]', (els, t) => els.find((el) => el.textContent.trim() === t)?.click(), text);
+	await sleep(200);
+};
+const pager = () => page.$eval('.media-pager-text', (el) => el.textContent.trim()).catch(() => null);
+const shownName = () => page.$eval('.b64-block .b64-name', (el) => el.textContent.trim()).catch(() => null);
+const rowNames = () => page.$$eval('.b64-pick .b64-name', (els) => els.map((el) => el.textContent.trim()));
+const dropOn = (selector, files) =>
+	page.evaluate(
+		async (selector, files) => {
+			const data = new DataTransfer();
+			for (const [name, side] of files) {
+				const canvas = document.createElement('canvas');
+				canvas.width = side;
+				canvas.height = side;
+				const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+				data.items.add(new File([blob], name, { type: 'image/png' }));
+			}
+			document.querySelector(selector).dispatchEvent(
+				new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }),
+			);
+		},
+		selector,
+		files,
+	);
+check('Input reads Solo* / Batch', (await radios()) === 'Solo* Batch', await radios());
+check('solo: no pager, no batch list', !(await page.$('.media-pager')) && !(await page.$('.b64-batch')));
+
 const red = join(dir, 'red.png');
 const blue = join(dir, 'blue.png');
 const note = join(dir, 'note.txt');
@@ -60,36 +92,41 @@ writeFileSync(note, 'not an image');
 const input = await page.$('.b64-drop input[type="file"]');
 await input.uploadFile(red, blue, note);
 await page.waitForFunction(
-	() => document.querySelectorAll('.b64-block').length === 2,
+	() => document.querySelectorAll('.b64-pick').length === 2,
 	{ timeout: 5000 },
 );
-await sleep(200);
-const blocks = await page.evaluate(() =>
-	[...document.querySelectorAll('.b64-block')].map((block) => ({
-		name: block.querySelector('.b64-name').textContent.trim(),
-		size: block.querySelector('.b64-size').textContent.trim(),
-		text: block.querySelector('.b64-text').value,
-		font: getComputedStyle(block.querySelector('.b64-text')).fontFamily,
-		lit: block.querySelector('.b64-head--lit') !== null,
-	})),
-);
-const names = blocks.map((b) => b.name).sort();
-check('two images encoded', names.join() === 'blue.png,red.png', names.join());
+await sleep(300);
+check('picking several files in Solo switches to Batch', (await radios()) === 'Solo Batch*', await radios());
+check('two images encoded, in order', (await rowNames()).join() === 'red.png,blue.png', (await rowNames()).join());
+check('one encoded block at a time', (await page.$$('.b64-block')).length === 1);
+check('the last added is previewed', (await pager()) === '2 / 2' && (await shownName()) === 'blue.png', `${await pager()} ${await shownName()}`);
+const block = () =>
+	page.evaluate(() => {
+		const el = document.querySelector('.b64-block');
+		return {
+			name: el.querySelector('.b64-name').textContent.trim(),
+			size: el.querySelector('.b64-size').textContent.trim(),
+			text: el.querySelector('.b64-text').value,
+			font: getComputedStyle(el.querySelector('.b64-text')).fontFamily,
+		};
+	});
+const shownBlock = await block();
 check(
 	'sizes read file → data URI',
-	blocks.every((b) => /^\d+(\.\d)? (B|KB) → \d+(\.\d)? (B|KB)$/.test(b.size)),
-	blocks.map((b) => b.size).join(' | '),
+	/^\d+(\.\d)? (B|KB) → \d+(\.\d)? (B|KB)$/.test(shownBlock.size),
+	shownBlock.size,
 );
+check('the text is the data URI', shownBlock.text.startsWith('data:image/png;base64,iVBOR'));
+check('in the monospaced face', /iosevka/i.test(shownBlock.font), shownBlock.font);
+const marked = () =>
+	page.$$eval('.b64-pick', (els) =>
+		els.map((el) => (el.getAttribute('aria-current') === 'true' ? '*' : '-')).join(''),
+	);
+check('the previewed row is marked', (await marked()) === '-*', await marked());
 check(
-	'the text is the data URI',
-	blocks.every((b) => b.text.startsWith('data:image/png;base64,iVBOR')),
+	'and its number is highlighted',
+	await page.$eval('.b64-pick--shown .b64-index', (el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'),
 );
-check(
-	'in the monospaced face',
-	blocks.every((b) => /iosevka/i.test(b.font)),
-	blocks[0].font,
-);
-check('one image lit of two', blocks.filter((b) => b.lit).length === 1);
 const zone = await page.evaluate(() => {
 	const target = document.querySelector('.b64-drop .canon-drop-zone-target').getBoundingClientRect();
 	const shown = [...document.querySelectorAll('.b64-drop-shown img')];
@@ -113,6 +150,12 @@ check(
 	skipped.join() === 'note.txt is not an image',
 	skipped.join(),
 );
+check(
+	'Batch offers Download all and Zip',
+	await page.$$eval('.b64-batch button', (els) =>
+		['Download all', 'Zip'].every((t) => els.some((el) => el.textContent.trim() === t)),
+	),
+);
 
 const mosaic = () =>
 	page.evaluate(() => {
@@ -125,10 +168,9 @@ const mosaic = () =>
 				.textContent.trim(),
 		};
 	});
-const lit = blocks.find((b) => b.lit);
 let m = await mosaic();
-check('the mosaic is a named image of the lit one', m.role === 'img' && m.label === lit.name, m.label);
-check('the figure is its data URI size', m.figure === lit.size.split(' → ')[1].replace(' ', ''), m.figure);
+check('the mosaic is a named image of the shown one', m.role === 'img' && m.label === 'blue.png', m.label);
+check('the figure is its data URI size', m.figure === shownBlock.size.split(' → ')[1].replace(' ', ''), m.figure);
 
 // the picture's colour shows through the characters
 const tint = async () =>
@@ -147,28 +189,16 @@ const tint = async () =>
 		return { reds, blues };
 	});
 let t = await tint();
-const litIsBlue = lit.name === 'blue.png';
-check(
-	'characters take the lit picture colour',
-	litIsBlue ? t.blues > 50 && t.reds === 0 : t.reds > 50 && t.blues === 0,
-	JSON.stringify(t),
-);
+check('characters take the shown picture colour', t.blues > 50 && t.reds === 0, JSON.stringify(t));
 
-// selecting the other block changes the banner
-await page.evaluate(() =>
-	[...document.querySelectorAll('.b64-head')]
-		.find((el) => !el.classList.contains('b64-head--lit'))
-		.click(),
-);
+// clicking a row previews it
+await page.click('.b64-pick');
 await sleep(400);
 m = await mosaic();
-check('a tap on the other block shows it', m.label !== lit.name, m.label);
+check('clicking a row previews it', m.label === 'red.png' && (await pager()) === '1 / 2' && (await shownName()) === 'red.png', `${m.label} ${await pager()}`);
+check('and marks it', (await marked()) === '*-', await marked());
 t = await tint();
-check(
-	'in its colour',
-	litIsBlue ? t.reds > 50 && t.blues === 0 : t.blues > 50 && t.reds === 0,
-	JSON.stringify(t),
-);
+check('in its colour', t.reds > 50 && t.blues === 0, JSON.stringify(t));
 
 // copy through the toast
 const copy = async (selector) => {
@@ -176,7 +206,7 @@ const copy = async (selector) => {
 	await sleep(300);
 	return page.evaluate(() => navigator.clipboard.readText());
 };
-const first = blocks[0];
+const first = await block();
 const uri = await copy('.b64-block .b64-copy-uri');
 check('Copy Data URI copies the data URI', uri === first.text);
 check(
@@ -209,8 +239,9 @@ await page.evaluate(async () => {
 });
 await sleep(400);
 check(
-	'a paste anywhere adds an image, first',
-	(await page.$eval('.b64-block .b64-name', (el) => el.textContent.trim())) === 'pasted.png',
+	'a paste anywhere adds an image and previews it',
+	(await rowNames()).at(-1) === 'pasted.png' && (await shownName()) === 'pasted.png' && (await pager()) === '3 / 3',
+	`${(await rowNames()).join()} ${await pager()}`,
 );
 await page.evaluate(async () => {
 	const canvas = document.createElement('canvas');
@@ -225,10 +256,7 @@ await page.evaluate(async () => {
 	);
 });
 await sleep(400);
-check(
-	'a drop on the list adds too',
-	(await page.$$('.b64-block')).length === 4,
-);
+check('a drop on the list adds too', (await rowNames()).length === 4 && (await shownName()) === 'dropped.png', (await rowNames()).join());
 const tooLarge = await page.$$eval('.canon-split-sidebar .canon-status', (els) =>
 	els.map((el) => el.textContent.trim()),
 );
@@ -238,17 +266,62 @@ check(
 	tooLarge.join(' | '),
 );
 
+// pager and arrow keys
+await page.click('.b64-pick');
+await sleep(200);
+check('row focus previews the first', (await pager()) === '1 / 4', await pager());
+await page.keyboard.press('ArrowLeft');
+await sleep(100);
+check('ArrowLeft clamps on the first image', (await pager()) === '1 / 4', await pager());
+await page.focus('.b64-text');
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('arrows inside the encoded text leave the preview', (await pager()) === '1 / 4', await pager());
+await page.click('.media-pager-forward');
+await sleep(200);
+check('Next steps forward', (await pager()) === '2 / 4' && (await shownName()) === 'blue.png', `${await pager()} ${await shownName()}`);
+await page.evaluate(() => document.activeElement?.blur());
+for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+await sleep(200);
+check('ArrowRight clamps on the last image', (await pager()) === '4 / 4' && (await shownName()) === 'dropped.png', `${await pager()} ${await shownName()}`);
+await page.keyboard.press('ArrowLeft');
+await page.keyboard.press('ArrowLeft');
+await sleep(200);
+check('ArrowLeft steps back', (await pager()) === '2 / 4' && (await shownName()) === 'blue.png', `${await pager()} ${await shownName()}`);
+check('the pager marks the row', (await marked()) === '-*--', await marked());
+
+// Batch -> Solo -> Batch keeps the list
+await choose('Solo');
+check(
+	'Solo shows the previewed image alone',
+	(await shownName()) === 'blue.png' && !(await page.$('.media-pager')) && !(await page.$('.b64-batch')) && (await page.$$('.b64-drop-shown img')).length === 1,
+	await shownName(),
+);
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('arrows do nothing in Solo', (await shownName()) === 'blue.png');
+await dropOn('.canon-split-main', [['solo.png', 12]]);
+await sleep(400);
+check('a single drop in Solo over a list adds and shows it', (await radios()) === 'Solo* Batch' && (await shownName()) === 'solo.png', `${await radios()} ${await shownName()}`);
+await choose('Batch');
+check(
+	'back in Batch the list is kept, with the new image',
+	(await rowNames()).join() === 'red.png,blue.png,pasted.png,dropped.png,solo.png' && (await pager()) === '5 / 5',
+	`${(await rowNames()).join()} ${await pager()}`,
+);
+
 await page.evaluate(() =>
 	document.querySelector('.b64-block .b64-remove').click(),
 );
 await sleep(100);
-check('Remove drops one', (await page.$$('.b64-block')).length === 3);
-check('and its picture leaves the drop zone', (await page.$$('.b64-drop-shown img')).length === 3);
+check('Remove drops the shown image', (await rowNames()).join() === 'red.png,blue.png,pasted.png,dropped.png' && (await shownName()) === 'dropped.png', `${(await rowNames()).join()} ${await shownName()}`);
+check('and its picture leaves the drop zone', (await page.$$('.b64-drop-shown img')).length === 4);
 await page.evaluate(() => document.querySelector('.b64-clear').click());
 await sleep(300);
 check(
 	'Clear all empties the list and the skipped',
-	(await page.$$('.b64-block')).length === 0 &&
+	(await page.$$('.b64-pick')).length === 0 &&
+		(await page.$$('.b64-block')).length === 0 &&
 		(await page.$$('.canon-split-sidebar .canon-status')).length === 0,
 );
 check(
@@ -260,6 +333,38 @@ check(
 	'and the banner idles',
 	(await page.$eval('canvas.b64-mosaic-text', (el) => el.getAttribute('role'))) === null,
 );
+
+// several files dropped in Solo switch to Batch with all of them
+await choose('Solo');
+await dropOn('.canon-split-main', [['a.png', 10], ['b.png', 14]]);
+await sleep(400);
+check(
+	'a multi-file drop in Solo switches to Batch',
+	(await radios()) === 'Solo Batch*' && (await rowNames()).join() === 'a.png,b.png' && (await pager()) === '2 / 2',
+	`${await radios()} ${(await rowNames()).join()}`,
+);
+await dropOn('.canon-split-main', [['c.png', 18]]);
+await sleep(400);
+await choose('Solo');
+await dropOn('.canon-split-main', [['d.png', 20]]);
+await sleep(400);
+check('Solo shows the added image', (await shownName()) === 'd.png', await shownName());
+await choose('Batch');
+check(
+	'Batch of 3, Solo, add one: Batch shows 4',
+	(await rowNames()).join() === 'a.png,b.png,c.png,d.png' && (await pager()) === '4 / 4',
+	`${(await rowNames()).join()} ${await pager()}`,
+);
+
+// Solo with one image: a new one replaces it
+await page.evaluate(() => document.querySelector('.b64-clear').click());
+await choose('Solo');
+await dropOn('.canon-split-main', [['one.png', 10]]);
+await sleep(400);
+await dropOn('.canon-split-main', [['two.png', 12]]);
+await sleep(400);
+await choose('Batch');
+check('Solo with one image: a drop replaces it', (await rowNames()).join() === 'two.png', (await rowNames()).join());
 
 // phone: stacked, nothing scrolls sideways
 await page.setViewport({ width: 390, height: 844 });

@@ -30,6 +30,7 @@ import { downloadBlob } from 'delphitools-v2/lib/download';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
 import { passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { bytes } from 'delphitools-v2/components/tools/matte-genny/matte';
 import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
 import Drop from 'delphitools-v2/components/tools/media/drop';
@@ -484,6 +485,7 @@ export default class ScrollGenny extends Component {
 					@boxing="unlessWide"
 				>
 					<CanonPageStrip
+						{{stripWheel}}
 						class="scroll-strip-pages"
 						@pages={{this.pages}}
 						@empty="Slides"

@@ -9,6 +9,7 @@ import type {
 	Transform,
 } from './doc-model';
 import { getSnapshot, update, updateTransient } from './doc-store';
+import { layerToScene } from './transform-matrix';
 import { ingestImage } from './import-raster';
 import {
 	findLayer,
@@ -74,13 +75,13 @@ export function fitFrame(
 		h: ch,
 	};
 
-	const dx = (F.x + F.w / 2 - W / 2) * t.scaleX * (t.flipX ? -1 : 1);
-	const dy = (F.y + F.h / 2 - H / 2) * t.scaleY * (t.flipY ? -1 : 1);
-	const a = (t.angle * Math.PI) / 180;
 	const transform = {
 		...t,
-		x: t.x + dx * Math.cos(a) - dy * Math.sin(a),
-		y: t.y + dx * Math.sin(a) + dy * Math.cos(a),
+		...layerToScene(
+			t,
+			F.x + F.w / 2 - W / 2,
+			F.y + F.h / 2 - H / 2,
+		),
 		scaleX: s,
 		scaleY: s,
 	};

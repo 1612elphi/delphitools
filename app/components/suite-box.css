@@ -12,6 +12,12 @@
 	}
 }
 
+@container (min-width: 1050px) {
+	.dt-suites {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 .dt-suite {
 	--suite-ink: var(--canon-primary);
 
@@ -42,6 +48,14 @@
 
 .dark .dt-suite.is-errata {
 	--suite-ink: #db9334;
+}
+
+.dt-suite.is-schemata {
+	--suite-ink: #2b6a99;
+}
+
+.dark .dt-suite.is-schemata {
+	--suite-ink: #6fabd9;
 }
 
 .dt-suite-band {

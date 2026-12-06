@@ -3,7 +3,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { serve } from './static-server.mjs';
-import { renderPng, toolCard, siteCard, canonCard } from './og.mjs';
+import { renderPng, toolCard, siteCard, suiteCard } from './og.mjs';
 
 const CHROME =
 	process.env.CHROME_PATH ??
@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = process.argv[2] ?? join(root, 'dist');
 
 // node strips typescript
-const { allTools, CANON_KIT_ID } = await import('../app/lib/tools.ts');
+const { allTools, suites, CANON_KIT_ID } = await import('../app/lib/tools.ts');
 const { docsPages } = await import('../app/lib/canon-docs.ts');
 
 const canonKit = allTools.find((t) => t.id === CANON_KIT_ID);
@@ -105,28 +105,22 @@ const routes = [
 		description: t.description,
 		image: `/tools/${t.id}/og.png`,
 		imageAlt: 'A share card for a free tool on delphitools',
-		card: toolCard(t.name),
+		card: toolCard(t),
 	})),
-	{
-		url: '/editor',
-		title: 'Substrata',
-		description:
-			allTools.find((t) => t.id === 'substrata')
-				?.description ?? '',
-		image: '/editor/og.png',
-		imageAlt: 'A share card for Substrata, the delphitools image editor',
-		card: toolCard('Substrata'),
-	},
-	{
-		url: '/errata',
-		title: 'Errata',
-		description:
-			allTools.find((t) => t.id === 'errata')?.description ??
-			'',
-		image: '/errata/og.png',
-		imageAlt: 'A share card for Errata, the delphitools document editor',
-		card: toolCard('Errata'),
-	},
+	// /substrata serves the editor too while /editor stays the canonical href
+	...suites.flatMap((suite) =>
+		(suite.tool.id === 'substrata'
+			? [suite.route, 'substrata']
+			: [suite.route]
+		).map((path) => ({
+			url: `/${path}`,
+			title: suite.tool.name,
+			description: suite.tool.description,
+			image: `/${path}/og.png`,
+			imageAlt: `A share card for ${suite.tool.name}, ${suite.tagline}`,
+			card: suiteCard(suite),
+		})),
+	),
 	...docsPages.map((page) => ({
 		url: page.url,
 		title:
@@ -137,12 +131,20 @@ const routes = [
 		image: `${page.url}/og.png`,
 		imageAlt: canonCardAlt,
 		// bare titles need kind
-		card: canonCard(
-			page.kind === 'overview'
-				? 'Canon'
-				: ['pattern', 'screen'].includes(page.kind)
-					? `${page.heading} ${page.kind}`
-					: page.heading,
+		card: toolCard(
+			{
+				name:
+					page.kind === 'overview'
+						? 'Canon'
+						: [
+									'pattern',
+									'screen',
+							  ].includes(page.kind)
+							? `${page.heading} ${page.kind}`
+							: page.heading,
+				icon: canonKit.icon,
+			},
+			"Delphi's Canon UI Kit",
 		),
 	})),
 ];

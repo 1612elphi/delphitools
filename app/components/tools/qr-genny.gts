@@ -26,8 +26,6 @@ import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTextArea from 'delphicanon/components/canon-text-area';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import CanonTiles from 'delphicanon/components/canon-tiles';
-import CanonTooltip from 'delphicanon/components/canon-tooltip';
-import CanonValueLine from 'delphicanon/components/canon-value-line';
 import {
 	contrastFigure,
 	contrastRatio,
@@ -38,7 +36,10 @@ import {
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stepKeys from 'delphitools-v2/modifiers/step-keys';
+import Pager from './media/pager';
 import CodeSheetPicture from './qr-genny/picture';
 import {
 	eventEndsBeforeStart,
@@ -124,7 +125,9 @@ const UNDO_PAUSE_MS = 600;
 const UNDO_LIMIT = 100;
 
 const MODES: Mode[] = ['single', 'wifi', 'vcard', 'batch', 'event'];
-const MODE_TITLES = ['Single', 'WiFi', 'vCard', 'Batch', 'Event'];
+const INPUTS = ['Solo', 'Batch'];
+const KINDS: Mode[] = ['single', 'wifi', 'vcard', 'event'];
+const KIND_TITLES = ['Text', 'WiFi', 'vCard', 'Event'];
 
 const DOT_STYLES: { value: DotType; label: string }[] = [
 	{ value: 'square', label: 'Boxy' },
@@ -276,23 +279,9 @@ const EVENT_BACKWARDS = 'Causality violation: End date before start date.';
 const CONTENT_PLACEHOLDER = 'Enter URL, text, or data...';
 const NEEDS_PASSWORD = 'Enter the password to generate the QR code.';
 const HIDDEN_DETAIL = "For networks that don't broadcast their SSID.";
-const BATCH_HINT =
-	'Insert your data manually or upload a text file with one QR code content per line';
 const BATCH_GENERATE = 'Generate & Download ZIP';
-const LEVEL_HINT =
-	'Higher error correction allows the QR code to be readable even if partially damaged or obscured (e.g., by a logo).';
-const LOGO_TIP =
-	'Tip: Use High (H) error correction when adding a logo to ensure the QR code remains scannable.';
 const TOO_LONG = 'Too long for a QR code. Shorten your text!';
 const LOGO_PROMPT = 'Add a logo to the centre';
-
-const QR_INFO = {
-	name: 'QR Code',
-	inventor: 'Masahiro Hara (Denso Wave)',
-	year: '1994',
-	description:
-		'Quick Response code, originally for automotive tracking. Now ubiquitous for URLs, payments, and more.',
-};
 
 export function vcardString(data: VCardData): string {
 	const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
@@ -392,7 +381,6 @@ const Remove = <template><IconSvg @name="x" /></template>;
 const Plus = <template><IconSvg @name="plus" /></template>;
 const Upload = <template><IconSvg @name="upload" /></template>;
 const Trash = <template><IconSvg @name="trash-2" /></template>;
-const Info = <template><IconSvg @name="info" /></template>;
 const Peek = <template><IconSvg @name="eye" /></template>;
 const Hide = <template><IconSvg @name="eye-off" /></template>;
 
@@ -422,6 +410,7 @@ export default class QrGennyTool extends Component {
 	@tracked urlMessage = '';
 	@tracked batchItems: BatchItem[] = [];
 	@tracked batchGenerating = false;
+	@tracked batchShown = 0;
 
 	vcard = new TrackedObject<VCardData>({
 		firstName: '',
@@ -458,6 +447,7 @@ export default class QrGennyTool extends Component {
 	#lastEdit = 0;
 	#picture?: { key: string; value: QrPicture | undefined };
 	#batchInput?: HTMLInputElement;
+	#solo: Mode = 'single';
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
@@ -580,7 +570,7 @@ export default class QrGennyTool extends Component {
 				editable(event.target)
 			)
 				return;
-			const key = event.key.toLowerCase();
+			const key = shortcutKey(event);
 			const redo =
 				(key === 'z' && event.shiftKey) || key === 'y';
 			if (key !== 'z' && key !== 'y') return;
@@ -619,8 +609,15 @@ export default class QrGennyTool extends Component {
 		return eventString(this.event);
 	}
 
-	get modeIndex() {
-		return MODES.indexOf(this.mode);
+	get kindIndex() {
+		return KINDS.indexOf(this.mode);
+	}
+
+	get batchIndex() {
+		return Math.max(
+			0,
+			Math.min(this.batchShown, this.batchItems.length - 1),
+		);
 	}
 
 	get isSecured() {
@@ -662,11 +659,7 @@ export default class QrGennyTool extends Component {
 		if (this.mode === 'event') return eventString(this.event);
 		if (this.mode === 'wifi') return wifiString(this.wifi);
 		if (this.mode === 'batch')
-			return (
-				this.batchItems.find((item) =>
-					item.content.trim(),
-				)?.content ?? ''
-			);
+			return this.batchItems[this.batchIndex]?.content ?? '';
 		return this.content;
 	}
 
@@ -969,7 +962,9 @@ export default class QrGennyTool extends Component {
 	get batchRows() {
 		return this.batchItems.map((item, index) => ({
 			item,
+			index,
 			number: `${index + 1}.`,
+			shown: index === this.batchIndex,
 		}));
 	}
 
@@ -985,9 +980,31 @@ export default class QrGennyTool extends Component {
 		this.background = style.background;
 	}
 
-	setMode = (index: number) => {
+	setInput = (index: number) => {
+		const batch = index === 1;
+		if (batch === this.isBatch) return;
 		this.#remember();
-		this.mode = MODES[index] ?? 'single';
+		if (batch) this.#solo = this.mode;
+		this.mode = batch ? 'batch' : this.#solo;
+	};
+
+	setKind = (index: number) => {
+		this.#remember();
+		this.mode = KINDS[index] ?? 'single';
+	};
+
+	showBatchRow = (index: number) => {
+		this.batchShown = index;
+	};
+
+	stepBatch = (delta: number) => {
+		this.batchShown = Math.max(
+			0,
+			Math.min(
+				this.batchIndex + delta,
+				this.batchItems.length - 1,
+			),
+		);
 	};
 
 	setContent = (value: string) => {
@@ -1251,6 +1268,7 @@ export default class QrGennyTool extends Component {
 
 	addBatchItem = () => {
 		this.batchItems = [...this.batchItems, new BatchItem('')];
+		this.batchShown = this.batchItems.length - 1;
 	};
 
 	removeBatchItem = (item: BatchItem) => {
@@ -1347,6 +1365,7 @@ export default class QrGennyTool extends Component {
 			@collapsesTo={{240}}
 			{{filePaste this.readLogo accept="image/*"}}
 			{{this.undoKeys}}
+			{{stepKeys this.stepBatch active=this.isBatch}}
 		>
 			<:sidebar>
 				<CanonCanvas @aspect={{1}} @maxHeight={{520}}>
@@ -1359,17 +1378,39 @@ export default class QrGennyTool extends Component {
 						@emptyText={{this.emptyMessage}}
 					/>
 				</CanonCanvas>
+				{{#if this.isBatch}}
+					<Pager
+						@page={{this.batchIndex}}
+						@count={{this.batchItems.length}}
+						@onStep={{this.stepBatch}}
+						@previous="Previous code"
+						@next="Next code"
+					/>
+				{{/if}}
 			</:sidebar>
 			<:main>
 				<CanonRows @framed={{true}}>
-					<CanonHeading @text="Content" />
+					<CanonHeading @text="Input" />
 					<CanonSegmented
-						@items={{MODE_TITLES}}
-						@selected={{this.modeIndex}}
-						@columns={{5}}
-						@onChange={{this.setMode}}
-						aria-label="Type"
+						@items={{INPUTS}}
+						@selected={{if
+							this.isBatch
+							1
+							0
+						}}
+						@onChange={{this.setInput}}
+						aria-label="Input"
 					/>
+					<CanonHeading @text="Content" />
+					{{#unless this.isBatch}}
+						<CanonSegmented
+							@items={{KIND_TITLES}}
+							@selected={{this.kindIndex}}
+							@columns={{4}}
+							@onChange={{this.setKind}}
+							aria-label="Type"
+						/>
+					{{/unless}}
 					{{#if this.isSingle}}
 						<CanonTextArea
 							class="qr-content"
@@ -1754,7 +1795,15 @@ export default class QrGennyTool extends Component {
 							as |row|
 						}}
 							<div
-								class="qr-batch-row"
+								class="qr-batch-row
+									{{if
+										row.shown
+										'qr-batch-row--shown'
+									}}"
+								aria-current={{if
+									row.shown
+									"true"
+								}}
 							>
 								<span
 									class="qr-batch-index"
@@ -1767,6 +1816,13 @@ export default class QrGennyTool extends Component {
 										row.item
 									}}
 									aria-label="Batch content"
+									{{on
+										"focusin"
+										(fn
+											this.showBatchRow
+											row.index
+										)
+									}}
 								/>
 								<span
 									class="qr-batch-state"
@@ -1831,11 +1887,6 @@ export default class QrGennyTool extends Component {
 								"change"
 								this.uploadBatchList
 							}}
-						/>
-						<CanonStatus
-							@text={{BATCH_HINT}}
-							@tone="muted"
-							@row={{true}}
 						/>
 						<CanonButton
 							@kind="primary"
@@ -1929,11 +1980,6 @@ export default class QrGennyTool extends Component {
 								@onChange={{this.setLogoMargin}}
 							/>
 						</CanonRow>
-						<CanonStatus
-							@text={{LOGO_TIP}}
-							@tone="muted"
-							@row={{true}}
-						/>
 					{{else}}
 						<CanonDropZone
 							@prompt={{LOGO_PROMPT}}
@@ -1973,22 +2019,9 @@ export default class QrGennyTool extends Component {
 							aria-labelledby={{titleId}}
 						/>
 					</CanonRow>
-					<CanonRow
-						@title="Error Correction"
-						@form="flush"
-					>
-						<CanonTooltip
-							@text={{LEVEL_HINT}}
-							as |tip|
-						>
-							<CanonButton
-								{{tip.trigger}}
-								@kind="cell"
-								@icon={{Info}}
-								@label="Error Correction"
-							/>
-						</CanonTooltip>
-					</CanonRow>
+					<CanonHeading
+						@text="Error Correction"
+					/>
 					<CanonSegmented
 						@items={{ERROR_TITLES}}
 						@selected={{this.levelIndex}}
@@ -2068,25 +2101,6 @@ export default class QrGennyTool extends Component {
 							/>
 						</CanonGrid>
 					{{/unless}}
-				</CanonRows>
-
-				<CanonRows @framed={{true}}>
-					<CanonHeading
-						@text="About {{QR_INFO.name}}"
-					/>
-					<CanonValueLine
-						@label="Invented by"
-						@value={{QR_INFO.inventor}}
-						@labelWidth={{96}}
-					/>
-					<CanonValueLine
-						@label="Year"
-						@value={{QR_INFO.year}}
-						@labelWidth={{96}}
-					/>
-					<p
-						class="qr-about-note"
-					>{{QR_INFO.description}}</p>
 				</CanonRows>
 			</:main>
 		</CanonSplit>

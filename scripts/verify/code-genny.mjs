@@ -79,7 +79,7 @@ check(
 );
 const field = await page.evaluate(() => {
 	const main = document.querySelector('.canon-split-main');
-	const first = main.querySelector('textarea, input, button, [tabindex]');
+	const first = main.querySelector('textarea, input');
 	const box = document.querySelector('.cg-content');
 	return {
 		first: first === box,
@@ -87,7 +87,7 @@ const field = await page.evaluate(() => {
 		font: parseFloat(getComputedStyle(box).fontSize),
 	};
 });
-check('the content is the first control', field.first);
+check('the content is the first field', field.first);
 check(
 	'at primary height in the big-number size',
 	field.height >= 68 && field.font >= 32,
@@ -212,12 +212,29 @@ await page.$$eval('.code-genny .canon-row', (rows) =>
 await sleep(150);
 check('Transparent turns the background off', await page.$eval('.cg-background', (el) => el.inert));
 
-// batch
-await pick('Mode', 'Batch Mode');
-check('Batch Mode shows its list', !!(await page.$('.cg-batch-run')) && (await page.$eval('.cg-batch-run', (el) => el.disabled)));
-await page.$$eval('.code-genny button', (els) => els.find((e) => e.textContent.trim() === 'Add Item')?.click());
-await page.$$eval('.code-genny button', (els) => els.find((e) => e.textContent.trim() === 'Add Item')?.click());
+// solo and batch
+check(
+	'Input reads Solo / Batch',
+	(await page.$$eval('.code-genny [aria-label="Input"] button', (els) => els.map((e) => e.textContent.trim()).join('/'))) === 'Solo/Batch',
+);
+const soloText = await page.$eval('.cg-content', (el) => el.value);
+await pick('Input', 'Batch');
+const rowValues = () => page.$$eval('.cg-batch-row .canon-text-cell', (els) => els.map((el) => el.value));
+check('Batch starts with the solo entry', JSON.stringify(await rowValues()) === JSON.stringify([soloText]), JSON.stringify(await rowValues()));
+check('the Code Type picker stays', !!(await page.$('.code-genny [aria-label="Code Type"]')));
+await page.$$eval('.code-genny .cg-batch-row button', (els) => els.find((e) => e.getAttribute('aria-label') === 'Remove item')?.click());
 await sleep(100);
+check('Batch shows its list', !!(await page.$('.cg-batch-run')) && (await page.$eval('.cg-batch-run', (el) => el.disabled)));
+const addItem = () => page.$$eval('.code-genny button', (els) => els.find((e) => e.textContent.trim() === 'Add Item')?.click());
+const shownRow = () => page.$$eval('.cg-batch-row', (rows) => rows.findIndex((r) => r.getAttribute('aria-current') === 'true'));
+await addItem();
+await addItem();
+await sleep(100);
+check('Add Item previews the new row', (await shownRow()) === 1, String(await shownRow()));
+check(
+	'the shown row is highlighted',
+	await page.$eval('.cg-batch-row[aria-current="true"] .cg-batch-index', (el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'),
+);
 const cells = await page.$$('.cg-batch-row .canon-text-cell');
 await cells[0].type('ONE');
 await cells[1].type('TWO');
@@ -229,6 +246,42 @@ check(
 	(await page.evaluate(() => window.__result?.type)) === 'application/zip' &&
 		(await page.$$('.cg-batch-thumb')).length === 2,
 );
+
+// batch preview paging
+await addItem();
+await sleep(100);
+await (await page.$$('.cg-batch-row .canon-text-cell'))[2].type('THREE');
+await page.$eval('.cg-batch-row .canon-text-cell', (el) => el.focus());
+await sleep(100);
+const pager = () => page.$eval('.media-pager-text', (el) => el.textContent.trim());
+const previewed = async () => (await picture()).label;
+check('focusing a row previews it', (await pager()) === '1 / 3' && (await previewed()).includes('ONE') && (await shownRow()) === 0, `${await pager()} ${await previewed()}`);
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('arrows inside a list field leave the preview', (await pager()) === '1 / 3');
+await page.click('.media-pager-forward');
+await page.click('.media-pager-forward');
+await sleep(100);
+check('Next twice shows the third item', (await pager()) === '3 / 3' && (await previewed()).includes('THREE') && (await shownRow()) === 2, `${await pager()} ${await previewed()}`);
+check('Next disables on the last item', await page.$eval('.media-pager-forward', (el) => el.disabled));
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+check('ArrowRight clamps on the last item', (await pager()) === '3 / 3');
+await page.keyboard.press('ArrowLeft');
+await sleep(100);
+check('ArrowLeft steps back', (await pager()) === '2 / 3' && (await previewed()).includes('TWO'), `${await pager()} ${await previewed()}`);
+await page.keyboard.press('ArrowLeft');
+await page.keyboard.press('ArrowLeft');
+await sleep(100);
+check('ArrowLeft clamps on the first item', (await pager()) === '1 / 3');
+await page.keyboard.press('ArrowRight');
+await sleep(100);
+await pick('Input', 'Solo');
+check('Solo keeps its own text', (await page.$eval('.cg-content', (el) => el.value)) === soloText);
+check('Solo hides the pager', !(await page.$('.media-pager-text')));
+await page.keyboard.press('ArrowRight');
+await pick('Input', 'Batch');
+check('Batch -> Solo -> Batch keeps the list', JSON.stringify(await rowValues()) === '["ONE","TWO","THREE"]', JSON.stringify(await rowValues()));
 
 await visit(page, '/tools/code-genny?codeKind=6&codeText=590123412345&codePadding=4&codeFormat=1');
 await sleep(500);

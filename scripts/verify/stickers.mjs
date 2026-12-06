@@ -86,16 +86,19 @@ const peel = await page.evaluate(() => {
 await sleep(100);
 check(
 	"a click peels the sticker",
-	await page.evaluate(
-		() => !!document.querySelector(".canon-split-end .is-peeling"),
-	),
+	await page.evaluate(() => {
+		const flap = document.querySelector(
+			".canon-split-end .dt-sticker-flap-holder",
+		);
+		return !!flap && getComputedStyle(flap).display === "block";
+	}),
 );
 check(
 	"and downloads delphitools-qr-genny-sticker.png",
 	peel.saved === "delphitools-qr-genny-sticker.png",
 	peel.saved,
 );
-await sleep(1300);
+await sleep(2400);
 
 await page.setViewport({ width: 390, height: 844 });
 await sleep(400);

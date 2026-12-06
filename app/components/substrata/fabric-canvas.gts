@@ -51,6 +51,7 @@ import {
 	getLayerIdForObject,
 	renderExport,
 } from 'delphitools-v2/lib/substrata/sync';
+import { layerMatrix } from 'delphitools-v2/lib/substrata/transform-matrix';
 import { registerExportRenderer } from 'delphitools-v2/lib/substrata/export-source';
 import {
 	runExport,
@@ -1312,6 +1313,8 @@ export default class FabricCanvas extends Component {
 				angle: d.angle,
 				flipX: d.scaleX < 0,
 				flipY: d.scaleY < 0,
+				skewX: d.skewX,
+				skewY: d.skewY,
 			};
 		};
 
@@ -1361,6 +1364,8 @@ export default class FabricCanvas extends Component {
 				angle: target.angle,
 				flipX: target.flipX,
 				flipY: target.flipY,
+				skewX: target.skewX,
+				skewY: target.skewY,
 			};
 			if (frame)
 				queueMicrotask(() => {
@@ -1699,15 +1704,7 @@ export default class FabricCanvas extends Component {
 			t: Transform,
 			dims: { width: number; height: number },
 		) => {
-			const local = fabricUtil.composeMatrix({
-				angle: t.angle,
-				scaleX: t.scaleX,
-				scaleY: t.scaleY,
-				flipX: t.flipX,
-				flipY: t.flipY,
-				translateX: t.x,
-				translateY: t.y,
-			});
+			const local = layerMatrix(t);
 			const screen = fabricUtil.multiplyTransformMatrices(
 				canvas.viewportTransform,
 				local,

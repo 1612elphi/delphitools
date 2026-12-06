@@ -47,6 +47,8 @@ export async function rasterizeLayer(id: string): Promise<boolean> {
 				scaleY: 1,
 				flipX: false,
 				flipY: false,
+				skewX: 0,
+				skewY: 0,
 			},
 			filters: l.filters,
 			effects: l.effects,

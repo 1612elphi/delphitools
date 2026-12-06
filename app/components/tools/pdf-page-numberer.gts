@@ -24,6 +24,7 @@ import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import CanonGrid from 'delphicanon/components/canon-grid';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/pdf-compress';
 import {
@@ -517,6 +518,7 @@ export default class PdfPageNumberer extends Component {
 				>
 					{{#if this.loaded}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="ppn-strip"
 							@pages={{this.strip}}
 							@selected={{this.page}}

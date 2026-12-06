@@ -95,7 +95,7 @@ export function bayerMatrix(size: number): number[][] {
 	return m;
 }
 
-function ditherPlane(
+export function ditherPlane(
 	plane: Float32Array,
 	w: number,
 	h: number,

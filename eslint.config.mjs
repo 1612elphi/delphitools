@@ -39,12 +39,24 @@ export default defineConfig([
 		'public/compress/',
 		'public/mupdf/',
 		'public/mediainfo/',
+		'public/libarchive/',
 		'public/lib/imagetracer_v1.2.6.js',
 		'app/lib/pandoc/pandoc-core.js',
 		// legacy scripts allow process.exit
 		'scripts/verify/',
 		'scripts/build-shavian-dict.ts',
 		'!**/.*',
+		// gitignored agent worktrees and local scratch
+		'.claude/',
+		'.delta/',
+		'.emdash/',
+		'.context/',
+		'wheelybin/',
+		'tmp/',
+		'.*.mjs',
+		'!.prettierrc.mjs',
+		'!.stylelintrc.mjs',
+		'!.template-lintrc.mjs',
 	]),
 	js.configs.recommended,
 	ember.configs.base,
@@ -54,6 +66,10 @@ export default defineConfig([
 	{
 		linterOptions: {
 			reportUnusedDisableDirectives: 'error',
+		},
+		// empty catch ignores optional browser apis
+		rules: {
+			'no-empty': ['error', { allowEmptyCatch: true }],
 		},
 	},
 	{

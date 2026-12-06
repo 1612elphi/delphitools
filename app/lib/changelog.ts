@@ -8,6 +8,37 @@ export interface Release {
 
 export const RELEASES: Release[] = [
 	{
+		version: '2.5.0',
+		since: '2.4.2',
+		features: [
+			'Schemata: The delphitools file converter. Turn images, documents, data, archives, fonts, audio, video and more into increasingly ludricrous output formats.',
+			'Schemata: Shrink a video to fit under a specific size limit. Handy for chat apps. Thanks, @ajsirota on GitHub!',
+			'IBAN Checker: Experiment. Check an IBAN or BIC. Requested by Adina.',
+			'Code Generator: Flip through a batch list on screen with the arrow keys. Thanks, @garbosz on GitHub!',
+			'QR Generator, Barcode Generator, Image Converter, Image Ditherer and Base64 Image Encoder: Pick Solo or Batch like in Schemata. Step through a batch with the arrow keys.',
+			'Base64 Image Encoder: Download every encoded image as a zip.',
+			"Video compressor: Compress a video under a size limit for transmission. Uses Schemata's core.",
+			'Riso Seperator: Split an image into up to four spot coloured plates for risograph printing.',
+			'Font Subsetter: Cut a font down to only the necessary characters.',
+			'Unicode Inspector: Inspect suspicious text for invisible characters, bidi tricks, lookalikes and more.',
+			'Image Diff: Compare two images side by side.',
+			'File Encrypter: Encrypt and decrypt data with a passphrase or key (age format).',
+			'Certificate Decoder: Decode X509 certificates, chains and CSRs',
+		],
+		fixes: [
+			'Keyboard shortcuts now work on Cyrillic and other non-Latin layouts. Thanks, @llgdd on GitHub!',
+			'The home page hero flips properly in Firefox again. Thanks, @llgdd on GitHub!',
+			'Substrata: Shearing can now be undone. Thanks, @llgdd on GitHub!',
+			'Page strips scroll with a regular mouse wheel, so long PDFs are reachable even without one of those cool horizontal scroll wheels. Thanks, @Misael-Bispo on GitHub!',
+			'iA Writer Quattro is gone. Long live Open Sans Condensed.',
+			'QR and Barcode Generator: Fewer info boxes.',
+			'Reworked Sticker animation.',
+		],
+		technical: [
+			'bun start works without Node.js installed. Thanks, @Valikzant on GitHub!',
+		],
+	},
+	{
 		version: '2.4.2',
 		since: '2.4.1',
 		features: [

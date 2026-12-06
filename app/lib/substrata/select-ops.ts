@@ -1,4 +1,6 @@
 import type { RasterLayer } from './doc-model';
+import { util } from 'fabric';
+import { layerMatrix, layerToScene } from './transform-matrix';
 import { createRasterLayer } from './doc-model';
 import { getSnapshot, update } from './doc-store';
 import { findLayer, mapLayerInTree } from './layer-tree';
@@ -78,20 +80,15 @@ function sceneMaskToLayerSpace(
 	alpha: HTMLCanvasElement,
 	layer: RasterLayer,
 ): HTMLCanvasElement | null {
-	const t = layer.transform;
-	const sx = t.scaleX * (t.flipX ? -1 : 1);
-	const sy = t.scaleY * (t.flipY ? -1 : 1);
-	if (sx === 0 || sy === 0) return null;
+	if (layer.transform.scaleX === 0 || layer.transform.scaleY === 0)
+		return null;
 	const canvas = document.createElement('canvas');
 	canvas.width = layer.naturalWidth;
 	canvas.height = layer.naturalHeight;
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return null;
-	// invert layer transform
 	ctx.translate(layer.naturalWidth / 2, layer.naturalHeight / 2);
-	ctx.scale(1 / sx, 1 / sy);
-	ctx.rotate((-t.angle * Math.PI) / 180);
-	ctx.translate(-t.x, -t.y);
+	ctx.transform(...util.invertTransform(layerMatrix(layer.transform)));
 	ctx.drawImage(alpha, 0, 0);
 	return canvas;
 }
@@ -150,11 +147,11 @@ async function bakeExtractedLayer(): Promise<ExtractBake | null> {
 
 	// retain scene position
 	const t = source.transform;
-	const sx = t.scaleX * (t.flipX ? -1 : 1);
-	const sy = t.scaleY * (t.flipY ? -1 : 1);
-	const dx = (bounds.x + bounds.w / 2 - source.naturalWidth / 2) * sx;
-	const dy = (bounds.y + bounds.h / 2 - source.naturalHeight / 2) * sy;
-	const rad = (t.angle * Math.PI) / 180;
+	const centre = layerToScene(
+		t,
+		bounds.x + bounds.w / 2 - source.naturalWidth / 2,
+		bounds.y + bounds.h / 2 - source.naturalHeight / 2,
+	);
 
 	const hash = await bakeCanvasToHash(crop);
 	const newLayer: RasterLayer = {
@@ -163,17 +160,7 @@ async function bakeExtractedLayer(): Promise<ExtractBake | null> {
 			blobHash: hash,
 			naturalWidth: bounds.w,
 			naturalHeight: bounds.h,
-			transform: {
-				...t,
-				x:
-					t.x +
-					dx * Math.cos(rad) -
-					dy * Math.sin(rad),
-				y:
-					t.y +
-					dx * Math.sin(rad) +
-					dy * Math.cos(rad),
-			},
+			transform: { ...t, ...centre },
 		}),
 		opacity: source.opacity,
 		blendMode: source.blendMode,

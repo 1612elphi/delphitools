@@ -22,6 +22,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/pdf-compress';
 import {
@@ -444,17 +445,38 @@ export default class PdfOrganiser extends Component {
 	stripKeys = modifier((strip: HTMLElement) => {
 		this.#strip = strip;
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Delete' && event.key !== 'Backspace')
-				return;
 			const cell = (
 				event.target as HTMLElement
 			).closest<HTMLElement>('[data-page-index]');
-			const id =
-				this.entries[Number(cell?.dataset['pageIndex'])]
-					?.id;
-			if (!cell || id === undefined || this.busy) return;
-			event.preventDefault();
+			if (!cell) return;
 			const index = Number(cell.dataset['pageIndex']);
+			if (
+				!event.altKey &&
+				(event.key === 'ArrowLeft' ||
+					event.key === 'ArrowRight')
+			) {
+				const rtl =
+					getComputedStyle(strip).direction ===
+					'rtl';
+				const step =
+					(event.key === 'ArrowRight') !== rtl
+						? 1
+						: -1;
+				const next = this.#button(index + step);
+				if (!next) return;
+				event.preventDefault();
+				next.focus();
+				next.scrollIntoView({
+					block: 'nearest',
+					inline: 'nearest',
+				});
+				return;
+			}
+			if (event.key !== 'Delete' && event.key !== 'Backspace')
+				return;
+			const id = this.entries[index]?.id;
+			if (id === undefined || this.busy) return;
+			event.preventDefault();
 			this.#act(id, (entries, at) => entries.splice(at, 1));
 			requestAnimationFrame(() =>
 				this.#button(
@@ -598,6 +620,7 @@ export default class PdfOrganiser extends Component {
 				>
 					{{#if this.entries.length}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="porg-strip"
 							@pages={{this.pages}}
 							@reorders={{if
@@ -785,6 +808,7 @@ export default class PdfOrganiser extends Component {
 					@background="var(--canon-muted)"
 				>
 					<CanonPageStrip
+						{{stripWheel}}
 						@pages={{this.parts}}
 						@empty="Parts"
 					/>

@@ -2,6 +2,7 @@ import Service, { service } from '@ember/service';
 import type Owner from '@ember/owner';
 import type RouterService from '@ember/routing/router-service';
 import { tracked } from '@glimmer/tracking';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import type BreakpointService from 'delphitools-v2/services/breakpoint';
 
 const COOKIE = 'sidebar_state';
@@ -71,7 +72,7 @@ export default class SidebarService extends Service {
 	};
 
 	#onKeydown = (e: KeyboardEvent) => {
-		if (e.key === SHORTCUT && (e.metaKey || e.ctrlKey)) {
+		if (shortcutKey(e) === SHORTCUT && (e.metaKey || e.ctrlKey)) {
 			e.preventDefault();
 			this.toggle();
 		}

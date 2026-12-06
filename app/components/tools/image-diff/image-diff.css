@@ -1,0 +1,176 @@
+.idiff-picture {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	container-type: size;
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+}
+
+.idiff-area {
+	position: absolute;
+	inset: var(--canon-panel-padding);
+	display: grid;
+	place-items: center;
+	container-type: size;
+}
+
+.idiff-frame {
+	position: relative;
+	inline-size: min(100cqw, 100cqh * var(--idiff-aspect));
+	aspect-ratio: var(--idiff-aspect);
+	background: var(--canon-card);
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.idiff-frame--swipe {
+	cursor: ew-resize;
+}
+
+.idiff-frame--swipe:focus-visible {
+	outline: var(--canon-frame) solid var(--canon-primary);
+	outline-offset: var(--canon-frame);
+}
+
+.idiff-image {
+	position: absolute;
+	display: block;
+	max-inline-size: none;
+	pointer-events: none;
+}
+
+.idiff-layer {
+	position: absolute;
+	inset: 0;
+}
+
+.idiff-layer--clipped {
+	clip-path: inset(0 0 0 calc(var(--idiff-split) * 100%));
+}
+
+.idiff-layer--clipped:dir(rtl) {
+	clip-path: inset(0 calc(var(--idiff-split) * 100%) 0 0);
+}
+
+.idiff-divider {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: calc(var(--idiff-split) * 100% - 1px);
+	inline-size: 2px;
+	background: var(--canon-foreground);
+	pointer-events: none;
+}
+
+.idiff-grip {
+	position: absolute;
+	inset-block-start: calc(50% - 22px);
+	inset-inline-start: calc(var(--idiff-split) * 100% - 22px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	inline-size: 44px;
+	block-size: 44px;
+	border: var(--canon-frame) solid var(--canon-foreground);
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	pointer-events: none;
+}
+
+.idiff-grip svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+
+.idiff-heatmap {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	image-rendering: pixelated;
+}
+
+.idiff-box {
+	position: absolute;
+	box-sizing: border-box;
+	min-inline-size: 4px;
+	min-block-size: 4px;
+	border: var(--canon-frame) solid var(--canon-primary);
+	outline: var(--canon-hairline) solid var(--canon-card);
+	pointer-events: none;
+}
+
+.idiff-frame--side {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+}
+
+.idiff-frame--stacked {
+	grid-template-columns: 1fr;
+	grid-template-rows: 1fr 1fr;
+}
+
+.idiff-pane {
+	position: relative;
+	overflow: hidden;
+	background: var(--canon-card);
+}
+
+.idiff-tag {
+	position: absolute;
+	inset-block-start: 6px;
+	padding: 2px 8px;
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+	line-height: 1.3;
+	pointer-events: none;
+}
+
+.idiff-tag--a {
+	inset-inline-start: 6px;
+}
+
+.idiff-tag--b {
+	inset-inline-end: 6px;
+}
+
+.idiff-busy {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline-end: 12px;
+	padding: 12px;
+	background: var(--canon-card);
+	color: var(--canon-primary);
+}
+
+.idiff-halves {
+	position: absolute;
+	inset: var(--canon-panel-padding);
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--canon-panel-padding);
+}
+
+.idiff-half {
+	position: relative;
+	min-inline-size: 0;
+}
+
+.idiff-thumb {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}
+
+@container (inline-size < 420px) {
+	.idiff-halves .media-slot-prompt {
+		display: none;
+	}
+}

@@ -190,6 +190,8 @@ function syncLayer(
 		angle: t.angle,
 		flipX: t.flipX,
 		flipY: t.flipY,
+		skewX: t.skewX ?? 0,
+		skewY: t.skewY ?? 0,
 		opacity,
 		visible,
 		globalCompositeOperation: layer.blendMode,

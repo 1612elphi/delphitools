@@ -32,6 +32,7 @@ import { clipboardImages } from 'delphitools-v2/lib/clipboard-images';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import Picture from 'delphitools-v2/components/tools/image-stitcher/picture';
 import {
@@ -880,6 +881,7 @@ export default class ImageStitcher extends Component {
 						/>
 					{{else if this.batch}}
 						<CanonPageStrip
+							{{stripWheel}}
 							class="stitch-strip"
 							style={{stripStyle}}
 							@pages={{this.pages}}

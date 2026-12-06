@@ -6,6 +6,9 @@ import { defineConfig } from 'vite';
 import { extensions, classicEmberSupport, ember } from '@embroider/vite';
 import { babel } from '@rollup/plugin-babel';
 
+// bun 1.4.5 worker_threads hang
+if (process.versions.bun) process.env.JOBS ??= '1';
+
 function commitSha() {
 	if (process.env.DT_COMMIT_SHA) return process.env.DT_COMMIT_SHA;
 	try {
@@ -157,6 +160,8 @@ export default defineConfig({
 			},
 		},
 	},
+	// es workers: lazy imports
+	worker: { format: 'es' },
 	server: {
 		// verification requires port 3000
 		port: 3000,

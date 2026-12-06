@@ -60,8 +60,7 @@ export function toHttp(spec: RequestSpec): string {
 		const url = new URL(full);
 		host = url.host;
 		target = url.pathname + url.search;
-	} catch {
-	}
+	} catch {}
 
 	const headers = live(spec.headers);
 	const lines = [`${spec.method} ${target || '/'} HTTP/1.1`];

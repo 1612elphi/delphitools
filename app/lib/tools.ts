@@ -431,6 +431,17 @@ export const toolCategories: ToolCategory[] = [
 				accepts: ['image/*'],
 			},
 			{
+				id: 'image-diff',
+				name: 'Image Diff',
+				description: 'Compare two images',
+				icon: 'diff',
+				href: '/tools/image-diff',
+				canon: true,
+				expands: true,
+				produces: ['image/png'],
+				accepts: ['image/*'],
+			},
+			{
 				id: 'image-tracer',
 				name: 'Image Tracer',
 				description:
@@ -630,6 +641,17 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
+				id: 'video-compressor',
+				name: 'Video Compressor',
+				description:
+					'Shrink a video to fit within a size limit',
+				icon: 'shrink',
+				href: '/tools/video-compressor',
+				canon: true,
+				produces: ['video/mp4'],
+				accepts: VIDEO_ACCEPT,
+			},
+			{
 				id: 'video-muter',
 				name: 'Video Muter',
 				description: 'Strip the audio from a video',
@@ -736,6 +758,25 @@ export const toolCategories: ToolCategory[] = [
 				description: 'Browse unicode glyphs',
 				icon: 'type',
 				href: '/tools/glyph-browser',
+				canon: true,
+			},
+			{
+				id: 'font-subsetter',
+				name: 'Font Subsetter',
+				description:
+					'Subset fonts to only the characters you need',
+				icon: 'scissors-line-dashed',
+				href: '/tools/font-subsetter',
+				canon: true,
+				accepts: ['.ttf', '.otf', '.woff', '.woff2'],
+			},
+			{
+				id: 'unicode-inspector',
+				name: 'Unicode Inspector',
+				description:
+					'Reveal hidden and lookalike Unicode characters',
+				icon: 'scan-text',
+				href: '/tools/unicode-inspector',
 				canon: true,
 			},
 			{
@@ -916,6 +957,18 @@ export const toolCategories: ToolCategory[] = [
 				accepts: ['.pdf', 'image/*'],
 				canon: true,
 			},
+			{
+				id: 'riso-separator',
+				name: 'Riso Separator',
+				description:
+					'Split an image into spot colour layers for risograph printing',
+				icon: 'printer',
+				href: '/tools/riso-separator',
+				produces: ['application/zip'],
+				accepts: ['image/*'],
+				canon: true,
+				expands: true,
+			},
 		],
 	},
 	{
@@ -958,6 +1011,15 @@ export const toolCategories: ToolCategory[] = [
 					"Decode a JWT's header, payload & claims",
 				icon: 'key-square',
 				href: '/tools/jwt-decoder',
+				canon: true,
+			},
+			{
+				id: 'cert-decoder',
+				name: 'Certificate Decoder',
+				description:
+					'Decode X509 certs, chains and signing requests',
+				icon: 'file-badge',
+				href: '/tools/cert-decoder',
 				canon: true,
 			},
 			{
@@ -1009,6 +1071,15 @@ export const toolCategories: ToolCategory[] = [
 		name: 'Other Tools',
 		tools: [
 			{
+				id: 'schemata',
+				name: 'Schemata',
+				description: 'File converter',
+				icon: 'schemata',
+				href: '/schemata',
+				route: 'schemata',
+				beta: true,
+			},
+			{
 				id: 'code-genny',
 				name: 'Barcode Generator',
 				description:
@@ -1035,6 +1106,14 @@ export const toolCategories: ToolCategory[] = [
 					'Generate strong passwords or multi-word passphrases',
 				icon: 'key-square',
 				href: '/tools/password-genny',
+				canon: true,
+			},
+			{
+				id: 'file-encrypter',
+				name: 'File Encrypter',
+				description: 'Encrypt or decrypt files',
+				icon: 'file-lock',
+				href: '/tools/file-encrypter',
 				canon: true,
 			},
 			{
@@ -1264,6 +1343,14 @@ export const toolCategories: ToolCategory[] = [
 				href: '/tools/rhyme-finder',
 				canon: true,
 			},
+			{
+				id: 'iban-checker',
+				name: 'IBAN Checker',
+				description: 'Check an IBAN and/or BIC',
+				icon: 'landmark',
+				href: '/tools/iban-checker',
+				canon: true,
+			},
 		],
 	},
 ];
@@ -1470,6 +1557,12 @@ export const suites: Suite[] = [
 		tagline: 'the delphitools document editor',
 		word: 'Edit PDFs',
 		features: ['Redact', 'Forms', 'Sign', 'Impose'],
+	},
+	{
+		id: 'schemata',
+		tagline: 'the delphitools file converter',
+		word: 'Convert files',
+		features: ['Images', 'Audio', 'Hex', 'Checksums'],
 	},
 ].flatMap(({ id, ...rest }) => {
 	const tool = allTools.find((t) => t.id === id);

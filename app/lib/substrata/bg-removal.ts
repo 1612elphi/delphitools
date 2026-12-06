@@ -146,8 +146,7 @@ function loadPipeline(): NonNullable<typeof pipePromise> {
 						pipe,
 						device: 'webgpu' as const,
 					};
-				} catch {
-				}
+				} catch {}
 			}
 			const pipe = (await pipeline(
 				'image-segmentation',

@@ -19,6 +19,7 @@ import type { Tool, ToolCategory } from 'delphitools-v2/lib/tools';
 import { matchesQuery } from 'delphitools-v2/lib/tool-search';
 import { COMMIT_SHA, PRIDE, VERSION } from 'delphitools-v2/lib/build-flags';
 import { isHalloween } from 'delphitools-v2/lib/hero-art';
+import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import type SidebarService from 'delphitools-v2/services/sidebar';
 import type MagazineService from 'delphitools-v2/services/magazine';
 import { isPlainClick } from 'delphitools-v2/services/magazine';
@@ -33,6 +34,7 @@ const PAGES = [
 	{ name: 'Home', icon: 'home', href: '/' },
 	{ name: 'Substrata', icon: 'substrata', href: '/editor' },
 	{ name: 'Errata', icon: 'errata', href: '/errata' },
+	{ name: 'Schemata', icon: 'schemata', href: '/schemata' },
 	{ name: 'Workflows', icon: 'workflow', href: '/workflows' },
 	{ name: 'Experiments', icon: 'flask-conical', href: '/experiments' },
 ];
@@ -234,7 +236,7 @@ export default class AppSidebar extends Component {
 			if (
 				event.defaultPrevented ||
 				!(event.metaKey || event.ctrlKey) ||
-				event.key.toLowerCase() !== 'k'
+				shortcutKey(event) !== 'k'
 			)
 				return;
 			event.preventDefault();
