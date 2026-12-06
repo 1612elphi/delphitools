@@ -258,6 +258,17 @@ const drop = (shown: View | null) => {
 	if (shown?.url.startsWith('blob:')) URL.revokeObjectURL(shown.url);
 };
 
+// description after the label, then the facts, without repeats
+const detailLine = (identity: Identity | null, facts: string[]) => {
+	const description = identity?.description ?? '';
+	const comma = description.indexOf(',');
+	const parts = [
+		comma < 0 ? '' : description.slice(comma + 1).trim(),
+		...facts,
+	].filter(Boolean);
+	return [...new Set(parts)].join(', ');
+};
+
 async function limitsOf(
 	file: File,
 	identity: Identity,
@@ -632,6 +643,7 @@ const Preview: TOC<{
 const AnyFile = <template><IconSvg @name="file" /></template>;
 const Home = <template><IconSvg @name="home" /></template>;
 const Clear = <template><IconSvg @name="x" /></template>;
+const Bin = <template><IconSvg @name="trash-2" /></template>;
 const Save = <template><IconSvg @name="download" /></template>;
 const Copy = <template><IconSvg @name="copy" /></template>;
 
@@ -679,6 +691,10 @@ export default class SchemataShell extends Component {
 	offered: Conversion[] = [];
 	@tracked batch = false;
 	@tracked queue: Job[] = [];
+	@tracked opened: Job | null = null;
+	@tracked openedView: View | null = null;
+	@tracked openedFacts: string[] = [];
+	#opens = 0;
 	@tracked shut = new Set<string>();
 	@tracked lightbox = false;
 	@tracked conversions: Conversion[] = [];
@@ -815,13 +831,18 @@ export default class SchemataShell extends Component {
 	}
 
 	get details() {
-		const description = this.identity?.description ?? '';
-		const comma = description.indexOf(',');
-		const parts = [
-			comma < 0 ? '' : description.slice(comma + 1).trim(),
-			...this.facts,
-		].filter(Boolean);
-		return [...new Set(parts)].join(', ');
+		return detailLine(this.identity, this.facts);
+	}
+
+	get openedDetails() {
+		return detailLine(
+			this.opened?.identity ?? null,
+			this.openedFacts,
+		);
+	}
+
+	get openedSize() {
+		return this.opened ? formatBytes(this.opened.file.size) : '';
 	}
 
 	@cached
@@ -1116,7 +1137,6 @@ export default class SchemataShell extends Component {
 	load = async (file: File) => {
 		const load = ++this.#loads;
 		this.batch = false;
-		this.queue = [];
 		fresh = true;
 		this.reset();
 		this.tear();
@@ -1262,15 +1282,34 @@ export default class SchemataShell extends Component {
 	dragOver = (event: DragEvent) => event.preventDefault();
 
 	dropped = (event: DragEvent) => {
+		// a drop zone inside already delivered this drop
+		if (event.defaultPrevented) return;
 		event.preventDefault();
 		this.files(Array.from(event.dataTransfer?.files ?? []));
 	};
 
+	// solo's file joins the batch; the batch stays for the next switch back
 	setMode = (index: number) => {
 		const batch = index === 1;
 		if (batch === this.batch) return;
-		this.clear();
+		this.collapseJob();
 		this.batch = batch;
+		const { file } = this;
+		if (batch)
+			void this.enqueue(
+				file &&
+					!this.queue.some(
+						(job) => job.file === file,
+					)
+					? [file]
+					: [],
+			);
+		else if (file) void this.load(file);
+		else {
+			this.#loads++;
+			this.reset();
+			this.loading = false;
+		}
 	};
 
 	enqueue = async (files: File[]) => {
@@ -1335,11 +1374,66 @@ export default class SchemataShell extends Component {
 		}
 	};
 
+	remove = (job: Job) => {
+		if (job === this.opened) this.collapseJob();
+		const queue = this.queue.filter((queued) => queued !== job);
+		if (queue.length === 0) {
+			this.clear();
+			return;
+		}
+		this.queue = queue;
+		// offers are cached per job, so this only narrows the targets again
+		void this.enqueue([]);
+	};
+
+	collapseJob = () => {
+		this.#opens++;
+		drop(this.openedView);
+		this.openedView = null;
+		this.openedFacts = [];
+		this.opened = null;
+	};
+
+	toggleJob = async (job: Job) => {
+		const reopen = this.opened !== job;
+		this.collapseJob();
+		if (!reopen) return;
+		this.opened = job;
+		const open = this.#opens;
+		try {
+			const identity = (job.identity ??= await identify(
+				job.file,
+			));
+			const [shown, facts] = await Promise.all([
+				identity.kind === 'image'
+					? view(job.file, 'image', identity.mime)
+					: null,
+				detailsFor(job.file, identity).catch(() => []),
+			]);
+			if (open !== this.#opens) {
+				drop(shown);
+				return;
+			}
+			this.openedView = shown;
+			this.openedFacts = facts;
+		} catch {
+			// unreadable files show what the row already has
+		}
+	};
+
+	rowKey = (job: Job, event: KeyboardEvent) => {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		void this.toggleJob(job);
+	};
+
+	// each mode clears only its own input
 	clear = () => {
+		this.collapseJob();
 		this.#loads++;
-		this.queue = [];
+		if (this.batch) this.queue = [];
+		else this.file = null;
 		this.reset();
-		this.file = null;
 		this.loading = false;
 	};
 
@@ -2444,7 +2538,13 @@ export default class SchemataShell extends Component {
 													>Type</th>
 													<th
 														scope="col"
+														class="sch-tree-size"
 													>Out</th>
+													<th
+														scope="col"
+													><span
+															class="dt-sr-only"
+														>Remove</span></th>
 												</tr>
 											</thead>
 											<tbody
@@ -2454,7 +2554,14 @@ export default class SchemataShell extends Component {
 													as |job|
 												}}
 													<tr
-														class="is-{{job.state}}"
+														class="is-{{job.state}}
+															{{if
+																(is
+																	this.opened
+																	job
+																)
+																'is-open'
+															}}"
 													>
 														<td
 															class="sch-tree-name"
@@ -2464,7 +2571,31 @@ export default class SchemataShell extends Component {
 																class="sch-tree-line"
 															>
 																<span
-																	class="sch-tree-file"
+																	class="sch-tree-file sch-queue-name"
+																	role="button"
+																	tabindex="0"
+																	aria-expanded={{if
+																		(is
+																			this.opened
+																			job
+																		)
+																		"true"
+																		"false"
+																	}}
+																	{{on
+																		"click"
+																		(fn
+																			this.toggleJob
+																			job
+																		)
+																	}}
+																	{{on
+																		"keydown"
+																		(fn
+																			this.rowKey
+																			job
+																		)
+																	}}
 																>{{job.file.name}}</span>
 															</div>
 														</td>
@@ -2479,7 +2610,82 @@ export default class SchemataShell extends Component {
 															class="sch-tree-size"
 															title={{job.error}}
 														>{{job.result}}</td>
+														<td
+															class="sch-queue-remove"
+														>
+															<CanonButton
+																@kind="cell"
+																@icon={{Bin}}
+																@label="Remove"
+																@disabled={{this.busy}}
+																@onClick={{fn
+																	this.remove
+																	job
+																}}
+															/>
+														</td>
 													</tr>
+													{{#if
+														(is
+															this.opened
+															job
+														)
+													}}
+														<tr
+															class="sch-queue-detail"
+														>
+															<td
+																class="sch-queue-detail-cell"
+																colspan="4"
+															>
+																<div
+																	class="sch-queue-card"
+																>
+																	<div
+																		class="sch-queue-thumb"
+																	>
+																		{{#if
+																			this.openedView
+																		}}
+																			<img
+																				src={{this.openedView.url}}
+																				alt=""
+																			/>
+																		{{else}}
+																			<span
+																				class="sch-filetype"
+																			>{{if
+																					job.identity
+																					job.identity.short
+																					"…"
+																				}}</span>
+																		{{/if}}
+																	</div>
+																	<div
+																		class="sch-queue-facts"
+																	>
+																		<strong
+																		>{{if
+																				job.identity
+																				job.identity.label
+																				"Identifying"
+																			}}</strong>
+																		<code
+																			class="sch-mime"
+																		>{{job.identity.mime}}</code>
+																		<span
+																		>{{this.openedSize}}</span>
+																		{{#if
+																			this.openedDetails
+																		}}
+																			<span
+																			>{{this.openedDetails}}</span>
+																		{{/if}}
+																	</div>
+																</div>
+															</td>
+														</tr>
+													{{/if}}
 												{{/each}}
 											</tbody>
 										</table>
