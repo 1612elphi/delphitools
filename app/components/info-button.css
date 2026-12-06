@@ -1,0 +1,21 @@
+.dt-info-open {
+	flex: none;
+	inline-size: 36px;
+	block-size: 28px;
+	color: var(--canon-muted-foreground);
+}
+
+/* fixed: % of viewport */
+.dt-info {
+	inline-size: 300px;
+	max-inline-size: calc(100% - 2 * var(--canon-panel-padding));
+}
+
+.dt-info-text {
+	margin: 0;
+	padding: 6px var(--canon-panel-padding) 12px;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-footnote);
+}

@@ -167,7 +167,12 @@ export interface VideoOptions {
 	shortSide?: number;
 	/** largest output in bytes, reached by searching the quantiser; replaces `quality` */
 	bytes?: number;
+	/** audio re-encode in bits/s, or null to drop the audio; unset keeps the default handling */
+	audio?: number | null;
 }
+
+/** what `fit` throws when nothing fits the target, at any quantiser */
+export const TOO_SMALL = 'target too small';
 
 // fit audio, bits/s
 const FIT_AUDIO = 96_000;
@@ -236,7 +241,7 @@ export async function convertVideo(
 		if (!codec) throw new Error(`no ${codecs.join('/')} encoder`);
 		const encode = (
 			quality: Quality,
-			audioBits?: number,
+			audioBits?: number | null,
 			progress = onProgress,
 		) =>
 			toContainer(
@@ -253,15 +258,21 @@ export async function convertVideo(
 				container,
 				codec,
 				options.bytes,
+				options.audio,
 				encode,
 				onProgress,
 			);
-		const blob = await encode(new Quality(options.quality));
+		const blob = await encode(
+			new Quality(options.quality),
+			options.audio,
+		);
+		// a copy would bring back the source audio
 		if (
 			blob.size < file.size ||
 			size.width ||
 			size.height ||
-			picture.codec !== codec
+			picture.codec !== codec ||
+			options.audio !== undefined
 		)
 			return blob;
 		return await toContainer(
@@ -293,9 +304,10 @@ async function fit(
 	container: Container,
 	codec: VideoCodec,
 	bytes: number,
+	audio: number | null | undefined,
 	encode: (
 		quality: Quality,
-		audioBits: number | undefined,
+		audioBits: number | null | undefined,
 		progress: Progress,
 	) => Promise<Blob>,
 	onProgress: Progress,
@@ -303,26 +315,32 @@ async function fit(
 	const seconds = await input.computeDuration();
 	const sound = await input.getPrimaryAudioTrack();
 	// linux chrome lacks aac
-	const audioBits =
-		sound &&
-		(await canEncodeAudio(audioCodecOf(container), {
-			numberOfChannels: sound.numberOfChannels,
-			sampleRate: sound.sampleRate,
-			quality: new Quality({ bitrate: FIT_AUDIO }),
-		}))
-			? FIT_AUDIO
-			: undefined;
-	const audioCost = sound
-		? (audioBits ??
-			(await sound.computePacketStats(FIT_SAMPLE))
-				.averageBitrate)
-		: 0;
+	const audioBits = !sound
+		? undefined
+		: audio !== undefined
+			? audio
+			: (await canEncodeAudio(audioCodecOf(container), {
+						numberOfChannels:
+							sound.numberOfChannels,
+						sampleRate: sound.sampleRate,
+						quality: new Quality({
+							bitrate: FIT_AUDIO,
+						}),
+				  }))
+				? FIT_AUDIO
+				: undefined;
+	const audioCost =
+		sound && audioBits !== null
+			? (audioBits ??
+				(await sound.computePacketStats(FIT_SAMPLE))
+					.averageBitrate)
+			: 0;
 	// fallback without quantiser mode
 	const bitrate = Math.round(
 		(bytes * 8 * FIT_OVERHEAD) / seconds - audioCost,
 	);
 	if (!(seconds > 0) || !(bitrate >= FIT_FLOOR))
-		throw new Error('target too small');
+		throw new Error(TOO_SMALL);
 	const scale = QUANTISERS[codec]!;
 	const aim = (bytes * (1 + FIT_LOW)) / 2;
 	let over = scale.min - 1;
@@ -357,7 +375,7 @@ async function fit(
 		if (clamped <= over || clamped >= under || clamped === q) break;
 		q = clamped;
 	}
-	if (!best) throw new Error('target too small');
+	if (!best) throw new Error(TOO_SMALL);
 	return best;
 }
 
@@ -369,8 +387,8 @@ interface Encoding {
 	width?: number;
 	height?: number;
 	quality?: Quality;
-	/** audio re-encode bitrate */
-	audioBits?: number;
+	/** audio re-encode bitrate; null drops the audio */
+	audioBits?: number | null;
 }
 
 async function toContainer(
@@ -402,7 +420,8 @@ async function toContainer(
 	} else {
 		const { width, height, quality, audioBits } = encoding;
 		video = { codec, forceTranscode: true, width, height, quality };
-		if (audioBits)
+		if (audioBits === null) audio = { discard: true };
+		else if (audioBits)
 			audio = {
 				codec: audioCodecOf(container),
 				forceTranscode: true,

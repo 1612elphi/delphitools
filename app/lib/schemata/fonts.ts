@@ -32,7 +32,7 @@ async function woff2() {
 }
 
 /* unwraps, keeps tables */
-async function toSfnt(file: Blob): Promise<ArrayBuffer> {
+export async function toSfnt(file: Blob): Promise<ArrayBuffer> {
 	const buffer = await file.arrayBuffer();
 	let bytes: Uint8Array;
 	try {
@@ -368,7 +368,7 @@ const specimen: Conversion = {
 	},
 };
 
-async function encodeWoff2(sfnt: ArrayBuffer) {
+export async function encodeWoff2(sfnt: ArrayBuffer) {
 	let bytes: Uint8Array;
 	try {
 		bytes = (await woff2()).encode(sfnt);

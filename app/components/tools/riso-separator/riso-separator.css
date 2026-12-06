@@ -1,0 +1,195 @@
+/* the picture over the view toggle, inside the band so it collapses */
+.riso-separator .riso-frame {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.riso-separator .riso-area {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.riso-separator .riso-view {
+	flex: none;
+	border-block-start: var(--canon-hairline) solid var(--canon-border);
+}
+
+.riso-separator .riso-picture,
+.riso-separator .riso-failed {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.riso-separator .riso-picture {
+	object-fit: contain;
+}
+
+.riso-separator .riso-failed {
+	display: grid;
+	margin: 0;
+	place-items: center;
+	color: var(--canon-muted-foreground);
+}
+
+.riso-separator .riso-busy {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline-end: 12px;
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding-inline-start: 12px;
+	background: var(--canon-card);
+	color: var(--canon-primary);
+	font-family: var(--canon-font);
+	font-variant-numeric: tabular-nums;
+}
+
+.riso-separator .riso-busy--centre {
+	inset-block-end: 50%;
+	inset-inline-end: 50%;
+	translate: 50% 50%;
+}
+
+.riso-separator .riso-busy:not(.riso-busy--late) {
+	padding: 12px;
+}
+
+/* hidden for fast runs */
+.riso-separator .riso-busy--late {
+	opacity: 0;
+	animation: riso-busy-shown 0s 400ms forwards;
+}
+
+@keyframes riso-busy-shown {
+	to {
+		opacity: 1;
+	}
+}
+
+.riso-separator .riso-percent {
+	min-inline-size: 4ch;
+	color: var(--canon-foreground);
+}
+
+/* the ink on the leading edge */
+.riso-separator .riso-plate > .canon-heading {
+	box-shadow: inset 6px 0 0 var(--riso-ink);
+}
+
+.riso-separator .riso-ink {
+	display: flex;
+}
+
+/* the ink itself is the handle */
+.riso-separator .riso-grab {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 44px;
+	background: var(--riso-ink);
+	color: var(--riso-on-ink);
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.riso-separator .riso-grab svg {
+	inline-size: 20px;
+	block-size: 20px;
+}
+
+.riso-separator .riso-ink--held .riso-grab {
+	cursor: grabbing;
+}
+
+.riso-separator .riso-ink--held {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+.riso-separator .riso-ink-row {
+	flex: 1 1 0;
+	flex-wrap: nowrap;
+	min-inline-size: 0;
+}
+
+.riso-separator .riso-ink-row > .canon-row-label,
+.riso-separator .riso-ink-row .canon-row-text {
+	min-inline-size: 0;
+}
+
+.riso-separator .riso-ink-row > .canon-row-control {
+	flex: none;
+}
+
+.riso-separator .riso-ink-row .canon-row-title,
+.riso-separator .riso-source .canon-row-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.riso-separator .riso-inks-dialog {
+	--canon-dialog-width: 760px;
+}
+
+/* short rows end hairlines */
+.riso-separator .riso-swatches {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+	gap: var(--canon-hairline);
+	padding-block-end: var(--canon-hairline);
+	background: var(--canon-card);
+}
+
+.riso-separator .riso-swatch {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: var(--canon-card);
+	box-shadow: 0 0 0 var(--canon-hairline) var(--canon-border);
+	color: var(--canon-foreground);
+	font: inherit;
+	font-size: var(--canon-text-caption);
+	line-height: 1.2;
+	text-align: center;
+	cursor: pointer;
+}
+
+.riso-separator .riso-swatch:hover .riso-swatch-name {
+	color: var(--canon-primary);
+}
+
+.riso-separator .riso-swatch:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+.riso-separator .riso-swatch-chip {
+	block-size: 48px;
+	border-block-end: var(--canon-hairline) solid var(--canon-border);
+	background: var(--riso-ink);
+}
+
+.riso-separator .riso-swatch-name {
+	padding: 6px 4px 8px;
+}
+
+/* sliders share one start */
+.riso-separator .riso-slider > .canon-row-label {
+	flex: 0 0 34%;
+}
+
+.riso-separator .riso-slider > .canon-row-control {
+	flex: 1 1 0;
+	min-inline-size: 0;
+}

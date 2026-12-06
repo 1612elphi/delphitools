@@ -1,0 +1,31 @@
+/* the banner: sample text set in the source face, then the subset */
+.fs-preview {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	block-size: 100%;
+	margin: 0;
+	padding: var(--canon-panel-padding);
+	border: 0;
+	outline: none;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	font-size: 44px;
+	line-height: 1.25;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	resize: none;
+}
+
+.fs-preview:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--canon-primary);
+}
+
+.font-subsetter .fs-custom {
+	inline-size: 100%;
+}
+
+.fs-hidden-input {
+	display: none;
+}

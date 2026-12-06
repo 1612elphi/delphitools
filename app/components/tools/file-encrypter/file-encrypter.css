@@ -1,0 +1,65 @@
+/* the typed text is the tool's main field */
+.canon-text-area.fe-text {
+	block-size: 320px;
+	font-size: var(--canon-text-body);
+}
+
+.fe-pass {
+	font-family: var(--canon-mono-font);
+}
+
+.fe-result .tt-result-text {
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-footnote);
+}
+
+.fe-keys {
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-footnote);
+}
+
+/* one cell per paragraph and its commands; hairlines only between groups */
+.fe-info-group {
+	padding-block: 12px;
+	background: var(--canon-card);
+}
+
+.fe-info-text {
+	margin: 0;
+	padding-inline: var(--canon-panel-padding);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	line-height: 1.45;
+}
+
+/* the commands sit in a well under their paragraph, the copy button beside them */
+.canon-code-block.fe-info-code {
+	flex-direction: row-reverse;
+	align-items: flex-start;
+	margin: 8px var(--canon-panel-padding) 0;
+	background: var(--canon-heading-background);
+	font-family: var(--canon-mono-font);
+}
+
+.fe-info-code .canon-code-block-code {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	padding: 8px 12px;
+}
+
+/* a textarea has no password type */
+.fe-masked {
+	-webkit-text-security: disc;
+}
+
+@supports not (-webkit-text-security: disc) {
+	.fe-masked {
+		color: transparent;
+		caret-color: var(--canon-foreground);
+	}
+}
+
+/* the info button sits before the switch, both centred on the row */
+.fe-armour-row .canon-row-control {
+	align-items: center;
+}

@@ -84,6 +84,7 @@ import iCrop from '../icons/crop.svg?raw';
 import iCrosshair from '../icons/crosshair.svg?raw';
 import iDelete from '../icons/delete.svg?raw';
 import iDices from '../icons/dices.svg?raw';
+import iDiff from '../icons/diff.svg?raw';
 import iDot from '../icons/dot.svg?raw';
 import iDownload from '../icons/download.svg?raw';
 import iDragHandle from '../icons/drag-handle.svg?raw';
@@ -99,10 +100,12 @@ import iEye from '../icons/eye.svg?raw';
 import iEyeOff from '../icons/eye-off.svg?raw';
 import iFile from '../icons/file.svg?raw';
 import iFileAudio from '../icons/file-audio.svg?raw';
+import iFileBadge from '../icons/file-badge.svg?raw';
 import iFileCode from '../icons/file-code.svg?raw';
 import iFileDigit from '../icons/file-digit.svg?raw';
 import iFileDown from '../icons/file-down.svg?raw';
 import iFileImage from '../icons/file-image.svg?raw';
+import iFileLock from '../icons/file-lock.svg?raw';
 import iFilePlus from '../icons/file-plus.svg?raw';
 import iFileSearch from '../icons/file-search.svg?raw';
 import iFileStack from '../icons/file-stack.svg?raw';
@@ -124,6 +127,7 @@ import iGalleryVertical from '../icons/gallery-vertical.svg?raw';
 import iGauge from '../icons/gauge.svg?raw';
 import iGitCompare from '../icons/git-compare.svg?raw';
 import iGlobe from '../icons/globe.svg?raw';
+import iGrab from '../icons/grab.svg?raw';
 import iGrid2x2 from '../icons/grid-2x2.svg?raw';
 import iGrid3x3 from '../icons/grid-3x3.svg?raw';
 import iGrip from '../icons/grip.svg?raw';
@@ -204,6 +208,7 @@ import iScale from '../icons/scale.svg?raw';
 import iScaling from '../icons/scaling.svg?raw';
 import iScan from '../icons/scan.svg?raw';
 import iScanLine from '../icons/scan-line.svg?raw';
+import iScanText from '../icons/scan-text.svg?raw';
 import iSchemata from '../icons/schemata.svg?raw';
 import iScissors from '../icons/scissors.svg?raw';
 import iScissorsLineDashed from '../icons/scissors-line-dashed.svg?raw';
@@ -354,6 +359,7 @@ export const icons: Record<string, string> = {
 	crosshair: iCrosshair,
 	delete: iDelete,
 	dices: iDices,
+	diff: iDiff,
 	dot: iDot,
 	download: iDownload,
 	'drag-handle': iDragHandle,
@@ -369,10 +375,12 @@ export const icons: Record<string, string> = {
 	'eye-off': iEyeOff,
 	file: iFile,
 	'file-audio': iFileAudio,
+	'file-badge': iFileBadge,
 	'file-code': iFileCode,
 	'file-digit': iFileDigit,
 	'file-down': iFileDown,
 	'file-image': iFileImage,
+	'file-lock': iFileLock,
 	'file-plus': iFilePlus,
 	'file-search': iFileSearch,
 	'file-stack': iFileStack,
@@ -394,6 +402,7 @@ export const icons: Record<string, string> = {
 	gauge: iGauge,
 	'git-compare': iGitCompare,
 	globe: iGlobe,
+	grab: iGrab,
 	'grid-2x2': iGrid2x2,
 	'grid-3x3': iGrid3x3,
 	grip: iGrip,
@@ -474,6 +483,7 @@ export const icons: Record<string, string> = {
 	scaling: iScaling,
 	scan: iScan,
 	'scan-line': iScanLine,
+	'scan-text': iScanText,
 	schemata: iSchemata,
 	scissors: iScissors,
 	'scissors-line-dashed': iScissorsLineDashed,

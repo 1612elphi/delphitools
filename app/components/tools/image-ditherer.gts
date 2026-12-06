@@ -16,6 +16,7 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSplit from 'delphicanon/components/canon-split';
 import { IconSvg } from 'delphitools-v2/components/icon';
+import DitherTiles from 'delphitools-v2/components/tools/media/dither-tiles';
 import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import DropMore from 'delphitools-v2/components/tools/media/drop-more';
@@ -24,7 +25,6 @@ import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sa
 import Pager from 'delphitools-v2/components/tools/media/pager';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import {
-	dither,
 	DITHER_ALGORITHMS,
 	type DitherAlgorithm,
 	type DitherOptions,
@@ -65,61 +65,6 @@ function pixelsOf(bitmap: ImageBitmap): ImageData {
 }
 
 const DEBOUNCE = 120;
-
-const PORTRAITS: Record<DitherAlgorithm, string> = {
-	'floyd-steinberg': '/dither/floyd.webp',
-	atkinson: '/dither/atkinson.webp',
-	jarvis: '/dither/judice.webp',
-	stucki: '/dither/stucki.webp',
-	burkes: '/dither/david.webp',
-	sierra: '/dither/sierra.webp',
-	'sierra-lite': '/dither/sierra-2014.webp',
-	'bayer-2': '/dither/bayer.webp',
-	'bayer-4': '/dither/bayer.webp',
-	'bayer-8': '/dither/bayer.webp',
-};
-
-const COLOUR_PORTRAITS: Partial<Record<DitherAlgorithm, string>> = {
-	'floyd-steinberg': '/dither/floyd-colour.webp',
-	burkes: '/dither/david-colour.webp',
-};
-
-const tile = modifier(
-	(img: HTMLImageElement, [id, colour]: [DitherAlgorithm, boolean]) => {
-		const side = 96;
-		const canvas = document.createElement('canvas');
-		canvas.width = canvas.height = side;
-		const context = canvas.getContext('2d')!;
-		const image = new Image();
-		image.onload = () => {
-			const s = Math.min(image.width, image.height);
-			context.drawImage(
-				image,
-				(image.width - s) / 2,
-				(image.height - s) / 2,
-				s,
-				s,
-				0,
-				0,
-				side,
-				side,
-			);
-			const pixels = context.getImageData(0, 0, side, side);
-			dither(pixels.data, side, side, {
-				algorithm: id,
-				colour,
-				levels: 2,
-				scale: 1,
-			});
-			context.putImageData(pixels, 0, 0);
-			img.src = canvas.toDataURL();
-		};
-		image.src = (colour && COLOUR_PORTRAITS[id]) || PORTRAITS[id];
-		return () => {
-			image.onload = null;
-		};
-	},
-);
 
 function launchFlags() {
 	const query = new URLSearchParams(window.location.search);
@@ -615,49 +560,11 @@ export default class ImageDitherer extends Component {
 						/>
 					{{/if}}
 					<CanonHeading @text="Dither" />
-					<div
-						class="dith-algorithms"
-						role="group"
-						aria-label="Algorithm"
-					>
-						{{#each
-							DITHER_ALGORITHMS
-							as |a|
-						}}
-							<button
-								type="button"
-								class="dith-tile"
-								data-algorithm={{a.id}}
-								aria-pressed={{if
-									(is
-										a.id
-										this.algorithm
-									)
-									"true"
-									"false"
-								}}
-								{{on
-									"click"
-									(fn
-										this.pickAlgorithm
-										a.id
-									)
-								}}
-							>
-								<img
-									alt=""
-									width="96"
-									height="96"
-									{{tile
-										a.id
-										this.colour
-									}}
-								/>
-								<span
-								>{{a.label}}</span>
-							</button>
-						{{/each}}
-					</div>
+					<DitherTiles
+						@selected={{this.algorithm}}
+						@colour={{this.colour}}
+						@onPick={{this.pickAlgorithm}}
+					/>
 					<CanonSegmented
 						class="dith-mode"
 						aria-label="Mode"
