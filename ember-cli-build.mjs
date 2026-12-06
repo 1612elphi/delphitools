@@ -10,6 +10,6 @@ export default async function (defaults) {
 		// keep lib modules lazy
 		staticAppPaths: ['lib'],
 		// split the suite routes
-		splitAtRoutes: ['editor', 'schemata'],
+		splitAtRoutes: ['editor', 'substrata', 'schemata'],
 	});
 }

@@ -36,6 +36,7 @@ export default class ApplicationTemplate extends Component {
 	get isBare() {
 		return [
 			'editor',
+			'substrata',
 			'errata',
 			'schemata',
 			'workflow',

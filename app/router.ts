@@ -11,6 +11,7 @@ Router.map(function () {
 		this.route('tool', { path: '/:tool_id' });
 	});
 	this.route('editor');
+	this.route('substrata');
 	this.route('errata');
 	this.route('schemata');
 	this.route('workflows');
