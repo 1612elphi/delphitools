@@ -37,6 +37,7 @@ export function getColourName(hex: string): string {
 	const r = parseInt(match[1]!, 16);
 	const g = parseInt(match[2]!, 16);
 	const b = parseInt(match[3]!, 16);
+	if (r === 0x66 && g === 0x66 && b === 0x99) return 'Pneumatic fart';
 
 	let closestName = 'Unknown';
 	let minDistance = Infinity;
