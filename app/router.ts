@@ -34,5 +34,6 @@ Router.map(function () {
 		});
 	});
 	this.route('privacy');
+	this.route('privacy-android');
 	this.route('not-found', { path: '/*path' });
 });

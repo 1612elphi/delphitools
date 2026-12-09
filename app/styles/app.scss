@@ -2699,6 +2699,27 @@ body {
 	line-height: 0.95;
 }
 
+.dt-privacy-android {
+	@include crayon.vstack(4);
+
+	align-items: flex-start;
+	max-width: 40rem;
+	margin: 0 auto;
+	padding: crayon.size(16) crayon.size(6);
+
+	h1 {
+		margin: 0;
+		font-size: crayon.font-size("4xl");
+		font-weight: crayon.font-weight("bold");
+		line-height: 1.1;
+	}
+
+	p {
+		margin: 0;
+		font-size: crayon.font-size("lg");
+	}
+}
+
 .dt-btn {
 	@include crayon.hstack(2);
 

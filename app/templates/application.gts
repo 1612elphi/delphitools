@@ -42,6 +42,7 @@ export default class ApplicationTemplate extends Component {
 			'workflow',
 			'not-found',
 			'privacy',
+			'privacy-android',
 		].includes(this.router.currentRouteName ?? '');
 	}
 
