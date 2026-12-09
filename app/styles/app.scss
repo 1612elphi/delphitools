@@ -2674,10 +2674,17 @@ body {
 	position: fixed;
 	inset: 0;
 	display: grid;
-	grid-template-rows: 1fr auto;
+	grid-template-rows: auto 1fr auto;
 	place-items: center;
 	padding: crayon.size(6);
 	background: var(--background);
+}
+
+.dt-privacy-title {
+	margin: 0;
+	color: var(--muted-foreground);
+	font-size: crayon.font-size("sm");
+	font-weight: crayon.font-weight("medium");
 }
 
 .dt-privacy-words {
