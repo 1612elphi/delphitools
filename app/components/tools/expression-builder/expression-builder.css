@@ -1,0 +1,123 @@
+.expression-builder > .canon-split-body {
+	--canon-page-max-width: 1480px;
+}
+
+/* sticky over the rack */
+.exb-deck {
+	position: sticky;
+	inset-block-start: calc(-1 * var(--canon-panel-padding));
+	z-index: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	gap: var(--canon-panel-padding);
+
+	/* hides keys scrolling under */
+	margin-block-start: calc(-1 * var(--canon-panel-padding));
+	padding-block: var(--canon-panel-padding);
+	background: var(--canon-background);
+}
+
+.exb-editor {
+	flex: 1;
+	min-block-size: 132px;
+}
+
+.exb-transport {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 96px 96px;
+	gap: var(--canon-hairline);
+}
+
+.exb-readout .exb-code {
+	flex: 1;
+}
+
+.exb-code .canon-code-block-code {
+	flex: 1;
+}
+
+/* hub between the wings */
+.exb-rack {
+	display: grid;
+	grid-template-columns: 6fr 5fr 6fr;
+	gap: var(--canon-panel-padding);
+}
+
+.exb-wing {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-panel-padding);
+}
+
+.exb-module {
+	flex: 1 1 auto;
+}
+
+.exb-keys {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(var(--exb-columns), minmax(0, 1fr));
+	grid-template-rows: repeat(
+		var(--exb-rows),
+		minmax(var(--canon-math-key-height, 54px), 1fr)
+	);
+	gap: var(--canon-hairline);
+}
+
+.exb-blank {
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--canon-card) 0 5px,
+		var(--canon-border) 5px 6px
+	);
+}
+
+.exb-variable {
+	font-family: var(--canon-mono-font);
+	text-align: center;
+}
+
+@media (width < 1180px) {
+	.exb-rack {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.exb-wing--hub {
+		order: -1;
+	}
+}
+
+@media (width < 720px) {
+	.exb-deck {
+		position: static;
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.exb-picker {
+	display: grid;
+	grid-template-columns: repeat(var(--exb-columns), minmax(0, 1fr));
+	grid-auto-rows: minmax(30px, 1fr);
+	gap: var(--canon-hairline);
+}
+
+.exb-picker-cell {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: var(--canon-card);
+	cursor: pointer;
+}
+
+.exb-picker-cell--lit {
+	background: color-mix(
+		in srgb,
+		var(--canon-math-green) 28%,
+		var(--canon-card)
+	);
+}
+
+.exb-picker-cell:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}

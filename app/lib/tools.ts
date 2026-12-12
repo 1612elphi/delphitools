@@ -1158,6 +1158,17 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
+				id: 'expression-builder',
+				name: 'Expression Builder',
+				// ∑CG: tool card description for the expression builder
+				//   spec: one line, under 60 chars, says you build maths visually and copy it as LaTeX and other formats
+				//   sample: "Build maths on a keypad, copy as LaTeX or MathML"
+				description: '∑CG',
+				icon: 'sigma',
+				href: '/tools/expression-builder',
+				canon: true,
+			},
+			{
 				id: 'base-converter',
 				name: 'Base Converter',
 				description:

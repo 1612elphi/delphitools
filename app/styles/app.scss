@@ -46,8 +46,27 @@
 	font-display: swap;
 }
 
+// system serif lacks these
+@font-face {
+	font-family: "dt maths signs";
+	src:
+		local("STIX Two Math"), local("STIXTwoMath-Regular"),
+		local("Cambria Math");
+	unicode-range:
+		U+00AC, U+0237, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F5,
+		U+2026, U+2032-2033, U+2100-214F, U+2190, U+2194, U+21A6,
+		U+21D0, U+21D2, U+21D4, U+2200, U+2202-2205, U+2207-2209,
+		U+220B, U+2213, U+2216-2218, U+221D, U+2223, U+2225,
+		U+2227-222A, U+2234-2235, U+223C, U+2243, U+2245, U+2254,
+		U+2261-2262, U+226A-226B, U+2282-2287, U+2295, U+2297, U+22A2,
+		U+22A4-22A5, U+22A8, U+22EF, U+1D400-1D7FF;
+}
+
 html:root {
 	--canon-font: "Open Sans Condensed", system-ui, sans-serif;
+	--canon-math-font:
+		"dt maths signs", ui-serif, "New York", "Iowan Old Style",
+		georgia, "Times New Roman", serif;
 	--canon-mono-font: #{crayon.font-family("mono")};
 	--canon-text-title2: 22px;
 	--canon-text-title3: 20px;

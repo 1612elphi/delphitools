@@ -221,6 +221,7 @@ import iShare from '../icons/share.svg?raw';
 import iShieldCheck from '../icons/shield-check.svg?raw';
 import iShrink from '../icons/shrink.svg?raw';
 import iShuffle from '../icons/shuffle.svg?raw';
+import iSigma from '../icons/sigma.svg?raw';
 import iSignature from '../icons/signature.svg?raw';
 import iSkipBack from '../icons/skip-back.svg?raw';
 import iSkipForward from '../icons/skip-forward.svg?raw';
@@ -496,6 +497,7 @@ export const icons: Record<string, string> = {
 	'shield-check': iShieldCheck,
 	shrink: iShrink,
 	shuffle: iShuffle,
+	sigma: iSigma,
 	signature: iSignature,
 	'skip-back': iSkipBack,
 	'skip-forward': iSkipForward,
