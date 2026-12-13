@@ -279,22 +279,23 @@ export function parseField(source: string, rule: FieldRule): FieldParse {
 			if ('error' in a)
 				return { ok: false, source, error: a.error };
 			lo = a.value;
-			// vixie single-value step
-			hi = step > 1 ? rule.rangeMax : a.value;
+			// vixie: 7/n is sunday
+			hi =
+				step > 1
+					? Math.max(rule.rangeMax, a.value)
+					: a.value;
 		}
 
 		for (let v = lo; v <= hi; v += step) values.add(norm(rule, v));
 
 		if (star) {
 			canon.parts.push(step > 1 ? `*/${step}` : '*');
-		} else if (explicitRange) {
+		} else if (explicitRange || step > 1) {
 			canon.parts.push(
 				step > 1
 					? `${lo}-${hi}/${step}`
 					: `${lo}-${hi}`,
 			);
-		} else if (step > 1) {
-			canon.parts.push(`${lo}-${rule.rangeMax}/${step}`);
 		} else {
 			const v = norm(rule, lo);
 			if (!canon.singles.includes(v)) {
@@ -306,15 +307,8 @@ export function parseField(source: string, rule: FieldRule): FieldParse {
 		if (items.length === 1) {
 			if (star && step === 1) singleShape = { kind: 'star' };
 			else if (star) singleShape = { kind: 'step', step };
-			else if (explicitRange)
+			else if (explicitRange || step > 1)
 				singleShape = { kind: 'range', lo, hi, step };
-			else if (step > 1)
-				singleShape = {
-					kind: 'range',
-					lo,
-					hi: rule.rangeMax,
-					step,
-				};
 			else
 				singleShape = {
 					kind: 'single',
@@ -330,7 +324,7 @@ export function parseField(source: string, rule: FieldRule): FieldParse {
 		ok: true,
 		source,
 		values: [...values].sort((a, b) => a - b),
-		any: source === '*',
+		any: shape.kind === 'star',
 		shape,
 		canon: canon.parts.join(','),
 	};

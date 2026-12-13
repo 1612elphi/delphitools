@@ -214,11 +214,6 @@ export class Choice<V extends string | number> extends Component<{
 	</template>
 }
 
-export function readNumber(onChange: (value: number) => void) {
-	return (event: Event) =>
-		onChange(Number((event.target as HTMLInputElement).value));
-}
-
 export function readText(onChange: (value: string) => void) {
 	return (event: Event) =>
 		onChange((event.target as HTMLInputElement).value);

@@ -26,7 +26,7 @@ export interface Shape {
 	focus: string;
 }
 
-export const shapeRows = 7;
+const shapeRows = 7;
 const least = 0.0015;
 const encoder = new TextEncoder();
 

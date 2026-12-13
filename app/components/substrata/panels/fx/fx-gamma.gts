@@ -13,7 +13,7 @@ function curve(ctx: FxContext, key: string) {
 	return gammaPath(numberOf(ctx, key) || 1, 100, 100);
 }
 
-function longest(ctx: FxContext) {
+export function longest(ctx: FxContext) {
 	return ctx.def.params
 		.map((p) => p.label)
 		.reduce((a, b) => (b.length > a.length ? b : a), '');

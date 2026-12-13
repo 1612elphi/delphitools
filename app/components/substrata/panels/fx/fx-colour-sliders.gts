@@ -2,12 +2,7 @@ import type { TOC } from '@ember/component/template-only';
 import FxColourSliderRow from './fx-colour-slider-row';
 import FxRows from './fx-rows';
 import type { FxContext } from './fx-context';
-
-function longest(ctx: FxContext) {
-	return ctx.def.params
-		.map((p) => p.label)
-		.reduce((a, b) => (b.length > a.length ? b : a), '');
-}
+import { longest } from './fx-gamma';
 
 function sliders(ctx: FxContext) {
 	return ctx.def.params.filter((p) => p.kind === 'slider');

@@ -14,8 +14,8 @@ import {
 	letters,
 	stops,
 	sweep,
-	wrapped,
 } from 'delphitools-v2/components/tools/colour-converter/notation';
+import { wrapped } from 'delphitools-v2/lib/colour-maths';
 
 interface RibbonsSignature {
 	Args: {

@@ -61,11 +61,12 @@ export function imageFrame(pixels: Size, length: number, view: View): Rect {
 	};
 }
 
+// cover fit undershoots slightly
 export const covers = (frame: Rect, length: number) =>
-	frame.x <= 0 &&
-	frame.y <= 0 &&
-	frame.x + frame.width >= length &&
-	frame.y + frame.height >= length;
+	frame.x <= length * 1e-9 &&
+	frame.y <= length * 1e-9 &&
+	frame.x + frame.width >= length * (1 - 1e-9) &&
+	frame.y + frame.height >= length * (1 - 1e-9);
 
 export type Cut = MaskShape | HTMLImageElement | 'square';
 

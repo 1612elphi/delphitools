@@ -81,7 +81,7 @@ export function solve(
 }
 
 /** Steps per axis of the separation lattice over the sRGB cube. */
-export const GRID = 33;
+const GRID = 33;
 
 /** `solve` at every lattice point, `inks.length` coverages per point, b fastest. */
 export function separationTable(
@@ -202,7 +202,7 @@ let spot: Float32Array | undefined;
  * Thresholds over one halftone cell, ranked from the Euclidean spot function
  * so a coverage of d inks exactly the share d of the cell.
  */
-export function spotThresholds(): Float32Array {
+function spotThresholds(): Float32Array {
 	if (spot) return spot;
 	const n = SPOT * SPOT;
 	const value = new Float32Array(n);

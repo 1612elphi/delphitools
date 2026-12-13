@@ -81,7 +81,14 @@ export function rewriteStream(
 	if (item.kind === 'text') {
 		const restore = restoreAfter(item);
 		if (edit.kind === 'delete') {
-			replace.set(item.from, restore);
+			// " spacing outlives run
+			const op = stream.ops[item.from]!;
+			replace.set(
+				item.from,
+				(op.op === '"'
+					? `${fmt(numArg(op.args[0]))} Tw ${fmt(numArg(op.args[1]))} Tc `
+					: '') + restore,
+			);
 		} else if (edit.kind === 'text') {
 			// the position after the run is restored to where the old text ended, so later runs stay put
 			const str = hexString(

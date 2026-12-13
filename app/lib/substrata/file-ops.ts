@@ -12,7 +12,7 @@ import { openModal } from './modal';
 import { viewport } from './viewport';
 import { packSubstrata, unpackSubstrata } from './substrata-file';
 import { slugifySceneName } from './export-core';
-import { loadProject, persistAll } from './autosave';
+import { persistAll } from './autosave';
 import { getPersistenceEnabled } from './persistence-pref';
 import { toast } from './toast';
 
@@ -54,18 +54,6 @@ export function ensureScene(): void {
 export function openLoaded(doc: SubstrataDoc): void {
 	handle = null;
 	setDoc(doc);
-}
-
-export async function openRecent(id: string): Promise<void> {
-	const current = getSnapshot();
-	if (current?.id === id) return;
-	if (!confirmDiscard()) return;
-	const doc = await loadProject(id);
-	if (!doc) {
-		toast('open-failed');
-		return;
-	}
-	openLoaded(doc);
 }
 
 export async function openScene(): Promise<void> {

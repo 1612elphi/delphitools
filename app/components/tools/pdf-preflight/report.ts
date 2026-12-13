@@ -1,7 +1,6 @@
 import {
 	CATEGORIES,
 	SEVERITY_ICON,
-	formatSize,
 	plural,
 	ptsToMm,
 	type PageBox,
@@ -9,6 +8,7 @@ import {
 	type PreflightIssue,
 	type PreflightReport,
 } from 'delphitools-v2/lib/pdf-preflight';
+import { formatBytes } from 'delphitools-v2/lib/image-compress';
 
 export const DASH = '—';
 
@@ -107,7 +107,7 @@ export function propertyTiles(report: PreflightReport | null): Tile[] {
 		},
 		{
 			label: 'File Size',
-			value: report ? formatSize(report.fileSize) : DASH,
+			value: report ? formatBytes(report.fileSize) : DASH,
 		},
 		{
 			label: 'Encrypted',

@@ -55,7 +55,7 @@ export function detailRect(
 }
 
 /** Long side of the map that measures how busy each part of the picture is. */
-export const busySide = 256;
+const busySide = 256;
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 

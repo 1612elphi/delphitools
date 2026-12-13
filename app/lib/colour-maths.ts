@@ -1,5 +1,17 @@
 export type Triple = [number, number, number];
 
+/** A hue in 0..<360. */
+export const wrapped = (hue: number) => {
+	const turn = hue % 360;
+	return turn < 0 ? (turn + 360) % 360 : turn;
+};
+
+/** `decimals` places, without a minus on zero. */
+export function fixed(value: number, decimals: number): string {
+	const text = value.toFixed(decimals);
+	return /^-[0.]+$/.test(text) ? text.slice(1) : text;
+}
+
 export function hexToRgb(hex: string): Triple | null {
 	const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
 	if (!m) return null;
@@ -61,7 +73,8 @@ export function rgbToHsl(r: number, g: number, b: number): Triple {
 }
 
 export function hslToRgb(h: number, s: number, l: number): Triple {
-	h /= 360;
+	h = (h % 360) / 360;
+	if (h < 0) h += 1;
 	s /= 100;
 	l /= 100;
 

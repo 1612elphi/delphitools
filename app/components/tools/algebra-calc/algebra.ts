@@ -76,9 +76,13 @@ export function solveRoots(math: MathModule, expression: string): string[] {
 		{},
 		true,
 	);
+	// polynomialRoot leaves complex residue
+	let low = 0;
+	while (low < coefficients.length - 2 && coefficients[low] === 0) low++;
 	const roots = (
 		math.polynomialRoot as (...args: unknown[]) => unknown[]
-	)(...coefficients);
+	)(...coefficients.slice(low));
+	if (low && coefficients[low] !== 0) roots.push(0);
 	return roots.map((root) =>
 		math.format(root, { precision: ROOT_PRECISION }),
 	);

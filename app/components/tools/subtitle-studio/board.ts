@@ -5,7 +5,7 @@ import { BASELINE, X_RANGE, Y_RANGE } from 'delphitools-v2/lib/subtitle-burn';
 /** SMPTE ST 2046-1 graphics-safe inset, a fraction of each side. */
 export const UNSAFE = 0.05;
 /** CSS px within which a drag snaps to the centre or the baseline. */
-export const SNAP_DISTANCE = 10;
+const SNAP_DISTANCE = 10;
 
 const clamp = (value: number, [low, high]: readonly [number, number]) =>
 	Math.min(Math.max(value, low), high);

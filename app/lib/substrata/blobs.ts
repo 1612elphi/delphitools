@@ -2,7 +2,7 @@ import { getDB } from './db';
 import { getRaster, hasRaster, putRaster, sha256Hex } from './raster-cache';
 import { getPersistenceEnabled } from './persistence-pref';
 
-function hasIDB(): boolean {
+export function hasIDB(): boolean {
 	return typeof indexedDB !== 'undefined';
 }
 

@@ -16,7 +16,9 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSplit from 'delphicanon/components/canon-split';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import DitherTiles from 'delphitools-v2/components/tools/media/dither-tiles';
+import DitherTiles, {
+	is,
+} from 'delphitools-v2/components/tools/media/dither-tiles';
 import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import DropMore from 'delphitools-v2/components/tools/media/drop-more';
@@ -47,7 +49,6 @@ const INPUTS = ['Solo', 'Batch'];
 
 const whole = (value: number) => String(Math.round(value));
 const px = (value: number) => `${Math.round(value)} px`;
-const is = (a: unknown, b: unknown) => a === b;
 
 const keepPaste = (event: Event) => event.stopPropagation();
 

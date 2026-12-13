@@ -2,7 +2,7 @@ import type { GpsFix } from 'delphitools-v2/lib/metadata';
 
 /** Latitudes drawn: Antarctica's interior and the high Arctic have no cities to mark (iOS TimeCalcWorld). */
 export const north = 80;
-export const south = -60;
+const south = -60;
 export const mapHeight = north - south;
 export const mapAspect = 360 / mapHeight;
 

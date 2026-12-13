@@ -4,12 +4,11 @@ import {
 	BACON,
 	BACON_REVERSE,
 	CIPHER_OPTIONS,
-	MORSE,
-	MORSE_REVERSE,
 	runManual,
 	type CipherId,
 	type ManualParams,
 } from 'delphitools-v2/components/tools/decoder/engine';
+import { FROM_MORSE, MORSE } from 'delphitools-v2/lib/morse';
 import {
 	charsPerGroup,
 	codeOf,
@@ -169,8 +168,7 @@ export function pairs(
 							value: code,
 						},
 						bottom: text(
-							MORSE_REVERSE[code] ??
-								'?',
+							FROM_MORSE[code] ?? '?',
 						),
 						changes: true,
 						kind: 'glyph',

@@ -11,6 +11,7 @@ import type {
 import { dither, type DitherOptions } from 'delphitools-v2/lib/dither';
 import { applyGradeToImageData } from './filters';
 import { applyLutToImageData, type LoadedLut } from './lut-data';
+import { clamp01 } from './colour-ring/motion';
 
 const { BaseFilter, Noise } = fabricFilters;
 
@@ -19,8 +20,6 @@ export type Vec3 = [number, number, number];
 const LUMA: Vec3 = [0.2126, 0.7152, 0.0722];
 const lumaOf = (r: number, g: number, b: number): number =>
 	r * LUMA[0] + g * LUMA[1] + b * LUMA[2];
-
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 const smoothstep = (e0: number, e1: number, x: number): number => {
 	const t = clamp01((x - e0) / (e1 - e0));

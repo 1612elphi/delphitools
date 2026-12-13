@@ -19,7 +19,6 @@ import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadUrl } from 'delphitools-v2/lib/download';
 import { AnimatedGifEncoder } from 'delphitools-v2/lib/gif';
 import { formatFps } from 'delphitools-v2/lib/media-probe';
-import { formatTimestamp } from 'delphitools-v2/lib/subtitles';
 import { seekTo, VideoIntake } from 'delphitools-v2/lib/video';
 import { VIDEO_ACCEPT, acceptAttr } from 'delphitools-v2/lib/tools';
 import Drop from 'delphitools-v2/components/tools/media/drop';
@@ -32,6 +31,7 @@ import Strips, {
 } from 'delphitools-v2/components/tools/media/strips';
 import Transport from 'delphitools-v2/components/tools/media/transport';
 import Trim, {
+	tc,
 	type TrimEdge,
 } from 'delphitools-v2/components/tools/media/trim';
 import {
@@ -56,8 +56,7 @@ const TOO_MANY_FRAMES =
 const DROP_TITLE = 'Drop a video here or click to upload';
 const ENCODE_ERROR = "Couldn't read frames from this video.";
 
-const frameLabel = (n: number) => (n === 1 ? '1 frame' : `${n} frames`);
-const tc = (seconds: number) => formatTimestamp(seconds * 1000, '.');
+export const frameLabel = (n: number) => (n === 1 ? '1 frame' : `${n} frames`);
 const whole = (value: number) => String(Math.round(value));
 
 const editorHeight = 72;

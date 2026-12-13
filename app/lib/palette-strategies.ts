@@ -1,4 +1,4 @@
-import { hexToRgb, rgbToOklch, type Triple } from './colour-maths';
+import { hexToRgb, rgbToHex, rgbToOklch, type Triple } from './colour-maths';
 
 export type PaletteCategory =
 	'random' | 'color-theory' | 'mood' | 'era' | 'nature' | 'cultural';
@@ -38,15 +38,6 @@ export interface StrategyInfo {
 	description: string;
 	category: PaletteCategory;
 }
-
-export const STRATEGY_CATEGORIES: Record<PaletteCategory, string> = {
-	random: 'Random',
-	'color-theory': 'Color Theory',
-	mood: 'Moods',
-	era: 'Decades & Eras',
-	nature: 'Nature & Scenes',
-	cultural: 'Art & Culture',
-};
 
 export const STRATEGY_INFO: Record<PaletteStrategy, StrategyInfo> = {
 	'true-random': {
@@ -190,19 +181,6 @@ export const STRATEGY_INFO: Record<PaletteStrategy, StrategyInfo> = {
 		category: 'cultural',
 	},
 };
-
-function rgbToHex(r: number, g: number, b: number): string {
-	return (
-		'#' +
-		[r, g, b]
-			.map((x) =>
-				Math.round(Math.max(0, Math.min(255, x)))
-					.toString(16)
-					.padStart(2, '0'),
-			)
-			.join('')
-	);
-}
 
 function linearToSrgb(c: number): number {
 	const v =
@@ -1061,30 +1039,4 @@ export function generatePalette(
 		default:
 			return generateRandomCohesivePalette(count, seedHexes);
 	}
-}
-
-export function getStrategiesByCategory(): Record<
-	PaletteCategory,
-	{ key: PaletteStrategy; info: StrategyInfo }[]
-> {
-	const result: Record<
-		PaletteCategory,
-		{ key: PaletteStrategy; info: StrategyInfo }[]
-	> = {
-		random: [],
-		'color-theory': [],
-		mood: [],
-		era: [],
-		nature: [],
-		cultural: [],
-	};
-
-	for (const [key, info] of Object.entries(STRATEGY_INFO)) {
-		result[info.category].push({
-			key: key as PaletteStrategy,
-			info,
-		});
-	}
-
-	return result;
 }

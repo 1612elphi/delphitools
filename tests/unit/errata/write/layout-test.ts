@@ -17,7 +17,6 @@ import {
 	cssFamily,
 	ensureFonts,
 	filesForFamilies,
-	fontBytes,
 } from 'delphitools-v2/lib/errata/write/fonts';
 import {
 	ensureHyphenator,
@@ -497,9 +496,6 @@ module('Unit | errata | write | layout', function () {
 			'oswald italic reuses upright',
 		);
 		await ensureFonts(files);
-		assert.ok(
-			fontBytes('inter-latin-400-normal.ttf').length > 1000,
-		);
 		const a = browserMetrics.pick('inter', false, false, 'A');
 		const ext = browserMetrics.pick('inter', false, false, 'ő');
 		const none = browserMetrics.pick('inter', false, false, '◦');

@@ -12,8 +12,6 @@ export const COMPRESS_EXTENSIONS: Record<CompressFormat, string> = {
 	jxl: 'jxl',
 };
 
-export const OPAQUE_FORMATS: CompressFormat[] = ['mozjpeg'];
-
 /** oxipng ignores quality. */
 export const QUALITY_FORMATS: CompressFormat[] = [
 	'mozjpeg',

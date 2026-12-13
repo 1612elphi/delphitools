@@ -122,6 +122,7 @@ export function read(cells: string): Reading[] {
 		}
 		if (c === NUMBER) {
 			numeric = true;
+			capsWord = false;
 			emit(1, '', 'indicator');
 			continue;
 		}

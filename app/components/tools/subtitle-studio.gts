@@ -22,7 +22,9 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import CueRow from 'delphitools-v2/components/tools/media/cue-row';
+import CueRow, {
+	timecode,
+} from 'delphitools-v2/components/tools/media/cue-row';
 import CueTimeline, {
 	type CueLane,
 } from 'delphitools-v2/components/tools/media/cue-timeline';
@@ -54,7 +56,6 @@ import {
 } from 'delphitools-v2/lib/mediainfo';
 import {
 	detectFormat,
-	formatTimestamp,
 	parseSubtitles,
 	type Cue,
 } from 'delphitools-v2/lib/subtitles';
@@ -139,7 +140,6 @@ const PLACES = [
 	},
 ];
 
-const tc = (ms: number) => formatTimestamp(ms, '.');
 const rgb = (colour: string): Rgb => parseHex(colour) ?? [1, 1, 1];
 const off = (on: boolean) => !on;
 
@@ -331,7 +331,7 @@ export default class SubtitleStudioTool extends Component {
 	get meta() {
 		const { duration, width, height } = this.intake;
 		if (!duration) return '';
-		return `${width} × ${height} · ${formatFps(this.intake.fps)} · ${tc(duration * 1000)}`;
+		return `${width} × ${height} · ${formatFps(this.intake.fps)} · ${timecode(duration * 1000)}`;
 	}
 
 	get videoDetail() {

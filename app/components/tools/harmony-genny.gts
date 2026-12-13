@@ -19,6 +19,7 @@ import CanonValueLine from 'delphicanon/components/canon-value-line';
 import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
+import { wrapped } from 'delphitools-v2/lib/colour-maths';
 import { getColourName } from 'delphitools-v2/lib/colour-names';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import {
@@ -37,7 +38,6 @@ import {
 	reach,
 	wheelSpaceNames,
 	wheelSpaces,
-	wrapped,
 	type Parts,
 	type WheelSpace,
 } from 'delphitools-v2/components/tools/harmony-genny/harmony';

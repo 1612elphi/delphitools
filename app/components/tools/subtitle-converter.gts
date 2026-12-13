@@ -31,6 +31,7 @@ import Source from 'delphitools-v2/components/tools/text-tool/source';
 import { downloadText } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
+	MIME,
 	detectFormat,
 	formatTimestamp,
 	parseSubtitles,
@@ -47,10 +48,6 @@ import './subtitle-converter/subtitle-converter.css';
 const ACCEPT = SUBTITLE_ACCEPT.join(',');
 const FORMATS: SubtitleFormat[] = ['srt', 'vtt'];
 const FORMAT_LABELS = ['SRT', 'VTT'];
-const MIME: Record<SubtitleFormat, string> = {
-	srt: 'application/x-subrip',
-	vtt: 'text/vtt',
-};
 const VTT_KINDS = ['', 'captions', 'subtitles', 'descriptions'];
 const KIND_LABELS = VTT_KINDS.map((kind) => kind || '—');
 const RATE_LABELS = RATES.map((rate) => rate.label);

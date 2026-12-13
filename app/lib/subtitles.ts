@@ -8,6 +8,11 @@ export interface Cue {
 
 export type SubtitleFormat = 'srt' | 'vtt';
 
+export const MIME: Record<SubtitleFormat, string> = {
+	srt: 'application/x-subrip',
+	vtt: 'text/vtt',
+};
+
 const TIMESTAMP = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})$/;
 
 export function parseTimestamp(value: string): number | null {

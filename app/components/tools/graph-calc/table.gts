@@ -9,8 +9,8 @@ import {
 } from 'delphitools-v2/components/tools/graph-calc/graph';
 import type { PlotCurve } from 'delphitools-v2/components/tools/graph-calc/plot';
 
-export const reach = 3;
-export const rowHeight = 34;
+const reach = 3;
+const rowHeight = 34;
 const pitch = rowHeight + 1;
 
 export interface Slide {

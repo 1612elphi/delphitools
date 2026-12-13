@@ -36,7 +36,7 @@ interface PlotSignature {
 }
 
 export const spacing = { x: 72, y: 48, minor: 9 };
-export const grab = 24;
+const grab = 24;
 export const tag = { height: 22, gap: 3 };
 const labelHeight = 13;
 const tapSlop = 6;

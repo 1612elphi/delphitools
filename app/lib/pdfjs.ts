@@ -44,7 +44,7 @@ export interface PageSize {
 /** Long edge of a strip thumbnail in px. */
 export const thumbEdge = 160;
 /** Long edge of the comparison picture in px (iOS maxEdge 700). */
-export const compareEdge = 700;
+const compareEdge = 700;
 
 /** Opens a PDF for rendering; pdf.js takes the copy it is given. */
 export function open(bytes: ArrayBuffer | Uint8Array) {

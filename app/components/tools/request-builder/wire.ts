@@ -59,6 +59,7 @@ export function wireLines(message: string): {
 /** ByteCountFormatter's file style, as a number and a unit. */
 export function byteSize(bytes: number): [number: string, unit: string] {
 	if (bytes < 1000) return [String(bytes), 'bytes'];
-	if (bytes < 1_000_000) return [String(Math.round(bytes / 1000)), 'KB'];
+	// 999.5 kb rounds up
+	if (bytes < 999_500) return [String(Math.round(bytes / 1000)), 'KB'];
 	return [(bytes / 1_000_000).toFixed(1), 'MB'];
 }

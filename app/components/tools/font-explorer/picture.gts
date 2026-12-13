@@ -33,7 +33,7 @@ interface PictureSignature {
 	};
 }
 
-export const captionHeight = 44;
+const captionHeight = 44;
 const padding = 16;
 const labelRoom = 16;
 const labelGap = 12;

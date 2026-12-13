@@ -423,9 +423,12 @@ export function exportSize(width: number, height: number) {
 		maxExportSide / Math.max(width, height, 1),
 		Math.sqrt(maxExportPixels / area),
 	);
+	// epsilon keeps exact cap
+	const side =
+		scale < 1 ? (v: number) => Math.floor(v + 1e-6) : Math.round;
 	return {
-		width: Math.max(1, Math.round(width * scale)),
-		height: Math.max(1, Math.round(height * scale)),
+		width: Math.max(1, side(width * scale)),
+		height: Math.max(1, side(height * scale)),
 	};
 }
 

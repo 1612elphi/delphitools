@@ -49,7 +49,8 @@ export interface Mark {
 /** The typed text cut into runs by segment; surrounding space and a fourth segment on stay unmarked. */
 export function marks(text: string): Mark[] {
 	const start = text.length - text.trimStart().length;
-	const end = text.trimEnd().length;
+	// all-space text guard
+	const end = Math.max(start, text.trimEnd().length);
 	const runs: Mark[] = [];
 	const push = (piece: string, part: Mark['part']) => {
 		if (!piece) return;

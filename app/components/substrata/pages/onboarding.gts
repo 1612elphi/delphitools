@@ -14,8 +14,9 @@ import { toast } from 'delphitools-v2/lib/substrata/toast';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
 import './pages.css';
 
-const BUG_MAILTO = 'mailto:tools@rmv.fyi?subject=substrata%20bug%20report';
-const REPO_URL = 'https://github.com/1612elphi/delphitools';
+export const BUG_MAILTO =
+	'mailto:tools@rmv.fyi?subject=substrata%20bug%20report';
+export const REPO_URL = 'https://github.com/1612elphi/delphitools';
 
 const touch = navigator.maxTouchPoints > 1;
 const SLIDES = touch

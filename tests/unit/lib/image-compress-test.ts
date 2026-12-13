@@ -4,7 +4,6 @@ import {
 	savingsPercent,
 	COMPRESS_EXTENSIONS,
 	QUALITY_FORMATS,
-	OPAQUE_FORMATS,
 	type CompressFormat,
 } from 'delphitools-v2/lib/image-compress';
 
@@ -48,11 +47,10 @@ module('Unit | Lib | image-compress', function () {
 		assert.strictEqual(COMPRESS_EXTENSIONS.oxipng, 'png');
 	});
 
-	test('lossless OxiPNG takes no quality slider; opaque MozJPEG takes no alpha', function (assert) {
+	test('lossless OxiPNG takes no quality slider', function (assert) {
 		assert.false(QUALITY_FORMATS.includes('oxipng'));
 		assert.true(QUALITY_FORMATS.includes('mozjpeg'));
 		assert.true(QUALITY_FORMATS.includes('webp'));
 		assert.true(QUALITY_FORMATS.includes('avif'));
-		assert.deepEqual(OPAQUE_FORMATS, ['mozjpeg']);
 	});
 });

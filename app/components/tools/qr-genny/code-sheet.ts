@@ -59,7 +59,6 @@ export const duration = timing.spread + timing.flip;
 export const sweepLimit = 12_000;
 /** UIView.transition crossDissolve, as CodeSheetPicture runs it. */
 export const fadeSeconds = 0.22;
-export const captionRow = 36;
 export const cropMark = { gap: 5, length: 10 } as const;
 
 export const rowsOf = (sheet: CodeSheet) => sheet.modules.length;

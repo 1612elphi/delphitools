@@ -21,8 +21,6 @@ for (const column of [
 	for (const swatch of column.swatches)
 		named.set(swatch.hex.toLowerCase(), swatch);
 
-export const namedSwatches: ReadonlyMap<string, Swatch> = named;
-
 /** the library swatch of `hex`, or a bare one coded with its digits */
 export function swatchFor(hex: string): Swatch {
 	const key = hex.toLowerCase().slice(0, 7);

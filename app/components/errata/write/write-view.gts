@@ -108,7 +108,7 @@ import {
 	type WriteDoc,
 } from 'delphitools-v2/lib/errata/write/types';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
-import Ruler from './rulers';
+import Ruler, { clamp, px } from './rulers';
 import TocCard from './toc-card';
 import SelectionBar from './selection-bar';
 import { InsertFlag, PageTabs, ParaDrawer, isolate } from './page-controls';
@@ -145,9 +145,6 @@ function pageUnder(root: ParentNode, y: number): HTMLElement | undefined {
 	);
 }
 
-const clamp = (lo: number, hi: number, n: number) =>
-	Math.min(hi, Math.max(lo, n));
-
 const STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
 
 let measurer: CanvasRenderingContext2D | null | undefined;
@@ -165,8 +162,6 @@ interface Before {
 	end: number;
 	at: CaretAt | null;
 }
-
-const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 
 const rectStyle = (r: Rect, z: number) =>
 	htmlSafe(

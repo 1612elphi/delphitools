@@ -194,50 +194,51 @@ export function applyLutToImageData(
 	lut: LoadedLut,
 	intensity: number,
 ): void {
-	const { size: S, table } = lut;
+	const { size: S, table: t } = lut;
 	const m = S - 1;
-	const at = (r: number, g: number, b: number, ch: number) =>
-		table[(r + g * S + b * S * S) * 4 + ch]!;
+	const SS = S * S;
+	// depends on byte only
+	const lo = new Int32Array(256);
+	const hi = new Int32Array(256);
+	const frac = new Float64Array(256);
+	for (let v = 0; v < 256; v++) {
+		const f = (v / 255) * m;
+		lo[v] = Math.floor(f);
+		hi[v] = Math.min(lo[v]! + 1, m);
+		frac[v] = f - lo[v]!;
+	}
 	const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 	for (let i = 0; i < data.length; i += 4) {
-		const fx = (data[i]! / 255) * m;
-		const fy = (data[i + 1]! / 255) * m;
-		const fz = (data[i + 2]! / 255) * m;
-		const x0 = Math.floor(fx),
-			y0 = Math.floor(fy),
-			z0 = Math.floor(fz);
-		const x1 = Math.min(x0 + 1, m),
-			y1 = Math.min(y0 + 1, m),
-			z1 = Math.min(z0 + 1, m);
-		const tx = fx - x0,
-			ty = fy - y0,
-			tz = fz - z0;
+		const r = data[i]!;
+		const g = data[i + 1]!;
+		const b = data[i + 2]!;
+		const x0 = lo[r]!;
+		const x1 = hi[r]!;
+		const y0 = lo[g]! * S;
+		const y1 = hi[g]! * S;
+		const z0 = lo[b]! * SS;
+		const z1 = hi[b]! * SS;
+		const tx = frac[r]!;
+		const ty = frac[g]!;
+		const tz = frac[b]!;
+		const c000 = (x0 + y0 + z0) * 4;
+		const c100 = (x1 + y0 + z0) * 4;
+		const c010 = (x0 + y1 + z0) * 4;
+		const c110 = (x1 + y1 + z0) * 4;
+		const c001 = (x0 + y0 + z1) * 4;
+		const c101 = (x1 + y0 + z1) * 4;
+		const c011 = (x0 + y1 + z1) * 4;
+		const c111 = (x1 + y1 + z1) * 4;
 		for (let ch = 0; ch < 3; ch++) {
 			const graded = lerp(
 				lerp(
-					lerp(
-						at(x0, y0, z0, ch),
-						at(x1, y0, z0, ch),
-						tx,
-					),
-					lerp(
-						at(x0, y1, z0, ch),
-						at(x1, y1, z0, ch),
-						tx,
-					),
+					lerp(t[c000 + ch]!, t[c100 + ch]!, tx),
+					lerp(t[c010 + ch]!, t[c110 + ch]!, tx),
 					ty,
 				),
 				lerp(
-					lerp(
-						at(x0, y0, z1, ch),
-						at(x1, y0, z1, ch),
-						tx,
-					),
-					lerp(
-						at(x0, y1, z1, ch),
-						at(x1, y1, z1, ch),
-						tx,
-					),
+					lerp(t[c001 + ch]!, t[c101 + ch]!, tx),
+					lerp(t[c011 + ch]!, t[c111 + ch]!, tx),
 					ty,
 				),
 				tz,

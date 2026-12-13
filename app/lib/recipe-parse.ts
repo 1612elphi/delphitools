@@ -46,7 +46,7 @@ export interface Recipe {
 	problems: Problem[];
 }
 
-const META = /^(title|serves|units)\s*:\s*(.*)$/i;
+export const META = /^(title|serves|units)\s*:\s*(.*)$/i;
 const DISCARD = /^x(\s|$)/;
 const PREP = ' / ';
 

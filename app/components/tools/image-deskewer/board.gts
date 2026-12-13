@@ -10,6 +10,7 @@ import grabPan from 'delphicanon/modifiers/canon-grab-pan';
 import type { Rgb } from 'delphicanon/lib/colour';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Slot from 'delphitools-v2/components/tools/media/slot';
+import { arrows } from 'delphitools-v2/lib/crop-rect';
 import type { Point, Quad, Size } from 'delphitools-v2/lib/deskew';
 import {
 	bracketPath,
@@ -43,13 +44,6 @@ export const corners = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
 const padding = 16;
 const bracketArm = 22;
 const loupe = { radius: 8, side: 116, gap: 34 };
-
-const keySteps: Record<string, Point> = {
-	ArrowLeft: { x: -1, y: 0 },
-	ArrowRight: { x: 1, y: 0 },
-	ArrowUp: { x: 0, y: -1 },
-	ArrowDown: { x: 0, y: 1 },
-};
 
 const px = (value: number) => `${Math.round(value * 100) / 100}px`;
 
@@ -356,7 +350,7 @@ export default class Board extends Component<BoardSignature> {
 	};
 
 	key = (index: number, event: KeyboardEvent) => {
-		const step = keySteps[event.key];
+		const step = arrows[event.key];
 		if (!step) return;
 		event.preventDefault();
 		const by = event.shiftKey ? 10 : 1;

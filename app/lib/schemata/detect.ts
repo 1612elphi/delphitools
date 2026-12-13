@@ -3,6 +3,7 @@ import {
 	guessFormatFromContent,
 	guessFormatFromFilename,
 } from 'delphitools-v2/lib/pandoc/formats';
+import { DOCX } from './format-names';
 import { latin1 } from './shared';
 
 const FONT_MAGIC: Record<string, string> = {
@@ -107,8 +108,6 @@ export function detectModel(
 	return null;
 }
 
-export const DOCX =
-	'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const ODT = 'application/vnd.oasis.opendocument.text';
 export const EPUB = 'application/epub+zip';
 

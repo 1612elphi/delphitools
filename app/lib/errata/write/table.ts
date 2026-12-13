@@ -1,8 +1,8 @@
 import { clamp } from 'delphicanon/lib/number';
+import { newId } from 'delphitools-v2/lib/errata/doc-model';
 import {
 	emptyPara,
 	insertBlock,
-	newId,
 	paraLength,
 	type Edit,
 } from 'delphitools-v2/lib/errata/write/model';

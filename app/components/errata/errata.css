@@ -368,11 +368,6 @@
 .err-mode {
 	--err-cols: 3;
 
-	/* for styles/_errata.scss */
-	--err-h: 32px;
-	--err-gap: 8px;
-	--err-wide: 176px;
-
 	inline-size: max-content;
 	max-inline-size: calc(
 		100% - 3 * var(--sub-pad) - var(--sub-box) - var(--sub-gap)
@@ -424,42 +419,6 @@
 .err-mode-failed,
 .err-mode .err-mode-failed {
 	color: var(--canon-destructive);
-}
-
-.err-mode-head .sub-modal-btn {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 6px;
-	min-block-size: var(--sub-cell);
-	margin: 0;
-	padding-inline: var(--sub-pad);
-	border: 0;
-	background: var(--canon-card);
-	color: var(--canon-foreground);
-	font-family: var(--canon-font);
-	font-size: var(--canon-text-subheadline);
-	font-weight: var(--canon-weight-semibold);
-	cursor: pointer;
-}
-
-.err-mode-head .sub-modal-btn:hover:enabled {
-	background: var(--canon-accent-bg);
-}
-
-.err-mode-head .sub-modal-btn.is-primary {
-	background: var(--canon-primary);
-	color: var(--canon-primary-foreground);
-}
-
-.err-mode-head .sub-modal-btn:disabled {
-	opacity: 0.35;
-	cursor: default;
-}
-
-.err-mode-head .sub-modal-btn .dt-icon {
-	inline-size: 16px;
-	block-size: 16px;
 }
 
 .err-mode-body {

@@ -7,7 +7,7 @@ import {
 } from 'delphitools-v2/lib/audio';
 
 /** Thumbnails per file; a filmstrip shows as many as fit (iOS thumbnailCount). */
-export const thumbnailCount = 24;
+const thumbnailCount = 24;
 /** Waveform columns per file (iOS peakBuckets). */
 export const peakBuckets = 800;
 const thumbnailHeight = 90;

@@ -22,14 +22,11 @@ export function ratePair(
 
 /** `?subRate=0,2`, as the iOS -subRate launch argument. */
 export function parseRatePair(value: string | null) {
-	const pair = (value ?? '').split(',').map(Number);
-	return pair.length === 2 &&
-		pair.every(
-			(i) =>
-				Number.isInteger(i) &&
-				i >= 0 &&
-				i < RATES.length,
-		)
+	const pair = /^(\d+),(\d+)$/
+		.exec(value ?? '')
+		?.slice(1)
+		.map(Number);
+	return pair && pair.every((i) => i < RATES.length)
 		? ratePair(pair[0], pair[1])
 		: undefined;
 }

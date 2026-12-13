@@ -56,8 +56,12 @@ export const MORSE: Record<string, string> = {
 	'@': '.--.-.',
 };
 
-export const FROM_MORSE: Record<string, string> = Object.fromEntries(
-	Object.entries(MORSE).map(([char, code]) => [code, char]),
+// null prototype: no toString
+export const FROM_MORSE = Object.assign(
+	Object.create(null) as Record<string, string>,
+	Object.fromEntries(
+		Object.entries(MORSE).map(([char, code]) => [code, char]),
+	),
 );
 
 export function encode(text: string): string {

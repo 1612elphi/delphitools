@@ -39,7 +39,12 @@ export function parseColour(
 
 	const parts = three(value);
 	if (!parts) return null;
+	const rgb = toRgb(format, parts);
+	// huge channels overflow conversion
+	return rgb.every(Number.isFinite) ? rgb : null;
+}
 
+function toRgb(format: Exclude<ColourFormat, 'hex'>, parts: Triple): Triple {
 	switch (format) {
 		case 'rgb':
 			return parts;

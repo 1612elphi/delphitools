@@ -43,8 +43,8 @@ export type Measure = (
 export const limit = 2 ** 31 - 1;
 /** The ends of the JavaScript date range, about 275,000 years either way. */
 export const reach = 8.64e12;
-export const padding = 16;
-export const figureRow = 40;
+const padding = 16;
+const figureRow = 40;
 const frame = 2;
 const line = 14;
 const strip = 24;

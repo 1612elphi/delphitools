@@ -4,13 +4,13 @@ import { solidSpaces, type SolidSpace } from 'delphicanon/lib/colour-space';
 import {
 	colourOf,
 	decimalRgb,
-	fixed,
 	format,
 	pointOf,
 	read,
 	valuesAt,
 	valuesOf,
 } from 'delphitools-v2/components/tools/colour-converter/notation';
+import { fixed } from 'delphitools-v2/lib/colour-maths';
 
 const blue = parseHex('3B82F6')!;
 

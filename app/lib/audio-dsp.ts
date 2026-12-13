@@ -114,9 +114,10 @@ export function encodeWav(
 	for (let i = 0; i < frames; i++) {
 		for (const channel of channels) {
 			const s = Math.max(-1, Math.min(1, channel[i]! * gain));
+			// fractional setInt16 is slow
 			view.setInt16(
 				offset,
-				s < 0 ? s * 0x8000 : s * 0x7fff,
+				(s < 0 ? s * 0x8000 : s * 0x7fff) | 0,
 				true,
 			);
 			offset += 2;

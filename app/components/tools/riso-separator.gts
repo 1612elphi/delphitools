@@ -25,6 +25,7 @@ import { stem } from 'delphicanon/lib/files';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
 import DitherTiles, {
+	is,
 	type DitherPreviews,
 } from 'delphitools-v2/components/tools/media/dither-tiles';
 import Drop from 'delphitools-v2/components/tools/media/drop';
@@ -86,7 +87,6 @@ interface Result {
 	height: number;
 }
 
-const is = (a: unknown, b: unknown) => a === b;
 const last = (index: number, list: unknown[]) => index === list.length - 1;
 const screenIndex = (screen: Screen) => SCREENS.indexOf(screen);
 const dpiIndex = (dpi: number) => DPIS.indexOf(dpi);

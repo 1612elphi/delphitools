@@ -11,6 +11,7 @@ import {
 	wheelHue,
 	type RingColour,
 } from 'delphitools-v2/lib/substrata/colour-ring/model';
+import { clamp01 } from 'delphitools-v2/lib/substrata/colour-ring/motion';
 
 interface Signature {
 	Args: {
@@ -32,7 +33,6 @@ const SQUARE = { x: CENTRE - HALF, y: CENTRE - HALF, side: HALF * 2 };
 type Part = 'ring' | 'square';
 type Channel = 'hue' | 'saturation' | 'brightness';
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const px = (v: number) => `${v.toFixed(2)}px`;
 
 export default class HueWheel extends Component<Signature> {

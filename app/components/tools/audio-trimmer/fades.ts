@@ -3,7 +3,7 @@ import { audioContext } from 'delphitools-v2/lib/audio';
 import { roundMs } from 'delphitools-v2/components/tools/media/trim-span';
 
 /** Longest fade in seconds (iOS caps the sliders at 10 s). */
-export const longestFade = 10;
+const longestFade = 10;
 
 /** The sliders' top: the cut's length, at most 10 s (iOS refresh). */
 export const fadeLimit = (start: number, end: number) =>

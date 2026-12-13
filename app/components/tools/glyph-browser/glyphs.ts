@@ -53,7 +53,9 @@ export function filterCodes(codes: number[], search: string): number[] {
 		return (
 			String.fromCodePoint(code) === search ||
 			hex.includes(lower) ||
-			`u+${hex}`.includes(lower)
+			`u+${hex}`.includes(lower) ||
+			// matches padded label
+			`u+${hex.padStart(4, '0')}`.includes(lower)
 		);
 	});
 }

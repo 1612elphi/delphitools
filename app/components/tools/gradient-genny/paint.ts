@@ -72,7 +72,7 @@ export const cornerTitles = [
 
 export const minStops = 2;
 /** Pigment Blend is off once its result would pass this many stops (iOS Auto Step). */
-export const blendLimit = 17;
+const blendLimit = 17;
 const blendSteps = 3;
 
 export const sizePresets = [
@@ -397,7 +397,7 @@ export const bearing = (from: Point, to: Point) =>
 	(Math.atan2(to.x - from.x, -(to.y - from.y)) * 180) / Math.PI;
 
 /** Degrees a turn snaps to a multiple of 45 from. */
-export const snapReach = 4;
+const snapReach = 4;
 
 export function snapAngle(degrees: number): {
 	degrees: number;
@@ -538,9 +538,27 @@ function drawCorners(
 		a[1] + (b[1] - a[1]) * t,
 		a[2] + (b[2] - a[2]) * t,
 	];
-	fillPixels(ctx, width, height, (u, v) =>
-		lerp(lerp(tl, tr, u), lerp(bl, br, u), v),
-	);
+	const top: Rgb[] = [];
+	const bottom: Rgb[] = [];
+	for (let x = 0; x < width; x++) {
+		const u = width > 1 ? x / (width - 1) : 0;
+		top.push(lerp(tl, tr, u));
+		bottom.push(lerp(bl, br, u));
+	}
+	const image = ctx.createImageData(width, height);
+	const data = image.data;
+	for (let y = 0, i = 0; y < height; y++) {
+		const v = height > 1 ? y / (height - 1) : 0;
+		for (let x = 0; x < width; x++, i += 4) {
+			const a = top[x]!;
+			const b = bottom[x]!;
+			data[i] = byte(a[0] + (b[0] - a[0]) * v);
+			data[i + 1] = byte(a[1] + (b[1] - a[1]) * v);
+			data[i + 2] = byte(a[2] + (b[2] - a[2]) * v);
+			data[i + 3] = 255;
+		}
+	}
+	ctx.putImageData(image, 0, 0);
 }
 
 function drawFreeform(

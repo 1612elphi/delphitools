@@ -3,6 +3,11 @@ import type { Dictionary } from './transliterate';
 const FULL_DICTIONARY_URL = '/data/shavian-dictionary-full.json';
 
 export function parseDictJson(json: Record<string, string[]>): Dictionary {
+	// cmudict comments leaked in
+	for (const phones of Object.values(json)) {
+		const cut = phones.indexOf('#');
+		if (cut >= 0) phones.length = cut;
+	}
 	return new Map(Object.entries(json));
 }
 

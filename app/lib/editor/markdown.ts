@@ -165,12 +165,17 @@ function serializeCell(
 	state: Parameters<NodeSerializer>[0],
 	cell: PMNode,
 ): string {
-	const s = state as unknown as { out: string };
-	const saved = s.out;
-	s.out = '';
+	// pending close consumes gap
+	const s = state as unknown as {
+		out: string;
+		closed: PMNode | null;
+		delim: string;
+	};
+	const saved = { out: s.out, closed: s.closed, delim: s.delim };
+	Object.assign(s, { out: '', closed: null, delim: '' });
 	state.renderInline(cell);
 	const text = s.out;
-	s.out = saved;
+	Object.assign(s, saved);
 	return text.replace(/\|/g, '\\|').replace(/\n/g, ' ').trim();
 }
 

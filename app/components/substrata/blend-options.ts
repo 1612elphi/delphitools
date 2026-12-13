@@ -18,3 +18,5 @@ export const BLEND_OPTIONS: { value: BlendMode; label: string }[] = [
 	{ value: 'color', label: 'Colour' },
 	{ value: 'luminosity', label: 'Luminosity' },
 ];
+
+export const BLEND_TITLES = BLEND_OPTIONS.map((o) => o.label);

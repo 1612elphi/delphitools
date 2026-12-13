@@ -46,19 +46,6 @@ export function markerPrefix(marker: GlossWord['marker']): string {
 	}
 }
 
-export function nextMarker(marker: GlossWord['marker']): GlossWord['marker'] {
-	switch (marker) {
-		case 'none':
-			return 'namer';
-		case 'namer':
-			return 'acroring';
-		case 'acroring':
-			return 'acroarc';
-		case 'acroarc':
-			return 'none';
-	}
-}
-
 // mutated as tiers load
 let coreDictionary: Dictionary = new Map();
 let fullDictionary: Dictionary = new Map();

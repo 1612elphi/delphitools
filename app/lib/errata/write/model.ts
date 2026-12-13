@@ -23,15 +23,11 @@ import type {
 	NoteRef,
 } from './types';
 import { FIELD_CHAR, STORY_PARTS } from './types';
-import type { PageObject } from 'delphitools-v2/lib/errata/doc-model';
+import { newId, type PageObject } from 'delphitools-v2/lib/errata/doc-model';
 
 export interface Edit {
 	doc: WriteDoc;
 	sel: Selection;
-}
-
-export function newId(): string {
-	return crypto.randomUUID();
 }
 
 export function emptyPara(style: StyleId = 'body'): Paragraph {

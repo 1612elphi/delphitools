@@ -54,5 +54,5 @@ export function shortcutKey(event: KeyboardEvent): string {
 		case 'BracketRight':
 			return ']';
 	}
-	return key;
+	return key.toLowerCase();
 }

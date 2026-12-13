@@ -24,8 +24,8 @@ export function patternStyle(name: string) {
 }
 
 // ios FanInfoView: 92 pt tile, 24 pt symbols, 6 tiles per block
-export const HERO_TILE = 92;
-export const HERO_BLOCK_TILES = 6;
+const HERO_TILE = 92;
+const HERO_BLOCK_TILES = 6;
 const HERO_SYMBOL = 24;
 
 // ios HomePatternView: two random symbols per tile, on its diagonal

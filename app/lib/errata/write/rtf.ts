@@ -1,11 +1,15 @@
 import { clamp } from 'delphicanon/lib/number';
 import { hexToRgb, rgbToHex } from 'delphitools-v2/lib/colour-maths';
-import { imageBudget, readDoc } from 'delphitools-v2/lib/errata/write/ata';
+import { newId } from 'delphitools-v2/lib/errata/doc-model';
+import {
+	SIDES as BOX_SIDES,
+	imageBudget,
+	readDoc,
+} from 'delphitools-v2/lib/errata/write/ata';
 import { FAMILIES } from 'delphitools-v2/lib/errata/write/fonts';
 import {
 	allParas,
 	blockText,
-	newId,
 	normalise,
 	normaliseLink,
 	contentsOf,
@@ -215,8 +219,6 @@ const BORDER_EDGES: Record<string, keyof Borders | 'box'> = {
 	brdrl: 'left',
 	brdrr: 'right',
 };
-
-const BOX_SIDES = ['top', 'bottom', 'left', 'right'] as const;
 
 // windows lcids
 const GERMAN = new Set([1031, 2055, 3079, 4103, 5127]);

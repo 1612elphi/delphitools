@@ -377,7 +377,7 @@ function writeString(bytes: Uint8Array): string {
 	return s + ')';
 }
 
-export function writeOperand(o: Operand): string {
+function writeOperand(o: Operand): string {
 	switch (o.t) {
 		case 'num':
 			return fmt(o.v);

@@ -38,22 +38,8 @@ export function subscribeColour(listener: () => void): () => void {
 	};
 }
 
-export function setHsv(patch: Partial<HSV>): void {
-	hsv = {
-		h: patch.h ?? hsv.h,
-		s: patch.s ?? hsv.s,
-		v: patch.v ?? hsv.v,
-	};
-	commit();
-}
-
 export function setAlpha(a: number): void {
 	alpha = clamp01(a);
-	commit();
-}
-
-export function setRgb(rgb: RGB): void {
-	hsv = rgbToHsv(rgb);
 	commit();
 }
 

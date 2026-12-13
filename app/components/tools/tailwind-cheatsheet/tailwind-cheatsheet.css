@@ -3,10 +3,7 @@
 	container-name: tw;
 }
 
-/* ink for the drawings (iOS TailwindSpecimen.Painter) */
 .tw-specimen {
-	--tw-lit: var(--canon-primary);
-
 	display: block;
 	inline-size: 100%;
 	block-size: 100%;

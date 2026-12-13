@@ -45,6 +45,7 @@ import {
 	saveTemplate,
 } from 'delphitools-v2/lib/substrata/file-ops';
 import {
+	DEFAULTS as GUIDE_DEFAULTS,
 	getGuides,
 	subscribeGuides,
 	toggleGuide,
@@ -66,15 +67,8 @@ import type ThemeService from 'delphitools-v2/services/theme';
 import ThumbnailArt from './thumbnail-art';
 import { pageState, type Hand } from './page-state';
 import { ActionTile, flow, Rule } from './drawer-parts';
+import { BUG_MAILTO, REPO_URL } from './onboarding';
 
-const BUG_MAILTO = 'mailto:tools@rmv.fyi?subject=substrata%20bug%20report';
-const REPO_URL = 'https://github.com/1612elphi/delphitools';
-const GUIDE_DEFAULTS: GuidesPref = {
-	rulers: false,
-	guides: true,
-	grid: false,
-	snap: true,
-};
 const EDGES = ['top', 'bottom', 'left', 'right'] as const;
 const NOTATIONS = COLOUR_NOTATIONS.map((n) => n.label);
 const DATE = new Intl.DateTimeFormat(undefined, {

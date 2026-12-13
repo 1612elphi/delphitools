@@ -18,10 +18,10 @@ import {
 	imageAt,
 	insertImage,
 	insertText,
-	newId,
 	orderedSel,
 	sectionSetup,
 } from 'delphitools-v2/lib/errata/write/model';
+import { newId } from 'delphitools-v2/lib/errata/doc-model';
 import {
 	writeStore,
 	type WriteState,
@@ -47,8 +47,8 @@ export interface ImageSel {
 	image: ImageRef;
 }
 
-export const DEFAULT_DISTANCE = 9;
-export const MIN_IMAGE = 8;
+const DEFAULT_DISTANCE = 9;
+const MIN_IMAGE = 8;
 
 const rangeOf = (block: number, offset: number): Selection => ({
 	anchor: { block, offset },

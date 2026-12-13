@@ -9,7 +9,7 @@ export const GRID_SIZE = 50;
 
 const KEY = 'substrata:guides';
 // iOS AppSettings.rulers defaults off
-const DEFAULTS: GuidesPref = {
+export const DEFAULTS: GuidesPref = {
 	rulers: false,
 	guides: true,
 	grid: false,

@@ -2,7 +2,10 @@ import Component from '@glimmer/component';
 import CanonRow from 'delphicanon/components/canon-row';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonMenuCell from 'delphicanon/components/canon-menu-cell';
-import { BLEND_OPTIONS } from 'delphitools-v2/components/substrata/blend-options';
+import {
+	BLEND_OPTIONS,
+	BLEND_TITLES,
+} from 'delphitools-v2/components/substrata/blend-options';
 import {
 	beginTransient,
 	commitTransient,
@@ -13,8 +16,6 @@ import {
 	setOpacity,
 } from 'delphitools-v2/lib/substrata/layer-ops';
 import type { Layer } from 'delphitools-v2/lib/substrata/doc-model';
-
-const BLEND_TITLES = BLEND_OPTIONS.map((o) => o.label);
 
 export default class LayerControls extends Component<{
 	Args: { layers: readonly Layer[] };

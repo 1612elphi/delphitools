@@ -4,6 +4,7 @@ import { getSnapshot } from './doc-store';
 import { setTransforms } from './layer-ops';
 import { findLayer, leafLayers, leafRenderList } from './layer-tree';
 import { getSelectedLayerIds } from './selection';
+import { wrapHue as wrap360 } from './colour-hsv';
 import { layerDims } from './shape-geometry';
 
 // ios arrangeaction: unlocked leaves
@@ -109,8 +110,6 @@ export function isLit(
 	const leaves = arrangeLeaves(doc, ids);
 	return leaves.length > 0 && leaves.every((l) => l.transform[key]);
 }
-
-const wrap360 = (a: number) => ((a % 360) + 360) % 360;
 
 export function arrangedTransforms(
 	action: ArrangeAction,

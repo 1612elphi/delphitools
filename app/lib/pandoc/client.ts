@@ -1,4 +1,4 @@
-import type { PandocConvertResult, PandocQueryOptions } from './pandoc-core';
+import type { PandocConvertResult } from './pandoc-core';
 
 // raw wasm (55.7 MiB) exceeds the 25 MiB deployment file limit; pandoc-wasm 1.0.1, gzip -9
 const WASM_URL = '/pandoc/pandoc.wasm.gz';
@@ -190,31 +190,16 @@ export function stopEngine(reason: unknown): void {
 	pending.clear();
 }
 
-function call<T>(payload: Record<string, unknown>): Promise<T> {
-	const w = ensureWorker();
-	const id = nextId++;
-	return new Promise<T>((resolve, reject) => {
-		pending.set(id, {
-			resolve: resolve as (v: unknown) => void,
-			reject,
-		});
-		w.postMessage({ ...payload, id });
-	});
-}
-
 export function convert(
 	options: Record<string, unknown>,
 	stdin: string | null,
 	files: Record<string, Blob | string> = {},
 ): Promise<PandocConvertResult> {
-	return call<PandocConvertResult>({
-		type: 'convert',
-		options,
-		stdin,
-		files,
-	});
-}
-
-export function query<T = unknown>(options: PandocQueryOptions): Promise<T> {
-	return call<T>({ type: 'query', options });
+	const w = ensureWorker();
+	const id = nextId++;
+	const { promise, resolve, reject } =
+		Promise.withResolvers<PandocConvertResult>();
+	pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
+	w.postMessage({ type: 'convert', options, stdin, files, id });
+	return promise;
 }

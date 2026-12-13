@@ -98,7 +98,7 @@ export function imageBudget(limits = LIMITS): (size: number) => boolean {
 		return true;
 	};
 }
-const SIDES = ['top', 'bottom', 'left', 'right'] as const;
+export const SIDES = ['top', 'bottom', 'left', 'right'] as const;
 const NOT_FIELD = /[^\uFFFC]/g;
 // untrusted run text
 // eslint-disable-next-line no-control-regex

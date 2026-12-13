@@ -21,6 +21,7 @@ import {
 	qrLayout,
 	qrMatrix,
 	qrSheet,
+	utf8Chars,
 	type QrStyle,
 } from 'delphitools-v2/components/tools/qr-genny/qr';
 
@@ -327,7 +328,7 @@ module('Unit | Tool | qr-genny | qr', function () {
 			['grüße, 東京 ✓', 'H'],
 		] as const) {
 			const qr = new Styling({
-				data,
+				data: utf8Chars(data),
 				type: 'svg',
 				width: 300,
 				height: 300,

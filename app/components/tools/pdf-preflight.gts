@@ -24,8 +24,8 @@ import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
+import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import {
-	formatSize,
 	runPreflight,
 	type FontInfo,
 	type PreflightIssue,
@@ -112,9 +112,10 @@ export default class PdfPreflight extends Component {
 
 	get detail() {
 		const report = this.report;
-		if (!report) return this.file ? formatSize(this.file.size) : '';
+		if (!report)
+			return this.file ? formatBytes(this.file.size) : '';
 		const n = report.pageCount;
-		return `${n === 1 ? '1 page' : `${n} pages`} · ${formatSize(report.fileSize)} · PDF ${report.pdfVersion}`;
+		return `${n === 1 ? '1 page' : `${n} pages`} · ${formatBytes(report.fileSize)} · PDF ${report.pdfVersion}`;
 	}
 
 	get visible() {

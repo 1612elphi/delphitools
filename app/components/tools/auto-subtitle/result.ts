@@ -8,11 +8,6 @@ import {
 
 export type Failure = '' | 'decode' | 'webgpu' | 'generic';
 
-export const MIME: Record<SubtitleFormat, string> = {
-	srt: 'application/x-subrip',
-	vtt: 'text/vtt',
-};
-
 /** iOS AutoSubtitleModel.isAltered: the cue differs from what came out of the run. */
 export function altered(original: Cue[], cue: Cue, index: number): boolean {
 	const o = original[index];

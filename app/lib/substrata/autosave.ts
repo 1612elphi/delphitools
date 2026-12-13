@@ -6,12 +6,8 @@ import {
 	type Layer,
 	type SubstrataDoc,
 } from './doc-model';
-import { hydrateRaster, persistRaster } from './blobs';
+import { hasIDB, hydrateRaster, persistRaster } from './blobs';
 import { getPersistenceEnabled } from './persistence-pref';
-
-function hasIDB(): boolean {
-	return typeof indexedDB !== 'undefined';
-}
 
 function canPersist(): boolean {
 	return hasIDB() && getPersistenceEnabled();
@@ -49,26 +45,6 @@ export async function loadLatestProject(): Promise<SubstrataDoc | null> {
 	if (!canPersist()) return null;
 	const rec = await getDB().projects.orderBy('updatedAt').last();
 	return rec ? hydrateProject(rec.doc) : null;
-}
-
-export interface RecentProject {
-	id: string;
-	name: string;
-	updatedAt: number;
-}
-
-export async function listRecentProjects(limit = 6): Promise<RecentProject[]> {
-	if (!canPersist()) return [];
-	const recs = await getDB()
-		.projects.orderBy('updatedAt')
-		.reverse()
-		.limit(limit)
-		.toArray();
-	return recs.map((r) => ({
-		id: r.id,
-		name: r.name,
-		updatedAt: r.updatedAt,
-	}));
 }
 
 export async function loadProject(id: string): Promise<SubstrataDoc | null> {

@@ -116,20 +116,6 @@
 	opacity: 1;
 }
 
-.err-write-bar .sub-cell-text b,
-.err-write-biu b {
-	font-weight: 800;
-}
-
-.err-write-biu {
-	display: inline-flex;
-	gap: 3px;
-}
-
-.err-write-biu i {
-	font-family: serif;
-}
-
 .err-write-hit {
 	position: absolute;
 	background: color-mix(in srgb, #f5b400 40%, transparent);

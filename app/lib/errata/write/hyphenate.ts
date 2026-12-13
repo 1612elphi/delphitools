@@ -6,7 +6,7 @@ export type HyphenLang = 'en' | 'de';
 // typesetting minimums
 const LEFT = 2;
 const RIGHT = 3;
-export const MIN_WORD = 5;
+const MIN_WORD = 5;
 const WORD_CACHE = 50_000;
 
 const FILES: Record<HyphenLang, { patterns: string; exceptions?: string }> = {

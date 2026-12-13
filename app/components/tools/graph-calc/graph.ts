@@ -97,12 +97,6 @@ export function blend(a: Plane, b: Plane, t: number): Plane {
 	return { xMin: x - sx, xMax: x + sx, yMin: y - sy, yMax: y + sy };
 }
 
-export const samePlane = (a: Plane, b: Plane) =>
-	a.xMin === b.xMin &&
-	a.xMax === b.xMax &&
-	a.yMin === b.yMin &&
-	a.yMax === b.yMax;
-
 /** The web tool's curve colours, with the ink that reads on each. */
 export const palette = [
 	'#3b82f6',

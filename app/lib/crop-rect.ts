@@ -114,7 +114,7 @@ export function moved(crop: Rect, origin: Point, pixels: Size): Rect {
 	};
 }
 
-const arrows: Record<string, Point> = {
+export const arrows: Record<string, Point> = {
 	ArrowLeft: { x: -1, y: 0 },
 	ArrowRight: { x: 1, y: 0 },
 	ArrowUp: { x: 0, y: -1 },

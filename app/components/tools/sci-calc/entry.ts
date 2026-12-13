@@ -31,7 +31,6 @@ export const functionsWide = [
 export const keyIds = new Set([...digits, ...functionsNarrow].flat());
 /** Key height over width the arrangement aims for. */
 const keyAspect = 0.7;
-export const minimumKeyHeight = 36;
 /** Key height the type is set for; taller keys scale it up to half again. */
 export const typeHeight = 58;
 

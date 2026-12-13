@@ -1,5 +1,7 @@
 /** CipherEngine: the ciphers, codes and encodings, and auto-detect. */
 
+import { FROM_MORSE, MORSE } from 'delphitools-v2/lib/morse';
+
 export const SAMPLES: { label: string; text: string }[] = [
 	{
 		label: 'Caesar',
@@ -309,67 +311,6 @@ export function affine(
 	return out;
 }
 
-export const MORSE: Record<string, string> = {
-	A: '.-',
-	B: '-...',
-	C: '-.-.',
-	D: '-..',
-	E: '.',
-	F: '..-.',
-	G: '--.',
-	H: '....',
-	I: '..',
-	J: '.---',
-	K: '-.-',
-	L: '.-..',
-	M: '--',
-	N: '-.',
-	O: '---',
-	P: '.--.',
-	Q: '--.-',
-	R: '.-.',
-	S: '...',
-	T: '-',
-	U: '..-',
-	V: '...-',
-	W: '.--',
-	X: '-..-',
-	Y: '-.--',
-	Z: '--..',
-	'0': '-----',
-	'1': '.----',
-	'2': '..---',
-	'3': '...--',
-	'4': '....-',
-	'5': '.....',
-	'6': '-....',
-	'7': '--...',
-	'8': '---..',
-	'9': '----.',
-	'.': '.-.-.-',
-	',': '--..--',
-	'?': '..--..',
-	"'": '.----.',
-	'!': '-.-.--',
-	'/': '-..-.',
-	'(': '-.--.',
-	')': '-.--.-',
-	'&': '.-...',
-	':': '---...',
-	';': '-.-.-.',
-	'=': '-...-',
-	'+': '.-.-.',
-	'-': '-....-',
-	_: '..--.-',
-	'"': '.-..-.',
-	$: '...-..-',
-	'@': '.--.-.',
-};
-
-export const MORSE_REVERSE: Record<string, string> = Object.fromEntries(
-	Object.entries(MORSE).map(([k, v]) => [v, k]),
-);
-
 export function morseEncode(text: string): string {
 	return text
 		.toUpperCase()
@@ -393,7 +334,7 @@ export function morseDecode(text: string): string {
 			word
 				.trim()
 				.split(/\s+/)
-				.map((symbol) => MORSE_REVERSE[symbol] ?? '')
+				.map((symbol) => FROM_MORSE[symbol] ?? '')
 				.join(''),
 		)
 		.join(' ');
@@ -510,7 +451,8 @@ export function railFenceEncode(text: string, rails: number): string {
 
 export function railFenceDecode(text: string, rails: number): string {
 	if (rails < 2) return text;
-	const len = text.length;
+	const chars = [...text];
+	const len = chars.length;
 	// rebuild rail pattern
 	const pattern: number[] = [];
 	let r = 0;
@@ -529,7 +471,7 @@ export function railFenceDecode(text: string, rails: number): string {
 	let idx = 0;
 	for (let k = 0; k < rails; k++) {
 		const count = rowCounts[k] ?? 0;
-		rowChars.push(text.slice(idx, idx + count).split(''));
+		rowChars.push(chars.slice(idx, idx + count));
 		idx += count;
 	}
 	const cursors: number[] = new Array<number>(rails).fill(0);
@@ -608,12 +550,10 @@ export function base32Encode(s: string): string {
 export function hexDecode(s: string): string {
 	const cleaned = s.replace(/\s+/g, '').replace(/^0x/i, '');
 	if (cleaned.length % 2 !== 0) throw new Error(HEX_LENGTH_ERROR);
+	if (!/^[0-9a-f]*$/i.test(cleaned)) throw new Error(HEX_CHARACTER_ERROR);
 	const bytes = new Uint8Array(cleaned.length / 2);
-	for (let i = 0; i < bytes.length; i++) {
-		const byte = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
-		if (Number.isNaN(byte)) throw new Error(HEX_CHARACTER_ERROR);
-		bytes[i] = byte;
-	}
+	for (let i = 0; i < bytes.length; i++)
+		bytes[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
 	return bytesToUtf8(bytes);
 }
 
@@ -1034,8 +974,6 @@ export function classifyAndDecode(input: string): Candidate[] {
 		.sort((a, b) => b.score - a.score)
 		.slice(0, 8);
 }
-
-export const CIPHER_GROUPS = ['Classical', 'Codes', 'Encodings'];
 
 export const CIPHER_OPTIONS: {
 	value: CipherId;

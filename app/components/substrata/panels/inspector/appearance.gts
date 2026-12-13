@@ -4,7 +4,10 @@ import CanonMenuCell from 'delphicanon/components/canon-menu-cell';
 import CanonRow from 'delphicanon/components/canon-row';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
-import { BLEND_OPTIONS } from 'delphitools-v2/components/substrata/blend-options';
+import {
+	BLEND_OPTIONS,
+	BLEND_TITLES,
+} from 'delphitools-v2/components/substrata/blend-options';
 import type { Layer } from 'delphitools-v2/lib/substrata/doc-model';
 import {
 	beginTransient,
@@ -12,8 +15,6 @@ import {
 	isGestureActive,
 } from 'delphitools-v2/lib/substrata/doc-store';
 import { renameLayer, setBlendModes, setOpacities } from './logic';
-
-const BLEND_TITLES = BLEND_OPTIONS.map((o) => o.label);
 
 export interface NameRowSignature {
 	Args: { layer: Layer; placeholder?: string };

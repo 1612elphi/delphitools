@@ -52,7 +52,7 @@ export const LIST_STEP = 18;
 export const BORDER_PAD = 2;
 export const DEFAULT_GUTTER = 36;
 /** Largest distance of a header or footer from the page edge. */
-export const STORY_GAP = 36;
+const STORY_GAP = 36;
 /** Space between a table cell's edge and its text. */
 export const CELL_PAD_X = 4;
 export const CELL_PAD_Y = 2;
@@ -70,9 +70,9 @@ const MAX_PASSES = 4;
 // story to body gap
 const STORY_SPACE = 6;
 /** Narrowest text beside a square float; narrower moves below it. */
-export const MIN_WRAP = 36;
+const MIN_WRAP = 36;
 /** Space between a floating image and its caption. */
-export const CAPTION_GAP = 4;
+const CAPTION_GAP = 4;
 const FIGURE: Record<string, string> = { en: 'Figure', de: 'Abbildung' };
 /** Band above notes holding the separator rule. */
 export const NOTE_RULE = 9;

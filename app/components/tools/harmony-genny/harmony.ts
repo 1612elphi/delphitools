@@ -7,7 +7,7 @@ import {
 	oklch,
 	type Rgb,
 } from 'delphicanon/lib/colour';
-import { maxOklchChroma } from 'delphitools-v2/lib/colour-maths';
+import { maxOklchChroma, wrapped } from 'delphitools-v2/lib/colour-maths';
 import { readColour } from 'delphitools-v2/components/tools/colour-atlas/atlas';
 
 /** HarmonyMode, with the web tool's descriptions and the iOS picker titles. */
@@ -88,9 +88,6 @@ export type WheelSpace = 'oklch' | 'lch' | 'hsl';
 
 export const wheelSpaces: WheelSpace[] = ['oklch', 'lch', 'hsl'];
 export const wheelSpaceNames = ['OKLCH', 'LCH', 'HSL'];
-
-/** A hue in 0..<360. */
-export const wrapped = (hue: number) => hue - 360 * Math.floor(hue / 360);
 
 /** The radial channel at the plane's edge: OKLCH chroma, CIE chroma (sRGB blue reaches 134), HSL saturation. */
 export const reach: Record<WheelSpace, number> = {

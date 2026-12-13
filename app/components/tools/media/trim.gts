@@ -31,7 +31,7 @@ export interface TrimSignature {
 	Element: HTMLDivElement;
 }
 
-const tc = (seconds: number) => formatTimestamp(seconds * 1000, '.');
+export const tc = (seconds: number) => formatTimestamp(seconds * 1000, '.');
 
 export default class Trim extends Component<TrimSignature> {
 	#origin = 0;

@@ -89,11 +89,11 @@ import {
 	withoutObjects,
 	insertBlock,
 	insertNote as insertNoteAt,
-	newId,
 	noteRefPos,
 	noteRefs,
 	renewNotes,
 } from './model';
+import { newId } from 'delphitools-v2/lib/errata/doc-model';
 import { step } from './find';
 import { closePanel, writePanel } from './view';
 import { writeStore, type WriteState, type CommitKind } from './store';

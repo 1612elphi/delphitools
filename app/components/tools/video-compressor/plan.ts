@@ -2,7 +2,7 @@ import type { Codec } from './encode';
 
 // decimal megabytes: a target holds under both MB and MiB limits
 export const MB = 1_000_000;
-export const OVERHEAD = 0.03;
+const OVERHEAD = 0.03;
 export const MIN_VIDEO_BITRATE = 64_000;
 // retry aims this far under the measured overshoot
 export const RETRY_MARGIN = 0.95;
@@ -19,7 +19,7 @@ export function formatMB(bytes: number): string {
 	// floored so a result under its target never reads as at or over it
 	const places = bytes < 10 * MB ? 2 : 1;
 	const scale = 10 ** places;
-	return `${(Math.floor((bytes / MB) * scale) / scale).toFixed(places)} MB`;
+	return `${(Math.floor(bytes / (MB / scale)) / scale).toFixed(places)} MB`;
 }
 
 /** Fallback when packet stats are missing: the whole file's rate less its audio. */

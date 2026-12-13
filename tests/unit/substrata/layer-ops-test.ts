@@ -15,9 +15,7 @@ import {
 	setSelection,
 } from 'delphitools-v2/lib/substrata/selection';
 import {
-	deleteLayer,
 	deleteLayers,
-	duplicateLayer,
 	duplicateLayers,
 	groupLayers,
 	insertAfter,
@@ -390,12 +388,6 @@ module('Unit | Substrata | layer-ops', function (hooks) {
 			duplicateLayers(['nope']);
 			assert.strictEqual(getSnapshot(), doc);
 		});
-
-		test('duplicateLayer forwards to duplicateLayers', function (assert) {
-			load([leaf('a')]);
-			duplicateLayer('a');
-			assert.strictEqual(live().layers.length, 2);
-		});
 	});
 
 	module('deleteLayers', function () {
@@ -471,12 +463,6 @@ module('Unit | Substrata | layer-ops', function (hooks) {
 			const doc = load([leaf('a')]);
 			deleteLayers([]);
 			assert.strictEqual(getSnapshot(), doc);
-		});
-
-		test('deleteLayer forwards to deleteLayers', function (assert) {
-			load([leaf('a'), leaf('b')]);
-			deleteLayer('a');
-			assert.strictEqual(tree(), 'b');
 		});
 	});
 

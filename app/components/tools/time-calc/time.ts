@@ -97,7 +97,13 @@ export function wallInZone(
 	const guess = utc(...parts);
 	const first = offsetSeconds(new Date(guess), zone);
 	const second = offsetSeconds(new Date(guess - first * 1000), zone);
-	return new Date(guess - second * 1000);
+	const at = guess - second * 1000;
+	// dst gap: take later
+	return new Date(
+		offsetSeconds(new Date(at), zone) === second
+			? at
+			: Math.max(at, guess - first * 1000),
+	);
 }
 
 function valid(reading: Reading): Reading | null {

@@ -1,8 +1,8 @@
 export type CharClass = 'digit' | 'space' | 'letter' | 'special';
 
 export const sizes = { min: 28, max: 360, start: 112, step: 4 } as const;
-export const cellPadding = 12;
-export const positionHeight = 18;
+const cellPadding = 12;
+const positionHeight = 18;
 /** Line height of the glyphs as a share of their size. */
 export const lineHeight = 1.2;
 export const padding = 16;

@@ -183,19 +183,40 @@ function boxBlur(
 	r: number,
 	horizontal: boolean,
 ): void {
-	const lines = horizontal ? height : width;
-	const len = horizontal ? width : height;
-	const step = horizontal ? 1 : width;
 	const span = 2 * r + 1;
-	for (let l = 0; l < lines; l++) {
-		const start = horizontal ? l * width : l;
-		const at = (i: number) =>
-			src[start + Math.min(len - 1, Math.max(0, i)) * step]!;
-		let sum = 0;
-		for (let i = -r; i <= r; i++) sum += at(i);
-		for (let i = 0; i < len; i++) {
-			dst[start + i * step] = Math.round(sum / span);
-			sum += at(i + r + 1) - at(i - r);
+	// integer sums: one table
+	const mean = Uint8Array.from({ length: 255 * span + 1 }, (_, s) =>
+		Math.round(s / span),
+	);
+	const last = (horizontal ? width : height) - 1;
+	if (horizontal) {
+		for (let start = 0; start < width * height; start += width) {
+			const line = src.subarray(start, start + width);
+			let sum = 0;
+			for (let i = -r; i <= r; i++)
+				sum += line[Math.min(last, Math.max(0, i))]!;
+			for (let i = 0; i <= last; i++) {
+				dst[start + i] = mean[sum]!;
+				sum +=
+					line[Math.min(last, i + r + 1)]! -
+					line[Math.max(0, i - r)]!;
+			}
+		}
+		return;
+	}
+	// rows read in order
+	const sums = new Int32Array(width);
+	for (let i = -r; i <= r; i++) {
+		const row = Math.min(last, Math.max(0, i)) * width;
+		for (let x = 0; x < width; x++) sums[x]! += src[row + x]!;
+	}
+	for (let i = 0; i <= last; i++) {
+		const out = i * width;
+		const add = Math.min(last, i + r + 1) * width;
+		const drop = Math.max(0, i - r) * width;
+		for (let x = 0; x < width; x++) {
+			dst[out + x] = mean[sums[x]!]!;
+			sums[x]! += src[add + x]! - src[drop + x]!;
 		}
 	}
 }
@@ -304,21 +325,19 @@ export function traceOutline(mask: PixelMask): Path2D {
 		Math.round(2 * y) * stride + Math.round(2 * x);
 	const segs = new Map<number, number>();
 
-	const at = (px: number, py: number) =>
-		px >= 0 &&
-		py >= 0 &&
-		px < width &&
-		py < height &&
-		data[py * width + px]! >= 128
-			? 1
-			: 0;
+	const at = (row: number, px: number) =>
+		row >= 0 && px < width && data[row + px]! >= 128 ? 1 : 0;
 	for (let cy = 0; cy <= height; cy++) {
+		const above = cy > 0 ? (cy - 1) * width : -1;
+		const below = cy < height ? cy * width : -1;
+		// reuse previous right corners
+		let left = 0;
 		for (let cx = 0; cx <= width; cx++) {
-			const cell =
-				(at(cx - 1, cy - 1) << 3) |
-				(at(cx, cy - 1) << 2) |
-				(at(cx, cy) << 1) |
-				at(cx - 1, cy);
+			const right =
+				(at(above, cx) << 2) | (at(below, cx) << 1);
+			const cell = left | right;
+			left = ((right & 4) << 1) | ((right & 2) >> 1);
+			if (cell === 0 || cell === 15) continue;
 			for (const [from, to] of MS_SEGMENTS[cell]!) {
 				const p = edgePoint(cx, cy, from);
 				const q = edgePoint(cx, cy, to);

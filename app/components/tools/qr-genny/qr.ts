@@ -43,6 +43,13 @@ export function qrMode(data: string): 'Numeric' | 'Alphanumeric' | 'Byte' {
 	return 'Byte';
 }
 
+/** `data` as one char per UTF-8 byte; byte mode writes the low byte of each char. */
+export function utf8Chars(data: string): string {
+	return Array.from(new TextEncoder().encode(data), (byte) =>
+		String.fromCharCode(byte),
+	).join('');
+}
+
 let cached: { key: string; matrix: boolean[][] | undefined } | undefined;
 
 /** The module matrix qr-code-styling encodes; none when `data` does not fit a QR code. */
@@ -55,7 +62,7 @@ export function qrMatrix(
 	let matrix: boolean[][] | undefined;
 	try {
 		const qr = qrcode(0, level);
-		qr.addData(data, qrMode(data));
+		qr.addData(utf8Chars(data), qrMode(data));
 		qr.make();
 		const n = qr.getModuleCount();
 		matrix = Array.from({ length: n }, (_, r) =>

@@ -1,3 +1,5 @@
+import { META as PARSED_META } from 'delphitools-v2/lib/recipe-parse';
+
 export type SyntaxKind =
 	| 'meta'
 	| 'value'
@@ -15,7 +17,8 @@ export interface Run {
 	kind: SyntaxKind | null;
 }
 
-const META = /^(\s*)(title|serves|units)(\s*:)(.*)$/i;
+// `.` stops at \r
+const META = /^(\s*)(title|serves|units)(\s*:)([\s\S]*)$/i;
 const DISCARD = /^x(\s|$)/;
 const PREP = ' / ';
 
@@ -76,7 +79,7 @@ function line(raw: string, started: boolean): [Run[], boolean] {
 	];
 	if (body.startsWith('>'))
 		return [[lead, { text: raw.slice(at), kind: 'note' }], started];
-	const meta = !started && raw.match(META);
+	const meta = !started && PARSED_META.test(body) && raw.match(META);
 	if (meta)
 		return [
 			[

@@ -8,6 +8,7 @@ import {
 import { zipFiles } from 'delphitools-v2/lib/zip-files';
 import type { Conversion, Setting, Values } from './convert';
 import {
+	DELIMITERS,
 	acyclic,
 	csvToRecords,
 	htmlTable,
@@ -246,7 +247,6 @@ const toml = async (value: unknown) =>
 	);
 
 const INDENTS = [2, 4, '\t', 0];
-const CSV_DELIMITERS = [',', ';', '\t'];
 const delimiterSetting: Setting = {
 	id: 'delimiter',
 	label: 'Delimiter',
@@ -256,7 +256,7 @@ const delimiterSetting: Setting = {
 	nerd: true,
 };
 const delimiterOf = (values: Values) =>
-	CSV_DELIMITERS[values['delimiter'] as number]!;
+	DELIMITERS[values['delimiter'] as number]!;
 const csvOf = (value: unknown, values: Values) => {
 	const { columns, rows } = tableOf(value);
 	return writeCsv([columns, ...rows], delimiterOf(values));

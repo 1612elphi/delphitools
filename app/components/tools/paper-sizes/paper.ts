@@ -314,7 +314,9 @@ export function mediaBox(source: string): [number, number] | undefined {
 		number,
 		number,
 	];
-	return [Math.abs(x1 - x0), Math.abs(y1 - y0)];
+	const box: [number, number] = [Math.abs(x1 - x0), Math.abs(y1 - y0)];
+	// regex admits non-numbers
+	return box.every(Number.isFinite) ? box : undefined;
 }
 
 /** A query for a page `points` in PDF points, in whole millimetres. */

@@ -1,4 +1,5 @@
 import {
+	fixed,
 	hexToRgb,
 	rgbToHsl,
 	rgbToHsv,
@@ -65,11 +66,11 @@ export function formatColour(hex: string, notation: ColourNotation): string {
 		}
 		case 'lab': {
 			const [l, a, b] = xyzToLab(...rgbToXyz(...rgb));
-			return `lab(${l.toFixed(2)} ${a.toFixed(2)} ${b.toFixed(2)})`;
+			return `lab(${fixed(l, 2)} ${fixed(a, 2)} ${fixed(b, 2)})`;
 		}
 		case 'oklab': {
 			const [l, a, b] = rgbToOklab(...rgb);
-			return `oklab(${l.toFixed(4)} ${a.toFixed(4)} ${b.toFixed(4)})`;
+			return `oklab(${fixed(l, 4)} ${fixed(a, 4)} ${fixed(b, 4)})`;
 		}
 		case 'oklch': {
 			const [l, c, h] = rgbToOklch(...rgb);

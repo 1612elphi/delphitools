@@ -71,23 +71,30 @@ export function applyGradeToImageData(
 ): void {
 	const { lift, gain, gamma, sat } = grade;
 	const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-	for (let i = 0; i < data.length; i += 4) {
-		const graded = [0, 0, 0];
-		for (let k = 0; k < 3; k++) {
-			const v = data[i + k]! / 255;
-			graded[k] = Math.pow(
+	// curve is per-byte
+	const [red, green, blue] = [0, 1, 2].map((k) =>
+		Float64Array.from({ length: 256 }, (_, byte) => {
+			const v = byte / 255;
+			return Math.pow(
 				clamp01(v * gain[k]! + lift[k]! * (1 - v)),
 				gamma[k]!,
 			);
-		}
-		const lum =
-			graded[0]! * 0.2126 +
-			graded[1]! * 0.7152 +
-			graded[2]! * 0.0722;
-		for (let k = 0; k < 3; k++) {
-			const c = clamp01(lum + (graded[k]! - lum) * sat);
-			data[i + k]! += (c * 255 - data[i + k]!) * intensity;
-		}
+		}),
+	) as [Float64Array, Float64Array, Float64Array];
+	for (let i = 0; i < data.length; i += 4) {
+		const r = red[data[i]!]!;
+		const g = green[data[i + 1]!]!;
+		const b = blue[data[i + 2]!]!;
+		const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+		data[i]! +=
+			(clamp01(lum + (r - lum) * sat) * 255 - data[i]!) *
+			intensity;
+		data[i + 1]! +=
+			(clamp01(lum + (g - lum) * sat) * 255 - data[i + 1]!) *
+			intensity;
+		data[i + 2]! +=
+			(clamp01(lum + (b - lum) * sat) * 255 - data[i + 2]!) *
+			intensity;
 	}
 }
 

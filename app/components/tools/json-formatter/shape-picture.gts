@@ -21,7 +21,7 @@ interface ShapePictureSignature {
 	};
 }
 
-export const rowHeight = 26;
+const rowHeight = 26;
 
 export const shapeHeight = (levels: number) => 52 + levels * rowHeight;
 

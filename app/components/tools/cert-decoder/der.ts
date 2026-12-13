@@ -5,7 +5,6 @@ export interface Tlv {
 	whole: Uint8Array;
 }
 
-export const SEQUENCE = 0x30;
 export const OID = 0x06;
 export const BOOLEAN = 0x01;
 export const INTEGER = 0x02;

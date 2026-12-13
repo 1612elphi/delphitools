@@ -1,13 +1,8 @@
 import { createPandocInstance } from './pandoc-core.js';
-import type {
-	PandocInstance,
-	PandocConvertResult,
-	PandocQueryOptions,
-} from './pandoc-core.js';
+import type { PandocInstance } from './pandoc-core.js';
 
 type InMessage =
 	| { type: 'init'; wasm: ArrayBuffer }
-	| { type: 'query'; id: number; options: PandocQueryOptions }
 	| {
 			type: 'convert';
 			id: number;
@@ -59,28 +54,16 @@ async function handleMessage(msg: InMessage): Promise<void> {
 	}
 
 	try {
-		if (msg.type === 'query') {
-			const data = instance.query(msg.options);
-			self.postMessage({
-				type: 'result',
-				id: msg.id,
-				ok: true,
-				data,
-			});
-		} else if (msg.type === 'convert') {
-			const data: PandocConvertResult =
-				await instance.convert(
-					msg.options,
-					msg.stdin,
-					msg.files,
-				);
-			self.postMessage({
-				type: 'result',
-				id: msg.id,
-				ok: true,
-				data,
-			});
-		}
+		self.postMessage({
+			type: 'result',
+			id: msg.id,
+			ok: true,
+			data: await instance.convert(
+				msg.options,
+				msg.stdin,
+				msg.files,
+			),
+		});
 	} catch (err) {
 		self.postMessage({
 			type: 'result',

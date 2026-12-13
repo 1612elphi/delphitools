@@ -10,7 +10,6 @@ import {
 } from 'delphitools-v2/lib/substrata/colour-ring/geometry';
 import {
 	ColourLibrary,
-	namedSwatches,
 	swatchFor,
 } from 'delphitools-v2/lib/substrata/colour-ring/library';
 import {
@@ -313,8 +312,6 @@ module('Unit | Substrata | colour ring model', function () {
 			ColourLibrary.palettes.columns[0]!.label,
 			'Classic',
 		);
-		assert.strictEqual(namedSwatches.get('#f46d57')?.code, 'A00');
-		assert.strictEqual(namedSwatches.get('#35377c')?.code, 'IKB');
 		assert.deepEqual(swatchFor('#123456ff'), {
 			code: '123456',
 			name: '',

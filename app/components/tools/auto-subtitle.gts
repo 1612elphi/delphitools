@@ -25,7 +25,6 @@ import { peakBuckets } from 'delphitools-v2/components/tools/media/frames';
 import LanguagePick from 'delphitools-v2/components/tools/auto-subtitle/language-pick';
 import Picture from 'delphitools-v2/components/tools/auto-subtitle/picture';
 import {
-	MIME,
 	altered,
 	failure,
 	output,
@@ -43,6 +42,7 @@ import {
 import { downloadText } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
+	MIME,
 	parseSubtitles,
 	type Cue,
 	type SubtitleFormat,

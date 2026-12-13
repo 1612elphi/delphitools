@@ -16,7 +16,6 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
-import { formatTimestamp } from 'delphitools-v2/lib/subtitles';
 import {
 	applyFades,
 	AudioIntake,
@@ -35,6 +34,7 @@ import Strips, {
 } from 'delphitools-v2/components/tools/media/strips';
 import Transport from 'delphitools-v2/components/tools/media/transport';
 import Trim, {
+	tc,
 	type TrimEdge,
 } from 'delphitools-v2/components/tools/media/trim';
 import {
@@ -55,7 +55,6 @@ import './audio-trimmer/audio-trimmer.css';
 const ACCEPT = acceptAttr(AUDIO_ACCEPT);
 const DROP_PROMPT = 'Drop an audio file here or click to upload';
 const EXPORT_ERROR = "Couldn't write the trimmed file.";
-const tc = (seconds: number) => formatTimestamp(seconds * 1000, '.');
 const fixed = (seconds: number) => seconds.toFixed(2);
 const noFrames: string[] = [];
 

@@ -23,7 +23,7 @@ interface DitherTilesSignature {
 	Element: HTMLDivElement;
 }
 
-export const TILE_SIDE = 96;
+const TILE_SIDE = 96;
 
 const PORTRAITS: Record<DitherAlgorithm, string> = {
 	'floyd-steinberg': '/dither/floyd.webp',
@@ -43,7 +43,7 @@ const COLOUR_PORTRAITS: Partial<Record<DitherAlgorithm, string>> = {
 	burkes: '/dither/david-colour.webp',
 };
 
-const is = (a: unknown, b: unknown) => a === b;
+export const is = (a: unknown, b: unknown) => a === b;
 const previewOf = (previews: DitherPreviews, id: DitherAlgorithm) =>
 	previews[id];
 

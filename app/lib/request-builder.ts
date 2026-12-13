@@ -37,7 +37,11 @@ export function fullUrl(spec: RequestSpec): string {
 		)
 		.join('&');
 	if (!extra) return spec.url;
-	return spec.url + (spec.url.includes('?') ? '&' : '?') + extra;
+	// query precedes fragment
+	const hash = spec.url.indexOf('#');
+	const base = hash < 0 ? spec.url : spec.url.slice(0, hash);
+	const fragment = hash < 0 ? '' : spec.url.slice(hash);
+	return base + (base.includes('?') ? '&' : '?') + extra + fragment;
 }
 
 export function toCurl(spec: RequestSpec): string {

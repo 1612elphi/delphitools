@@ -72,6 +72,7 @@ function widestAxis(box: Bucket[]): [number, number] {
 
 function medianCut(buckets: Bucket[], target: number): Bucket[][] {
 	const boxes: Bucket[][] = [buckets];
+	const spreads = [widestAxis(buckets)];
 
 	while (boxes.length < target) {
 		let chosen = -1;
@@ -79,9 +80,8 @@ function medianCut(buckets: Bucket[], target: number): Bucket[][] {
 		let widest = 0;
 
 		for (let i = 0; i < boxes.length; i++) {
-			const box = boxes[i]!;
-			if (box.length < 2) continue;
-			const [axis, spread] = widestAxis(box);
+			if (boxes[i]!.length < 2) continue;
+			const [axis, spread] = spreads[i]!;
 			if (spread > widest) {
 				widest = spread;
 				chosen = i;
@@ -92,8 +92,11 @@ function medianCut(buckets: Bucket[], target: number): Bucket[][] {
 
 		const box = boxes[chosen]!;
 		box.sort(
-			(a, b) =>
-				channel(a, chosenAxis) - channel(b, chosenAxis),
+			chosenAxis === 0
+				? (a, b) => a.r - b.r
+				: chosenAxis === 1
+					? (a, b) => a.g - b.g
+					: (a, b) => a.b - b.b,
 		);
 
 		const total = box.reduce(
@@ -110,7 +113,10 @@ function medianCut(buckets: Bucket[], target: number): Bucket[][] {
 			}
 		}
 
-		boxes.splice(chosen, 1, box.slice(0, split), box.slice(split));
+		const low = box.slice(0, split);
+		const high = box.slice(split);
+		boxes.splice(chosen, 1, low, high);
+		spreads.splice(chosen, 1, widestAxis(low), widestAxis(high));
 	}
 
 	return boxes;
@@ -123,6 +129,10 @@ interface Quantised {
 	tableSize: number;
 }
 
+// 5-6-5 fits 16 bits
+const pack = (r: number, g: number, b: number) =>
+	((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+
 function quantise(
 	rgba: Uint8ClampedArray,
 	pixels: number,
@@ -132,7 +142,8 @@ function quantise(
 	const [mr, mg, mb] = MASKS[mode];
 	const alphaAware = mode === 'rgba4444';
 
-	const histogram = new Map<number, Bucket>();
+	const counts = new Int32Array(1 << 16);
+	const seen: number[] = [];
 	let anyTransparent = false;
 
 	for (let p = 0; p < pixels; p++) {
@@ -141,23 +152,30 @@ function quantise(
 			anyTransparent = true;
 			continue;
 		}
-		const r = rgba[i]! & mr;
-		const g = rgba[i + 1]! & mg;
-		const b = rgba[i + 2]! & mb;
-		const key = (r << 16) | (g << 8) | b;
-		const bucket = histogram.get(key);
-		if (bucket) bucket.count++;
-		else histogram.set(key, { r, g, b, count: 1 });
+		const key = pack(
+			rgba[i]! & mr,
+			rgba[i + 1]! & mg,
+			rgba[i + 2]! & mb,
+		);
+		if (counts[key]!++ === 0) seen.push(key);
 	}
 
 	const wanted = Math.max(1, maxColours - (anyTransparent ? 1 : 0));
 	const boxes =
-		histogram.size === 0
+		seen.length === 0
 			? [[{ r: 0, g: 0, b: 0, count: 1 }]]
-			: medianCut([...histogram.values()], wanted);
+			: medianCut(
+					seen.map((key) => ({
+						r: (key >> 11) << 3,
+						g: ((key >> 5) & 63) << 2,
+						b: (key & 31) << 3,
+						count: counts[key]!,
+					})),
+					wanted,
+				);
 
 	const palette: number[] = [];
-	const colourToIndex = new Map<number, number>();
+	const colourToIndex = new Uint8Array(1 << 16);
 
 	boxes.forEach((box, index) => {
 		let weight = 0;
@@ -169,10 +187,8 @@ function quantise(
 			r += bucket.r * bucket.count;
 			g += bucket.g * bucket.count;
 			b += bucket.b * bucket.count;
-			colourToIndex.set(
-				(bucket.r << 16) | (bucket.g << 8) | bucket.b,
-				index,
-			);
+			const key = pack(bucket.r, bucket.g, bucket.b);
+			colourToIndex[key] = index;
 		}
 		palette.push(
 			Math.round(r / weight),
@@ -195,15 +211,20 @@ function quantise(
 			indices[p] = transparentIndex;
 			continue;
 		}
-		const key =
-			((rgba[i]! & mr) << 16) |
-			((rgba[i + 1]! & mg) << 8) |
-			(rgba[i + 2]! & mb);
-		indices[p] = colourToIndex.get(key) ?? 0;
+		const key = pack(
+			rgba[i]! & mr,
+			rgba[i + 1]! & mg,
+			rgba[i + 2]! & mb,
+		);
+		indices[p] = colourToIndex[key]!;
 	}
 
 	return { palette, indices, transparentIndex, tableSize };
 }
+
+// liveness check avoids clearing
+let codeOf: Uint16Array | undefined;
+let keyOf: Int32Array | undefined;
 
 function lzw(
 	indices: Uint8Array,
@@ -211,11 +232,16 @@ function lzw(
 ): Uint8Array<ArrayBuffer> {
 	const clearCode = 1 << minCodeSize;
 	const endCode = clearCode + 1;
-	const out = new Bytes();
+	// worst-case output bound
+	const out = new Uint8Array(
+		(indices.length + (indices.length >> 8) + 4) * 2,
+	);
+	let length = 0;
+	const codes = (codeOf ??= new Uint16Array(MAX_CODE << 8));
+	const keys = (keyOf ??= new Int32Array(MAX_CODE));
 
 	let codeSize = minCodeSize + 1;
 	let next = endCode + 1;
-	let table = new Map<number, number>();
 
 	let accumulator = 0;
 	let bits = 0;
@@ -224,7 +250,7 @@ function lzw(
 		accumulator |= code << bits;
 		bits += codeSize;
 		while (bits >= 8) {
-			out.push(accumulator & 0xff);
+			out[length++] = accumulator & 0xff;
 			accumulator >>= 8;
 			bits -= 8;
 		}
@@ -236,29 +262,31 @@ function lzw(
 	for (let i = 1; i < indices.length; i++) {
 		const suffix = indices[i]!;
 		const key = (prefix << 8) | suffix;
-		const known = table.get(key);
-		if (known !== undefined) {
+		const known = codes[key]!;
+		if (known > endCode && known < next && keys[known] === key) {
 			prefix = known;
 			continue;
 		}
 		emit(prefix);
 		if (next === MAX_CODE) {
 			emit(clearCode);
-			table = new Map();
 			next = endCode + 1;
 			codeSize = minCodeSize + 1;
 		} else {
-			table.set(key, next++);
+			keys[next] = key;
+			codes[key] = next++;
 			if (next > 1 << codeSize && codeSize < 12) codeSize++;
 		}
 		prefix = suffix;
 	}
 
 	emit(prefix);
+	// decoders widen on fill
+	if (next === 1 << codeSize && codeSize < 12) codeSize++;
 	emit(endCode);
-	if (bits > 0) out.push(accumulator & 0xff);
+	if (bits > 0) out[length++] = accumulator & 0xff;
 
-	return out.bytes;
+	return out.subarray(0, length);
 }
 
 function writePalette(out: Bytes, palette: number[], tableSize: number) {

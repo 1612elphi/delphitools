@@ -139,7 +139,6 @@ export function formatScientific(value: number): string {
 		return value.toPrecision(10).replace(/\.?0+$/, '');
 	}
 
-	const exp = Math.floor(Math.log10(absValue));
-	const mantissa = value / Math.pow(10, exp);
-	return `${mantissa.toPrecision(6).replace(/\.?0+$/, '')} × 10^${exp}`;
+	const [mantissa, exp] = value.toExponential(5).split('e');
+	return `${mantissa!.replace(/\.?0+$/, '')} × 10^${Number(exp)}`;
 }

@@ -61,7 +61,6 @@ export function filesForFamilies(families: FamilyId[]): string[] {
 }
 
 const loading = new Map<string, Promise<void>>();
-const bytes = new Map<string, Uint8Array>();
 const fonts = new Map<string, Mupdf.Font>();
 
 async function load(file: string) {
@@ -72,7 +71,6 @@ async function load(file: string) {
 	document.fonts.add(await face.load());
 	const mupdf = await getMupdf();
 	fonts.set(file, new mupdf.Font(file, data));
-	bytes.set(file, data);
 }
 
 export async function ensureFonts(files: string[]): Promise<void> {
@@ -95,7 +93,6 @@ function loaded<T>(map: Map<string, T>, file: string): T {
 	return value;
 }
 
-export const fontBytes = (file: string) => loaded(bytes, file);
 export const mupdfFont = (file: string) => loaded(fonts, file);
 
 interface Face {

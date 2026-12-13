@@ -311,10 +311,6 @@ export function duplicateLayers(ids: readonly string[]): void {
 	setSelection(pairs.map((p) => p.copy.id));
 }
 
-export function duplicateLayer(id: string): void {
-	duplicateLayers([id]);
-}
-
 export function deleteLayers(ids: readonly string[]): void {
 	if (ids.length === 0) return;
 	const idSet = new Set(ids);
@@ -324,10 +320,6 @@ export function deleteLayers(ids: readonly string[]): void {
 	});
 	const doc = getSnapshot();
 	if (doc) pruneSelection(new Set(collectIds(doc.layers)));
-}
-
-export function deleteLayer(id: string): void {
-	deleteLayers([id]);
 }
 
 /** groups keep identity transforms */
@@ -496,7 +488,7 @@ export function moveLayer(
 		curList &&
 		(parentIdOf(doc.layers, id) ?? null) === newParentId &&
 		curList.findIndex((l) => l.id === id) ===
-			Math.min(index, curList.length - 1)
+			Math.max(0, Math.min(index, curList.length - 1))
 	) {
 		return;
 	}
@@ -594,26 +586,32 @@ export function setSiblingOrder(
 	orderedIds: string[],
 ): void {
 	update((doc) => {
-		const reorder = (list: Layer[]): Layer[] => {
-			const byId = new Map(list.map((l) => [l.id, l]));
-			const next = orderedIds
-				.map((id) => byId.get(id))
-				.filter((l): l is Layer => l !== undefined);
-			return next.length === list.length ? next : list;
-		};
-		if (parentId === null) {
-			const layers = reorder(doc.layers);
-			return layers === doc.layers
-				? doc
-				: { ...doc, layers, updatedAt: Date.now() };
+		let list = doc.layers;
+		if (parentId !== null) {
+			const parent = findLayer(doc.layers, parentId);
+			if (!parent || !isGroup(parent)) return doc;
+			list = parent.children;
 		}
-		const layers = mapLayerInTree(doc.layers, parentId, (g) =>
-			isGroup(g)
-				? { ...g, children: reorder(g.children) }
-				: g,
-		);
-		return layers === doc.layers
-			? doc
-			: { ...doc, layers, updatedAt: Date.now() };
+		const byId = new Map(list.map((l) => [l.id, l]));
+		const next = orderedIds
+			.map((id) => byId.get(id))
+			.filter((l): l is Layer => l !== undefined);
+		if (
+			next.length !== list.length ||
+			new Set(next).size !== list.length
+		)
+			return doc;
+		const layers =
+			parentId === null
+				? next
+				: mapLayerInTree(doc.layers, parentId, (g) =>
+						isGroup(g)
+							? {
+									...g,
+									children: next,
+								}
+							: g,
+					);
+		return { ...doc, layers, updatedAt: Date.now() };
 	});
 }

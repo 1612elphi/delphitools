@@ -14,7 +14,7 @@ export const CROP_RATIOS: readonly { title: string; ratio: number | null }[] = [
 ];
 
 // layer pixels, the web's CROP_MIN
-export const CROP_MIN = 8;
+const CROP_MIN = 8;
 
 interface Dims {
 	width: number;

@@ -22,7 +22,7 @@ export const blur = 50;
 /** The blurred photo is drawn this much larger than the box, so its soft edges stay outside. */
 export const overscan = 1.2;
 /** The gradient's second stop, per channel. */
-export const falloff = -30;
+const falloff = -30;
 // ponytail: long side capped at 8192, as iOS; the web tool capped only the width
 export const longestSide = 8192;
 export const minWidth = 100;

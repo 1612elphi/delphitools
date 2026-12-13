@@ -9,10 +9,10 @@ import {
 	modes,
 	monochromatic,
 	ringColour,
-	wrapped,
 	type Parts,
 	type WheelSpace,
 } from 'delphitools-v2/components/tools/harmony-genny/harmony';
+import { wrapped } from 'delphitools-v2/lib/colour-maths';
 
 interface WheelSignature {
 	Args: {

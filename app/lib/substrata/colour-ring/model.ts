@@ -7,6 +7,7 @@ import {
 } from 'delphitools-v2/lib/substrata/layout-storage';
 import type { Layer, SubstrataDoc } from '../doc-model';
 import { SwatchRows, parseHex, toHex } from './geometry';
+import { clamp01 } from './motion';
 
 /** sRGB channels 0...1 and alpha */
 export interface RingColour {
@@ -99,8 +100,6 @@ export const CHANNEL_NAMES: Record<SliderMode, string[]> = {
 
 /** Lab's a and b run over ±100 on the track, which holds sRGB */
 const LAB_REACH = 100;
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** each channel as a 0...1 position along its track */
 export function channels(mode: SliderMode, c: RingColour): number[] {

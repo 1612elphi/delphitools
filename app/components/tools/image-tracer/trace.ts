@@ -267,7 +267,7 @@ export const palette = (vectors: TraceVectors): Rgb[] =>
 		.filter((layer) => layer.opacity > 0 && layer.paths > 0)
 		.map(({ rgb }) => [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255]);
 
-export const OUTLINE_VALUE_LIMIT = 48;
+const OUTLINE_VALUE_LIMIT = 48;
 export const OUTLINE_LINE_LIMIT = 240;
 
 const cut = (text: string) =>

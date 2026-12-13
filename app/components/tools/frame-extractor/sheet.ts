@@ -2,7 +2,7 @@ import { resolveDuration, seekTo } from 'delphitools-v2/lib/video';
 import { formatTimestamp } from 'delphitools-v2/lib/subtitles';
 
 // iOS AVEditFrames: 4 columns of 320 px thumbs, 22 px label bars
-export const sheetColumns = 4;
+const sheetColumns = 4;
 const thumbWidth = 320;
 const labelHeight = 22;
 

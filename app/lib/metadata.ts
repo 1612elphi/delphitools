@@ -51,8 +51,14 @@ function ascii(bytes: Uint8Array): string {
 
 function bytesIndexOf(data: Uint8Array, needle: string): number {
 	const last = data.length - needle.length;
-	outer: for (let i = 0; i <= last; i++) {
-		for (let j = 0; j < needle.length; j++)
+	const first = needle.charCodeAt(0);
+	// native indexOf skips ahead
+	outer: for (
+		let i = data.indexOf(first);
+		i !== -1 && i <= last;
+		i = data.indexOf(first, i + 1)
+	) {
+		for (let j = 1; j < needle.length; j++)
 			if (data[i + j] !== needle.charCodeAt(j))
 				continue outer;
 		return i;
@@ -837,11 +843,7 @@ function forGifBlocks(
 				if (id === 'XMP Data') visit('xmp', i, end);
 				i = end;
 			} else {
-				// gce has fixed length
-				i =
-					label === 0xf9
-						? i + 2 + 5
-						: subBlocksEnd(data, i + 2);
+				i = subBlocksEnd(data, i + 2);
 			}
 		} else if (introducer === 0x2c) {
 			// skip image data blocks
@@ -895,10 +897,7 @@ function stripGif(data: Uint8Array): StripResult {
 			continue;
 		}
 		if (introducer === 0x21) {
-			const end =
-				data[i + 1] === 0xf9
-					? i + 2 + 5
-					: subBlocksEnd(data, i + 2);
+			const end = subBlocksEnd(data, i + 2);
 			parts.push(data.slice(i, end));
 			i = end;
 			continue;

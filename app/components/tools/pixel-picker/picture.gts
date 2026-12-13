@@ -7,6 +7,7 @@ import CanonLoupe from 'delphicanon/components/canon-loupe';
 import grabPan from 'delphicanon/modifiers/canon-grab-pan';
 import type { Rgb } from 'delphicanon/lib/colour';
 import Slot from 'delphitools-v2/components/tools/media/slot';
+import { arrows } from 'delphitools-v2/lib/crop-rect';
 import {
 	clampPixel,
 	contains,
@@ -36,12 +37,6 @@ interface PixelPictureSignature {
 
 const loupeRadius = 7;
 const loupeSides = { min: 84, max: 128 };
-const keySteps: Record<string, Point> = {
-	ArrowLeft: { x: -1, y: 0 },
-	ArrowRight: { x: 1, y: 0 },
-	ArrowUp: { x: 0, y: -1 },
-	ArrowDown: { x: 0, y: 1 },
-};
 
 type Grab = { kind: 'image' | 'lens'; from: Point; at: Point };
 
@@ -237,7 +232,7 @@ export default class PixelPicture extends Component<PixelPictureSignature> {
 			this.args.onPick();
 			return;
 		}
-		const step = keySteps[event.key];
+		const step = arrows[event.key];
 		if (!step) return;
 		event.preventDefault();
 		const by = event.shiftKey ? 10 : 1;

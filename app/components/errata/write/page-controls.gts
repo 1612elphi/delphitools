@@ -56,7 +56,13 @@ import {
 } from './format-bar';
 import { DEFAULT_GUTTER } from 'delphitools-v2/lib/errata/write/layout';
 import { FIELDS } from './insert-menu';
-import SetupPanel, { PAPER_MAX, PAPER_MIN } from './setup-panel';
+import SetupPanel, {
+	COLUMNS,
+	MARGINS,
+	ORIENTATIONS,
+	PAPER_MAX,
+	PAPER_MIN,
+} from './setup-panel';
 import TableMenu from './table-menu';
 
 export const isolate = modifier((el: HTMLElement) => {
@@ -80,7 +86,6 @@ const drawer = modifier((el: HTMLElement, [open]: [boolean]) => {
 });
 
 type TabId = 'paper' | 'margins' | 'columns';
-type Side = 'top' | 'bottom' | 'left' | 'right';
 
 const TABS: [TabId, string][] = [
 	['paper', 'Paper'],
@@ -89,16 +94,6 @@ const TABS: [TabId, string][] = [
 ];
 
 const PRESETS = MARGIN_PRESETS.map(([value]) => ({ value }));
-const SIDES: { side: Side; title: string }[] = [
-	{ side: 'top', title: 'Top' },
-	{ side: 'bottom', title: 'Bottom' },
-	{ side: 'left', title: 'Left' },
-	{ side: 'right', title: 'Right' },
-];
-const ORIENTATIONS = [
-	{ value: 'portrait', label: 'Portrait' },
-	{ value: 'landscape', label: 'Landscape' },
-] as const;
 const GUIDES: { value: MarginGuide; label: string }[] = [
 	{ value: 'off', label: 'Off' },
 	{ value: 'border', label: 'Box' },
@@ -106,7 +101,6 @@ const GUIDES: { value: MarginGuide; label: string }[] = [
 ];
 const PREVIEW_W = 104;
 const PREVIEW_H = 120;
-const COLUMNS = [1, 2, 3].map((value) => ({ value }));
 
 export class PageTabs extends SetupPanel {
 	@tracked pane: TabId | null = null;
@@ -257,7 +251,7 @@ export class PageTabs extends SetupPanel {
 						data-pane="preset"
 					/>
 					<div class="err-marg">
-						{{#each SIDES as |m|}}
+						{{#each MARGINS as |m|}}
 							<div
 								class="err-marg-{{m.side}}"
 							>

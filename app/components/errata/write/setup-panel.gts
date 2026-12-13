@@ -42,7 +42,7 @@ type Side = keyof Setup['margins'];
 export const PAPER_MIN = 50;
 export const PAPER_MAX = 1200;
 
-const ORIENTATIONS = [
+export const ORIENTATIONS = [
 	{ value: 'portrait', label: 'Portrait' },
 	{ value: 'landscape', label: 'Landscape' },
 ] as const;
@@ -53,21 +53,21 @@ const VALIGNS = [
 	{ value: 'bottom', label: 'Bottom' },
 ] as const;
 
-const COLUMNS = [1, 2, 3].map((value) => ({ value }));
+export const COLUMNS = [1, 2, 3].map((value) => ({ value }));
 
 const LANGS = [
 	{ value: 'en', label: 'EN' },
 	{ value: 'de', label: 'DE' },
 ] as const;
 
-const MARGINS: { side: Side; title: string }[] = [
+export const MARGINS: { side: Side; title: string }[] = [
 	{ side: 'top', title: 'Top' },
 	{ side: 'bottom', title: 'Bottom' },
 	{ side: 'left', title: 'Left' },
 	{ side: 'right', title: 'Right' },
 ];
 
-const mm = (pt: number) => Math.round((pt / MM_TO_POINTS) * 10) / 10;
+export const mm = (pt: number) => Math.round((pt / MM_TO_POINTS) * 10) / 10;
 
 export default class SetupPanel extends Component {
 	state = new TrackedExternal(writeStore.subscribe, writeStore.get);

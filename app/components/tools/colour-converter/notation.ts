@@ -9,6 +9,7 @@ import {
 	type SolidSpace,
 } from 'delphicanon/lib/colour-space';
 import { readColour } from 'delphitools-v2/components/tools/colour-atlas/atlas';
+import { fixed, wrapped } from 'delphitools-v2/lib/colour-maths';
 
 /** Channel symbols, in `channels` order. */
 export const letters: Record<SolidSpace, string[]> = {
@@ -37,9 +38,6 @@ export const examples: Record<SolidSpace, string> = {
 const isHue = (channel: SolidChannel) =>
 	channel.min === 0 && channel.max === 360;
 
-/** A hue in 0..<360. */
-export const wrapped = (hue: number) => hue - 360 * Math.floor(hue / 360);
-
 /** Channel values for a point on the solid, in `channels` order and units. */
 export function valuesAt(point: SolidPoint, space: SolidSpace): number[] {
 	return channels(space).map((channel) => {
@@ -64,12 +62,6 @@ export const valuesOf = (colour: Rgb, space: SolidSpace) =>
 
 export const colourOf = (values: number[], space: SolidSpace) =>
 	colourAt(space, pointOf(values, space));
-
-/** `decimals` places, without a minus on zero. */
-export function fixed(value: number, decimals: number): string {
-	const text = value.toFixed(decimals);
-	return /^-[0.]+$/.test(text) ? text.slice(1) : text;
-}
 
 export function format(values: number[], space: SolidSpace): string {
 	const [a = 0, b = 0, c = 0] = values;
@@ -171,9 +163,10 @@ export function read(text: string, space: SolidSpace): number[] | undefined {
 		const named = functions[call[1]!];
 		const values = named && channelValues(call[2]!, named, true);
 		if (!named || !values) return undefined;
-		return named === space
-			? values
-			: valuesOf(colourOf(values, named), space);
+		if (named === space) return values;
+		// huge channels overflow conversion
+		const converted = valuesOf(colourOf(values, named), space);
+		return converted.every(Number.isFinite) ? converted : undefined;
 	}
 	if (/[ ,/%]/.test(trimmed))
 		return channelValues(
@@ -182,7 +175,8 @@ export function read(text: string, space: SolidSpace): number[] | undefined {
 			!trimmed.includes(' ') || trimmed.includes(', '),
 		);
 	const colour = readColour(trimmed);
-	return colour && valuesOf(colour, space);
+	const converted = colour && valuesOf(colour, space);
+	return converted?.every(Number.isFinite) ? converted : undefined;
 }
 
 const inGamut = (colour: Rgb) =>

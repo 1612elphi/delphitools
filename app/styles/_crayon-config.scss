@@ -46,10 +46,3 @@
 			"delphi-sage": #93a98d
 		)
 );
-
-/// class dark mode
-@mixin dark {
-	html.dark & {
-		@content;
-	}
-}

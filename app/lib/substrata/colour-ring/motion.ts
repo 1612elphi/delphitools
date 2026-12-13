@@ -10,7 +10,7 @@ export const SWIVEL = 0.18;
 /** columns this far either side of the quarter still reach the screen past the hub's corner */
 export const DRAWN: readonly [number, number] = [-25, 115];
 /** most rows in any library (FREETONE's), for how long the stagger runs */
-export const DEEPEST_ROWS = 18;
+const DEEPEST_ROWS = 18;
 
 export const ARRIVAL_TOTAL =
 	ARRIVAL.sweep + DEEPEST_ROWS * ARRIVAL.row + ARRIVAL.flight;
@@ -20,7 +20,7 @@ export const DEPARTURE_TOTAL =
 	DEPARTURE.flight +
 	DEPARTURE.linger;
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** the stagger: columns later the further round from the drawn edge, rows later the further out */
 export function delay(

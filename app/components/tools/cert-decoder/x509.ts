@@ -404,8 +404,9 @@ function block(
 	try {
 		return { start, end, cert: decode(base64) };
 	} catch (error) {
+		// plain errors are ours
 		const known =
-			error instanceof Error && !(error instanceof TypeError);
+			error instanceof Error && error.constructor === Error;
 		return { start, end, error: known ? error.message : 'Bad DER' };
 	}
 }

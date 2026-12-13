@@ -4,7 +4,7 @@ import {
 	type Cue,
 } from 'delphitools-v2/lib/subtitles';
 
-const DELIMITERS = [',', ';', '\t'];
+export const DELIMITERS = [',', ';', '\t'];
 
 function countOutsideQuotes(line: string, delimiter: string): number {
 	let count = 0;
@@ -389,8 +389,9 @@ export function parseAss(text: string): Cue[] {
 	return cues;
 }
 
-// ass time: H:MM:SS.cc
-const assTime = (ms: number) => formatTimestamp(ms, '.').slice(1, -1);
+// ass h:mm:ss.cc, unbounded hours
+const assTime = (ms: number) =>
+	formatTimestamp(ms, '.').replace(/^0/, '').slice(0, -1);
 
 export function writeAss(cues: Cue[]): string {
 	return `[Script Info]

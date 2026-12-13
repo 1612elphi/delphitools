@@ -3,7 +3,8 @@ import {
 	type PandocFormat,
 } from 'delphitools-v2/lib/pandoc/formats';
 import type { Conversion, Setting } from './convert';
-import { DOCX, EPUB, ODT, READERS, READER_MIMES, decodeText } from './detect';
+import { EPUB, ODT, READERS, READER_MIMES, decodeText } from './detect';
+import { DOCX } from './format-names';
 import { stopping } from './shared';
 
 const BINARY_READERS = ['docx', 'odt', 'epub'];

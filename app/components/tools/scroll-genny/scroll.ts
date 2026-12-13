@@ -12,7 +12,7 @@ export const presets = [
 export const maxRatioSide = 32;
 
 /** Blur radius at the written size, px. */
-export const blur = 30;
+const blur = 30;
 
 /** Longest side of the copy the live slides are drawn from. */
 export const previewPixels = 2400;

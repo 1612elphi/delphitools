@@ -9,9 +9,12 @@ export function pastedHtml(html: string): string | null {
 	if (!RICH.test(html)) return null;
 	const body = new DOMParser().parseFromString(html, 'text/html').body;
 	for (const node of body.querySelectorAll(
-		'script, style, img, picture, svg, iframe, object, embed, meta, link',
+		'script, style, img, picture, svg, iframe, object, embed, meta, link, template',
 	))
 		node.remove();
+	for (const node of body.querySelectorAll('*'))
+		for (const { name } of [...node.attributes])
+			if (/^on/i.test(name)) node.removeAttribute(name);
 	const comments = document.createNodeIterator(
 		body,
 		NodeFilter.SHOW_COMMENT,
@@ -19,5 +22,6 @@ export function pastedHtml(html: string): string | null {
 	for (let c = comments.nextNode(); c; c = comments.nextNode())
 		(c as Comment).remove();
 	const out = body.innerHTML.trim();
-	return out && body.textContent?.trim() ? out : null;
+	// removed tags aren't formatting
+	return out && body.textContent?.trim() && RICH.test(out) ? out : null;
 }

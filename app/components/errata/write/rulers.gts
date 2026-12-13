@@ -22,15 +22,15 @@ import type {
 	WriteDoc,
 } from 'delphitools-v2/lib/errata/write/types';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
+import { mm } from './setup-panel';
 
 const CM = MM_TO_POINTS * 10;
 const BAND = 18;
 const MIN_TEXT = 36;
 
-const px = (n: number) => `${Math.round(n * 100) / 100}px`;
-const clamp = (lo: number, hi: number, n: number) =>
+export const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+export const clamp = (lo: number, hi: number, n: number) =>
 	Math.min(hi, Math.max(lo, n));
-const mm = (pt: number) => Math.round((pt / MM_TO_POINTS) * 10) / 10;
 const snapMm = (pt: number) => Math.round(pt / MM_TO_POINTS) * MM_TO_POINTS;
 
 type Axis = 'x' | 'y';

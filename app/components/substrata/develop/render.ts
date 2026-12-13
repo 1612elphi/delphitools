@@ -11,6 +11,7 @@ import {
 	applyLutToImageData,
 	getLoadedLut,
 } from 'delphitools-v2/lib/substrata/lut-data';
+import { clamp01 } from 'delphitools-v2/lib/substrata/colour-ring/motion';
 import { getRaster } from 'delphitools-v2/lib/substrata/raster-cache';
 
 export interface Shelf {
@@ -204,8 +205,6 @@ export function thumbsOf(blobHash: string): Record<string, string> {
 	}
 	return out;
 }
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 // the filter's maths on one colour, -100...100 (iOS FxColourEditor.sample)
 function sample(type: string, amount: number): string | null {

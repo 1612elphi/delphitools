@@ -36,9 +36,9 @@ export type Measure = (
 	width: number,
 ) => { w: number; h: number };
 
-export const REACH = 44;
-export const SPACING = 8;
-export const NOTE_WIDTH = 240;
+const REACH = 44;
+const SPACING = 8;
+const NOTE_WIDTH = 240;
 const NARROWEST = 140;
 const OVERHANG = 12;
 

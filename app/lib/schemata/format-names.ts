@@ -1,6 +1,6 @@
 import { ERRATA_MIME } from './polyglot';
 
-const DOCX =
+export const DOCX =
 	'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX =
 	'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -4,7 +4,6 @@ import {
 	analyseWithPdfLib,
 	badges,
 	colourIssues,
-	formatSize,
 	groupByPage,
 	imagePlacements,
 	runPreflight,
@@ -21,12 +20,6 @@ const PNG =
 	'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGP8z0AaYBzVMKph+GoAAMjXAiFqhH3bAAAAAElFTkSuQmCC';
 
 module('Unit | lib | pdf-preflight', function () {
-	test('formatSize', function (assert) {
-		assert.strictEqual(formatSize(512), '512 B');
-		assert.strictEqual(formatSize(2048), '2.0 KB');
-		assert.strictEqual(formatSize(3 * 1024 * 1024), '3.0 MB');
-	});
-
 	test('colourIssues', function (assert) {
 		assert.deepEqual(colourIssues(['DeviceCMYK'], 1), []);
 		const rgbGray = colourIssues(['DeviceRGB', 'DeviceGray'], 2);
