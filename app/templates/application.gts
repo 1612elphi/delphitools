@@ -12,7 +12,7 @@ import AppTab from 'delphitools-v2/components/app-tab';
 import BandTape, { TapeShuffle } from 'delphitools-v2/components/band-tape';
 import ColourNotationSelector from 'delphitools-v2/components/colour-notation-selector';
 import FlowState from 'delphitools-v2/components/flow-state';
-import MagazineOverlay from 'delphitools-v2/components/magazine/overlay';
+import type MagazineService from 'delphitools-v2/services/magazine';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import {
 	CANON_KIT_ID,
@@ -32,6 +32,7 @@ export default class ApplicationTemplate extends Component {
 	@service declare flow: FlowService;
 	@service declare sidebar: SidebarService;
 	@service declare theme: ThemeService;
+	@service declare magazine: MagazineService;
 
 	get isBare() {
 		return [
@@ -167,6 +168,8 @@ export default class ApplicationTemplate extends Component {
 				</div>
 			</div>
 		{{/if}}
-		<MagazineOverlay />
+		{{#if this.magazine.overlay}}
+			<this.magazine.overlay />
+		{{/if}}
 	</template>
 }

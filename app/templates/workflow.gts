@@ -1,3 +1,4 @@
+import 'delphitools-v2/lib/icons-rest';
 import Component from '@glimmer/component';
 import { on } from '@ember/modifier';
 import { service } from '@ember/service';

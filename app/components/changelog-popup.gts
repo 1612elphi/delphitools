@@ -9,7 +9,7 @@ import CanonButton from 'delphicanon/components/canon-button';
 import CanonDialog from 'delphicanon/components/canon-dialog';
 import CanonGrid from 'delphicanon/components/canon-grid';
 import Icon from 'delphitools-v2/components/icon';
-import { RELEASES, type Release } from 'delphitools-v2/lib/changelog';
+import type { Release } from 'delphitools-v2/lib/changelog';
 import { allTools, type Tool } from 'delphitools-v2/lib/tools';
 import './changelog-popup.css';
 
@@ -42,14 +42,15 @@ function parse(line: string): Entry {
 	return { line, tool, lead, rest: line.slice(colon + 1) };
 }
 
-function filledTabs(release: Release): TabId[] {
+export function filledTabs(release: Release): TabId[] {
 	return TABS.map((tab) => tab.id).filter((id) => release[id].length > 0);
 }
 
 export default class ChangelogPopup extends Component {
 	@tracked isOpen = false;
-	@tracked release: Release = RELEASES[0]!;
-	@tracked tab: TabId = filledTabs(RELEASES[0]!)[0] ?? 'technical';
+	releases: Release[] = [];
+	@tracked release!: Release;
+	@tracked tab: TabId = 'technical';
 
 	uid = guidFor(this);
 	titleId = `${this.uid}-title`;
@@ -79,8 +80,15 @@ export default class ChangelogPopup extends Component {
 			: lines.map((line) => ({ line, lead: line, rest: '' }));
 	}
 
-	open = (event: Event) => {
+	open = async (event: Event) => {
 		(event.currentTarget as HTMLElement).focus();
+		if (!this.releases.length) {
+			const { RELEASES } =
+				await import('delphitools-v2/lib/changelog');
+			this.releases = RELEASES;
+			this.release = RELEASES[0]!;
+			this.tab = filledTabs(this.release)[0] ?? 'technical';
+		}
 		this.isOpen = true;
 	};
 
@@ -91,8 +99,9 @@ export default class ChangelogPopup extends Component {
 	selectVersion = (event: Event) => {
 		const version = (event.target as HTMLSelectElement).value;
 		this.release =
-			RELEASES.find((entry) => entry.version === version) ??
-			RELEASES[0]!;
+			this.releases.find(
+				(entry) => entry.version === version,
+			) ?? this.releases[0]!;
 		this.tab = filledTabs(this.release)[0] ?? 'technical';
 	};
 
@@ -161,7 +170,8 @@ export default class ChangelogPopup extends Component {
 						}}
 					>
 						{{#each
-							RELEASES key="version"
+							this.releases
+							key="version"
 							as |entry|
 						}}
 							<option

@@ -5,7 +5,7 @@ import { htmlSafe } from '@ember/template';
 import { concat, hash } from '@ember/helper';
 import { and } from 'ember-truth-helpers';
 import type { TOC } from '@ember/component/template-only';
-import gsap from 'gsap';
+import { isDestroying } from '@ember/destroyable';
 import {
 	FOLD_REACH,
 	peelGeometry,
@@ -83,7 +83,11 @@ const liftShadow = (alpha: number) =>
 	`drop-shadow(0px 8px 10px rgba(0, 0, 0, ${alpha}))`;
 
 /** Folds the lower right corner over, lifts the sticker off, then drops it back into its silhouette. */
-function peel(button: HTMLElement, onComplete: () => void) {
+function peel(
+	gsap: typeof import('gsap').gsap,
+	button: HTMLElement,
+	onComplete: () => void,
+) {
 	const part = (name: string) =>
 		button.querySelector<HTMLElement>(`.dt-sticker-${name}`)!;
 	const silhouette = part('silhouette');
@@ -158,7 +162,8 @@ interface StickerButtonSignature {
 class StickerButton extends Component<StickerButtonSignature> {
 	@tracked loaded = false;
 	@tracked failed = false;
-	#peel: gsap.core.Timeline | null = null;
+	#peel: ReturnType<typeof peel> | null = null;
+	#peeling = false;
 
 	get style() {
 		return htmlSafe(
@@ -183,8 +188,8 @@ class StickerButton extends Component<StickerButtonSignature> {
 		this.failed = true;
 	};
 
-	handleClick = (event: MouseEvent) => {
-		if (this.#peel) return;
+	handleClick = async (event: MouseEvent) => {
+		if (this.#peeling) return;
 		downloadSticker(this.args.sticker.file);
 		if (
 			window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -192,10 +197,20 @@ class StickerButton extends Component<StickerButtonSignature> {
 		) {
 			return;
 		}
-		this.#peel = peel(
-			event.currentTarget as HTMLButtonElement,
-			() => (this.#peel = null),
+		const button = event.currentTarget as HTMLButtonElement;
+		this.#peeling = true;
+		const gsap = await import('gsap').then(
+			(m) => m.gsap,
+			() => undefined,
 		);
+		if (!gsap || isDestroying(this)) {
+			this.#peeling = false;
+			return;
+		}
+		this.#peel = peel(gsap, button, () => {
+			this.#peel = null;
+			this.#peeling = false;
+		});
 	};
 
 	<template>

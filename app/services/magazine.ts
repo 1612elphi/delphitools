@@ -1,6 +1,7 @@
 import Service from '@ember/service';
 import type Owner from '@ember/owner';
 import { tracked } from '@glimmer/tracking';
+import type { ComponentLike } from '@glint/template';
 
 const PARAM = 'magazine';
 
@@ -14,8 +15,24 @@ export const isPlainClick = (event: MouseEvent) =>
 export default class MagazineService extends Service {
 	@tracked isOpen = false;
 	@tracked startPage: string | undefined;
+	@tracked overlay: ComponentLike | undefined;
 
 	#opener: HTMLElement | null = null;
+	#loading?: Promise<void>;
+
+	#load() {
+		if (this.#loading) return;
+		this.#loading =
+			import('delphitools-v2/components/magazine/overlay').then(
+				(m) => {
+					this.overlay = m.default;
+				},
+				() => {
+					this.#loading = undefined;
+					this.isOpen = false;
+				},
+			);
+	}
 
 	constructor(owner: Owner) {
 		super(owner);
@@ -26,6 +43,7 @@ export default class MagazineService extends Service {
 		if (page === null) return;
 		this.startPage = page || undefined;
 		this.isOpen = true;
+		this.#load();
 	}
 
 	open = (pageId?: string) => {
@@ -35,6 +53,7 @@ export default class MagazineService extends Service {
 				: null;
 		this.startPage = pageId;
 		this.isOpen = true;
+		this.#load();
 	};
 
 	close = () => {

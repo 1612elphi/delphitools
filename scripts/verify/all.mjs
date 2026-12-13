@@ -15,6 +15,10 @@ const SKIP = new Set([
 	'bg-removal.mjs',
 	// ~10 mb mupdf wasm
 	'pdf-compressor.mjs',
+	// needs a production build
+	'perf-budget.mjs',
+	// runs the qunit suite
+	'qunit.mjs',
 ]);
 
 const rigs = readdirSync(here)

@@ -25,11 +25,10 @@ export default class ToolRoute extends Route<ToolModel> {
 	async model(params: { tool_id: string }): Promise<ToolModel> {
 		const tool = getToolById(params.tool_id);
 		if (!tool) throw new Error(`Unknown tool: ${params.tool_id}`);
-		return {
-			tool,
-			component: await loadToolComponent(
-				tool.component ?? tool.id,
-			),
-		};
+		const [component] = await Promise.all([
+			loadToolComponent(tool.component ?? tool.id),
+			import('delphitools-v2/lib/icons-rest'),
+		]);
+		return { tool, component };
 	}
 }

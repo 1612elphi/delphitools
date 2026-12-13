@@ -9,7 +9,21 @@ export default async function (defaults) {
 	return compatBuild(app, buildOnce, {
 		// keep lib modules lazy
 		staticAppPaths: ['lib'],
-		// split the suite routes
-		splitAtRoutes: ['editor', 'substrata', 'schemata'],
+		// lazy except index
+		splitAtRoutes: [
+			'tools',
+			'editor',
+			'substrata',
+			'errata',
+			'schemata',
+			'workflows',
+			'workflow',
+			'experiments',
+			'elsewhere',
+			'canon',
+			'privacy',
+			'privacy-android',
+			'not-found',
+		],
 	});
 }

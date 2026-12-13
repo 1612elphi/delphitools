@@ -1,3 +1,4 @@
+import 'delphitools-v2/lib/icons-rest';
 import Route from '@ember/routing/route';
 import type { ComponentLike } from '@glint/template';
 

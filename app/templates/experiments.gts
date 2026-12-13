@@ -1,3 +1,4 @@
+import 'delphitools-v2/lib/icons-rest';
 import RouteTemplate from 'ember-route-template';
 import { pageTitle } from 'ember-page-title';
 import ToolGrid from 'delphitools-v2/components/tool-grid';

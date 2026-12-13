@@ -150,12 +150,90 @@ const ident = (n) =>
 
 const key = (n) => (/^[a-z][a-z\d]*$/.test(n) ? n : `'${n}'`);
 
-const out = `${names.map((n) => `import ${ident(n)} from '${drawn(n) ? `../icons/${n}` : `lucide-static/icons/${lucideFile(n)}`}.svg?raw';`).join('\n')}
+// icons-rest importers get rest
+const REST_IMPORT = 'delphitools-v2/lib/icons-rest';
+const app = join(root, 'app');
+const isCode = (f) => /\.(ts|gts|js)$/.test(f) && !/\/lib\/icons/.test(f);
+const source = new Map(
+	walk(app)
+		.filter(isCode)
+		.map((f) => [f, readFileSync(f, 'utf8')]),
+);
+const resolve = (from, spec) => {
+	const base = spec.startsWith('delphitools-v2/')
+		? join(app, spec.slice('delphitools-v2/'.length))
+		: spec.startsWith('.')
+			? join(dirname(from), spec)
+			: undefined;
+	return (
+		base &&
+		[
+			base,
+			`${base}.ts`,
+			`${base}.gts`,
+			`${base}.js`,
+			join(base, 'index.ts'),
+			join(base, 'index.gts'),
+		].find((p) => source.has(p))
+	);
+};
+const home = new Set();
+const queue = [...source.keys()].filter(
+	(f) => !/^(components|lib)\//.test(f.slice(app.length + 1)),
+);
+while (queue.length) {
+	const file = queue.pop();
+	if (home.has(file) || source.get(file).includes(REST_IMPORT)) continue;
+	home.add(file);
+	for (const m of source
+		.get(file)
+		.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+		const next = resolve(file, m[1]);
+		if (next) queue.push(next);
+	}
+}
+const quoted = (files, n) => {
+	const re = new RegExp(`["'\`]${n}["'\`]`);
+	return files.some((f) => re.test(source.get(f)));
+};
+const toolIcons = new Set(allTools.map((t) => t.icon));
+// runtime-built names stay home
+const isHome = (n) =>
+	toolIcons.has(n) ||
+	quoted([...home], n) ||
+	!quoted([...source.keys()], n);
+const core = names.filter(isHome);
+const rest = names.filter((n) => !isHome(n));
+
+const imports = (list) =>
+	list
+		.map(
+			(n) =>
+				`import ${ident(n)} from '${drawn(n) ? `../icons/${n}` : `lucide-static/icons/${lucideFile(n)}`}.svg?raw';`,
+		)
+		.join('\n');
+const entries = (list) =>
+	list.map((n) => `\t${key(n)}: ${ident(n)},`).join('\n');
+
+writeFileSync(
+	join(root, 'app/lib/icons.ts'),
+	`${imports(core)}
 
 export const icons: Record<string, string> = {
-${names.map((n) => `\t${key(n)}: ${ident(n)},`).join('\n')}
+${entries(core)}
 };
-`;
+`,
+);
+writeFileSync(
+	join(root, 'app/lib/icons-rest.ts'),
+	`import { icons } from 'delphitools-v2/lib/icons';
+${imports(rest)}
 
-writeFileSync(join(root, 'app/lib/icons.ts'), out);
-console.log(`wrote app/lib/icons.ts — ${names.length} icons`);
+Object.assign(icons, {
+${entries(rest)}
+});
+`,
+);
+console.log(
+	`wrote app/lib/icons.ts — ${core.length} icons, app/lib/icons-rest.ts — ${rest.length} icons`,
+);

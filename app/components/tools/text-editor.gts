@@ -43,6 +43,7 @@ import {
 	countStats,
 } from 'delphitools-v2/components/tools/text-editor/marks';
 import * as ed from 'delphitools-v2/lib/editor/core';
+import '../../styles/tools/_text-editor.scss';
 import './text-editor/text-editor.css';
 
 const DOC_KEY = 'delphitools-editor';

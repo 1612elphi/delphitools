@@ -28,6 +28,15 @@ function prideEnabled() {
 	return new Date().getMonth() === 5;
 }
 
+function version() {
+	return JSON.parse(
+		readFileSync(
+			new URL('./package.json', import.meta.url),
+			'utf8',
+		),
+	).version;
+}
+
 // pdf.js loads runtime wasm
 const wasmRequire = createRequire(import.meta.url);
 const PDFJS_WASM_DIR = join(
@@ -132,6 +141,7 @@ export default defineConfig({
 	define: {
 		__DT_COMMIT_SHA__: JSON.stringify(commitSha()),
 		__DT_PRIDE__: JSON.stringify(prideEnabled()),
+		__DT_VERSION__: JSON.stringify(version()),
 	},
 	optimizeDeps: {
 		// prebundle worker entries
