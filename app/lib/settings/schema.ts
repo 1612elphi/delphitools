@@ -132,8 +132,13 @@ export const SCHEMA = {
 	'drawer.favouritesPosition': choice(['top', 'bottom'], 'top'),
 	'drawer.showRecents': bool(true),
 	'drawer.recents': list(50),
+	'drawer.recentsCount': int(5, 0, 10),
 	'drawer.remember': bool(true),
 	'drawer.rememberCategory': bool(false),
+	'drawer.lastCategory': def<string | null>(
+		null,
+		(v) => v === null || slug('').valid(v),
+	),
 	'drawer.categoryOrder': list(),
 	'drawer.showExperiments': bool(true),
 	'drawer.startPage': slug('home'),
