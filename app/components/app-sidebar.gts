@@ -14,8 +14,14 @@ import CanonSidebarRow from 'delphicanon/components/canon-sidebar-row';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import './app-sidebar.css';
 import AboutDelphitoolsBody from 'delphitools-v2/components/about-delphitools';
-import { toolCategories, featuredTools } from 'delphitools-v2/lib/tools';
-import type { Tool, ToolCategory } from 'delphitools-v2/lib/tools';
+import {
+	elsewhereCategory,
+	experimentsCategory,
+	suites,
+	toolCategories,
+} from 'delphitools-v2/lib/tools';
+import type { Suite, Tool, ToolCategory } from 'delphitools-v2/lib/tools';
+import type { TOC } from '@ember/component/template-only';
 import { matchesQuery } from 'delphitools-v2/lib/tool-search';
 import { COMMIT_SHA, PRIDE, VERSION } from 'delphitools-v2/lib/build-flags';
 import { isHalloween } from 'delphitools-v2/lib/hero-art';
@@ -30,25 +36,28 @@ import {
 	searchDocs,
 } from 'delphitools-v2/lib/canon-docs';
 
-const PAGES = [
-	{ name: 'Home', icon: 'home', href: '/' },
-	{ name: 'Substrata', icon: 'substrata', href: '/editor' },
-	{ name: 'Errata', icon: 'errata', href: '/errata' },
-	{ name: 'Schemata', icon: 'schemata', href: '/schemata' },
-	{ name: 'Workflows', icon: 'workflow', href: '/workflows' },
-	{ name: 'Experiments', icon: 'flask-conical', href: '/experiments' },
-];
-
 const SIDEBAR_CATEGORIES: ToolCategory[] = toolCategories.map((cat) => ({
 	...cat,
 	tools: cat.tools
-		.filter((t) => !PAGES.some((page) => page.href === t.href))
+		.filter((t) => !suites.some((suite) => suite.tool === t))
 		.sort(
 			(a, b) =>
 				Number(!!b.atlas) - Number(!!a.atlas) ||
 				a.name.localeCompare(b.name),
 		),
 }));
+
+const categoryById = (id: string | null | undefined) =>
+	SIDEBAR_CATEGORIES.find((cat) => cat.id === id);
+
+const ELSEWHERE = categoryById(elsewhereCategory.id)!;
+
+// experiments has its page
+const BROWSE_CATEGORIES = SIDEBAR_CATEGORIES.filter(
+	(cat) =>
+		cat.id !== elsewhereCategory.id &&
+		cat.id !== experimentsCategory.id,
+).sort((a, b) => a.name.localeCompare(b.name));
 
 interface NavRowSignature {
 	Args: {
@@ -126,6 +135,43 @@ class NavRow extends Component<NavRowSignature> {
 	</template>
 }
 
+const ToolRow: TOC<{ Args: { tool: Tool } }> = <template>
+	<NavRow
+		@name={{@tool.name}}
+		@icon={{@tool.icon}}
+		@href={{@tool.href}}
+		@external={{if @tool.magazine false @tool.external}}
+		@magazine={{if @tool.magazine @tool.id}}
+		@description={{@tool.description}}
+	/>
+</template>;
+
+const SuiteRow: TOC<{ Args: { suite: Suite } }> = <template>
+	<NavRow
+		class="dt-suite-row is-{{@suite.tool.id}}"
+		data-kind={{@suite.kind}}
+		@name={{@suite.tool.name}}
+		@icon={{@suite.tool.icon}}
+		@href={{@suite.tool.href}}
+	/>
+</template>;
+
+const DrillRow: TOC<{
+	Args: {
+		category: ToolCategory;
+		onOpen: (id: string, event: MouseEvent) => void;
+	};
+}> = <template>
+	<CanonSidebarRow
+		class="dt-nav-drill"
+		data-category={{@category.id}}
+		data-count={{@category.tools.length}}
+		@title={{@category.name}}
+		@icon={{component IconSvg name=@category.icon}}
+		@onClick={{fn @onOpen @category.id}}
+	/>
+</template>;
+
 export default class AppSidebar extends Component {
 	@service declare router: RouterService;
 	@service declare sidebar: SidebarService;
@@ -146,7 +192,6 @@ export default class AppSidebar extends Component {
 	pride = PRIDE;
 	halloween = isHalloween();
 	commitSha = COMMIT_SHA;
-	pages = PAGES;
 	opensSection = opensSection;
 
 	get inDocs() {
@@ -196,9 +241,73 @@ export default class AppSidebar extends Component {
 			scroller.scrollTop = top - scroller.clientHeight / 3;
 	});
 
-	get featured(): Tool[] {
-		return featuredTools.filter((t) => matchesQuery(t, this.query));
+	suites = suites;
+	browseCategories = BROWSE_CATEGORIES;
+	elsewhere = ELSEWHERE;
+
+	// drill holds until navigation
+	@tracked drill?: { url: string | null; id: string | null };
+	@tracked lastId: string | null = null;
+
+	get path() {
+		return this.router.currentURL?.split('?')[0];
 	}
+
+	get routeCategoryId() {
+		return (
+			SIDEBAR_CATEGORIES.find((cat) =>
+				cat.tools.some((t) => t.href === this.path),
+			)?.id ?? null
+		);
+	}
+
+	get openId() {
+		const drill = this.drill;
+		return drill && drill.url === this.router.currentURL
+			? drill.id
+			: this.routeCategoryId;
+	}
+
+	get drilled() {
+		return !!this.openId;
+	}
+
+	// filled while sliding out
+	get paneCategory() {
+		return categoryById(this.openId ?? this.lastId);
+	}
+
+	// inert pane drops focus
+	focusAfterRender(from: EventTarget | null, selector: string) {
+		const nav = (from as Element | null)?.closest('.dt-sidebar');
+		requestAnimationFrame(() =>
+			nav?.querySelector<HTMLElement>(selector)?.focus(),
+		);
+	}
+
+	openCategory = (id: string, event: MouseEvent) => {
+		this.drill = { url: this.router.currentURL, id };
+		this.focusAfterRender(event.currentTarget, '.dt-nav-back');
+	};
+
+	back = (event: MouseEvent) => {
+		const id = this.openId;
+		this.lastId = id;
+		this.drill = { url: this.router.currentURL, id: null };
+		this.focusAfterRender(
+			event.currentTarget,
+			`.dt-nav-drill[data-category="${id}"]`,
+		);
+	};
+
+	// positional only triggers rerun
+	resetScroll = modifier<{
+		Element: HTMLElement;
+		Args: { Positional: [unknown] };
+	}>((track) => {
+		const scroller = track.closest('.canon-sidebar-scroll');
+		if (scroller) scroller.scrollTop = 0;
+	});
 
 	@cached
 	get categories(): ToolCategory[] {
@@ -210,10 +319,16 @@ export default class AppSidebar extends Component {
 		});
 	}
 
+	get matchedSuites() {
+		return suites.filter((suite) =>
+			matchesQuery(suite.tool, this.query),
+		);
+	}
+
 	get empty() {
 		return (
 			this.query.length > 0 &&
-			this.featured.length === 0 &&
+			this.matchedSuites.length === 0 &&
 			this.categories.length === 0
 		);
 	}
@@ -270,7 +385,11 @@ export default class AppSidebar extends Component {
 					{{else}}
 						<LinkTo
 							@route="index"
-							class="dt-brand"
+							class="dt-brand
+								{{if
+									this.pride
+									'pride-rule'
+								}}"
 						>
 							<img
 								src={{if
@@ -321,6 +440,12 @@ export default class AppSidebar extends Component {
 										}}evil
 											tools{{else}}indie
 											tools{{/if}}
+									</span>
+									<span
+										class="dt-brand-version"
+									>
+										·
+										v{{VERSION}}
 									</span>
 									<span
 										class="dt-brand-sha"
@@ -410,17 +535,7 @@ export default class AppSidebar extends Component {
 							aria-live="polite"
 						>No pages</output>
 					{{/each}}
-				{{else}}
-					{{#unless this.query}}
-						{{#each this.pages as |page|}}
-							<NavRow
-								@name={{page.name}}
-								@icon={{page.icon}}
-								@href={{page.href}}
-							/>
-						{{/each}}
-					{{/unless}}
-
+				{{else if this.query}}
 					{{#if this.empty}}
 						<output
 							class="dt-nav-empty"
@@ -428,22 +543,9 @@ export default class AppSidebar extends Component {
 						>No tools found</output>
 					{{/if}}
 
-					{{#if this.featured.length}}
-						<CanonHeading
-							@text="Greatest Hits"
-						/>
-						{{#each
-							this.featured
-							as |tool|
-						}}
-							<NavRow
-								@name={{tool.name}}
-								@icon={{tool.icon}}
-								@href={{tool.href}}
-								@description={{tool.description}}
-							/>
-						{{/each}}
-					{{/if}}
+					{{#each this.matchedSuites as |suite|}}
+						<SuiteRow @suite={{suite}} />
+					{{/each}}
 
 					{{#each this.categories as |category|}}
 						<CanonHeading
@@ -453,65 +555,133 @@ export default class AppSidebar extends Component {
 							category.tools
 							as |tool|
 						}}
-							<NavRow
-								@name={{tool.name}}
-								@icon={{tool.icon}}
-								@href={{tool.href}}
-								@external={{if
-									tool.magazine
-									false
-									tool.external
-								}}
-								@magazine={{if
-									tool.magazine
-									tool.id
-								}}
-								@description={{tool.description}}
+							<ToolRow
+								@tool={{tool}}
 							/>
 						{{/each}}
 					{{/each}}
 
-					{{#unless this.query}}
-						<CanonHeading
-							@text="delphitools"
-						/>
-						<CanonSidebarRow
-							@title="About"
-							@icon={{component
-								IconSvg
-								name="info"
+				{{else}}
+					<div class="dt-nav-slide">
+						<div
+							class="dt-nav-track
+								{{if
+									this.openId
+									'is-drilled'
+								}}"
+							{{this.resetScroll
+								this.openId
 							}}
-							{{on
-								"click"
-								this.openAbout
-							}}
-						/>
-						<CanonDialog
-							class="dt-about"
-							@open={{this.aboutOpen}}
-							@title="About delphitools"
-							@onClose={{this.closeAbout}}
 						>
-							<:default>
-								<AboutDelphitoolsBody
+							<div
+								class="dt-nav-pane"
+								inert={{this.drilled}}
+							>
+								{{#each
+									this.suites
+									as |suite|
+								}}
+									<SuiteRow
+										@suite={{suite}}
+									/>
+								{{/each}}
+								<div
+									class="dt-nav-spacer"
+									aria-hidden="true"
+								></div>
+								{{#each
+									this.browseCategories
+									as |category|
+								}}
+									<DrillRow
+										@category={{category}}
+										@onOpen={{this.openCategory}}
+									/>
+								{{/each}}
+								<CanonHeading
+									@text="delphitools"
 								/>
-							</:default>
-							<:footer as |close|>
-								<CanonButton
-									@text="Close"
-									@onClick={{fn
-										close
-										""
+								<NavRow
+									@name="Workflows"
+									@icon="workflow"
+									@href="/workflows"
+								/>
+								<NavRow
+									@name="Experiments"
+									@icon="flask-conical"
+									@href="/experiments"
+								/>
+								<DrillRow
+									@category={{this.elsewhere}}
+									@onOpen={{this.openCategory}}
+								/>
+								<CanonSidebarRow
+									@title="About"
+									@icon={{component
+										IconSvg
+										name="info"
+									}}
+									{{on
+										"click"
+										this.openAbout
 									}}
 								/>
-							</:footer>
-						</CanonDialog>
-						<NavRow
-							@name="Privacy"
-							@icon="shield-check"
-							@href="/privacy"
-						/>
-					{{/unless}}
+								<NavRow
+									@name="Privacy"
+									@icon="shield-check"
+									@href="/privacy"
+								/>
+							</div>
+							<div
+								class="dt-nav-pane"
+								inert={{unless
+									this.drilled
+									true
+								}}
+							>
+								{{#if
+									this.paneCategory
+								}}
+									<CanonSidebarRow
+										class="dt-nav-back"
+										@title={{this.paneCategory.name}}
+										@icon={{component
+											IconSvg
+											name="arrow-left"
+										}}
+										@onClick={{this.back}}
+									/>
+									{{#each
+										this.paneCategory.tools
+										as |tool|
+									}}
+										<ToolRow
+											@tool={{tool}}
+										/>
+									{{/each}}
+								{{/if}}
+							</div>
+						</div>
+					</div>
+					<CanonDialog
+						class="dt-about"
+						@open={{this.aboutOpen}}
+						@title="About delphitools"
+						@onClose={{this.closeAbout}}
+					>
+						<:default>
+							<AboutDelphitoolsBody />
+						</:default>
+						<:footer as |close|>
+							<CanonButton
+								@text="Close"
+								@onClick={{fn
+									close
+									""
+								}}
+							/>
+						</:footer>
+					</CanonDialog>
 				{{/if}}
 			</:default>
 		</CanonSidebar>

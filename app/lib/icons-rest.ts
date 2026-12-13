@@ -37,7 +37,6 @@ import iCircle from '../icons/circle.svg?raw';
 import iCircleCheck from '../icons/circle-check.svg?raw';
 import iCircleDot from '../icons/circle-dot.svg?raw';
 import iCircleSlash from '../icons/circle-slash.svg?raw';
-import iCode from '../icons/code.svg?raw';
 import iCode2 from '../icons/code-2.svg?raw';
 import iCoffee from '../icons/coffee.svg?raw';
 import iCopyPlus from '../icons/copy-plus.svg?raw';
@@ -63,7 +62,6 @@ import iLasso from '../icons/lasso.svg?raw';
 import iLayoutTemplate from '../icons/layout-template.svg?raw';
 import iLightbulb from '../icons/lightbulb.svg?raw';
 import iListChecks from '../icons/list-checks.svg?raw';
-import iLock from '../icons/lock.svg?raw';
 import iLockOpen from '../icons/lock-open.svg?raw';
 import iMagnet from '../icons/magnet.svg?raw';
 import iMapPin from '../icons/map-pin.svg?raw';
@@ -91,7 +89,6 @@ import iRotateCw from '../icons/rotate-cw.svg?raw';
 import iScaling from '../icons/scaling.svg?raw';
 import iScan from '../icons/scan.svg?raw';
 import iSettings2 from '../icons/settings-2.svg?raw';
-import iShare from '../icons/share.svg?raw';
 import iSkipBack from '../icons/skip-back.svg?raw';
 import iSkipForward from '../icons/skip-forward.svg?raw';
 import iSlash from '../icons/slash.svg?raw';
@@ -153,7 +150,6 @@ Object.assign(icons, {
 	'circle-check': iCircleCheck,
 	'circle-dot': iCircleDot,
 	'circle-slash': iCircleSlash,
-	code: iCode,
 	'code-2': iCode2,
 	coffee: iCoffee,
 	'copy-plus': iCopyPlus,
@@ -179,7 +175,6 @@ Object.assign(icons, {
 	'layout-template': iLayoutTemplate,
 	lightbulb: iLightbulb,
 	'list-checks': iListChecks,
-	lock: iLock,
 	'lock-open': iLockOpen,
 	magnet: iMagnet,
 	'map-pin': iMapPin,
@@ -207,7 +202,6 @@ Object.assign(icons, {
 	scaling: iScaling,
 	scan: iScan,
 	'settings-2': iSettings2,
-	share: iShare,
 	'skip-back': iSkipBack,
 	'skip-forward': iSkipForward,
 	slash: iSlash,

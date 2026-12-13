@@ -219,6 +219,17 @@ body {
 
 // NEXT_PUBLIC_PRIDE, auto-on june
 
+$pride-rainbow: linear-gradient(
+	90deg,
+	#e40303,
+	#ff8c00,
+	#ffed00,
+	#008026,
+	#004dff,
+	#750787,
+	#e40303
+);
+
 // @supports guard, stroke for legibility
 .pride-wordmark {
 	color: var(--foreground);
@@ -226,16 +237,7 @@ body {
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
 	.pride-wordmark {
-		background: linear-gradient(
-			90deg,
-			#e40303,
-			#ff8c00,
-			#ffed00,
-			#008026,
-			#004dff,
-			#750787,
-			#e40303
-		);
+		background: $pride-rainbow;
 		background-size: 200% auto;
 		-webkit-background-clip: text;
 		background-clip: text;
@@ -273,6 +275,23 @@ body {
 			#f5a9b8,
 			#5bcefa
 		);
+	}
+}
+
+.dt-brand.pride-rule {
+	border-block-end-color: transparent;
+	background: $pride-rainbow 0 100% / 200% var(--canon-frame) repeat-x
+		border-box;
+	animation: pride-rule-flow 6s linear infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes pride-rule-flow {
+	to {
+		background-position: 200% 100%;
 	}
 }
 
@@ -1113,7 +1132,10 @@ body {
 .dt-brand {
 	@include crayon.hstack(2);
 
-	align-items: center;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding-block-end: 8px;
+	border-block-end: var(--canon-frame) solid var(--canon-primary);
 	color: inherit;
 	text-decoration: none;
 
@@ -1125,8 +1147,9 @@ body {
 
 .dt-brand-logo {
 	flex-shrink: 0;
-	width: crayon.size(10);
-	height: crayon.size(10);
+	order: 1;
+	width: crayon.size(11);
+	height: crayon.size(11);
 	border: var(--canon-frame) solid var(--canon-primary);
 }
 
@@ -1134,12 +1157,15 @@ body {
 	display: flex;
 	min-width: 0;
 	flex-direction: column;
-	gap: crayon.size(0.5);
+	gap: crayon.size(1);
 	line-height: 1;
 }
 
 .dt-brand-name {
-	font-weight: var(--canon-weight-semibold);
+	font-size: 30px;
+	font-weight: var(--canon-weight-bold);
+	font-style: italic;
+	line-height: 0.9;
 }
 
 .dt-brand-sub {
@@ -1152,7 +1178,8 @@ body {
 }
 
 .dt-brand:hover {
-	.dt-brand-tagline {
+	.dt-brand-tagline,
+	.dt-brand-version {
 		display: none;
 	}
 
@@ -1226,6 +1253,115 @@ body {
 	border: var(--canon-hairline) solid var(--canon-border);
 	font: inherit;
 	font-size: var(--canon-text-caption);
+}
+
+// shared with suite-box
+:is(.dt-suite, .dt-suite-row) {
+	&.is-errata {
+		--suite-ink: #b96f08;
+
+		.dark & {
+			--suite-ink: #db9334;
+		}
+	}
+
+	&.is-schemata {
+		--suite-ink: #2b6a99;
+
+		.dark & {
+			--suite-ink: #6fabd9;
+		}
+	}
+}
+
+.dt-suite-row {
+	--suite-ink: var(--canon-primary);
+
+	.canon-sidebar-row-icon {
+		background: var(--suite-ink);
+		color: var(--canon-primary-foreground);
+	}
+
+	.canon-sidebar-row-title {
+		color: var(--suite-ink);
+		font-weight: var(--canon-weight-bold);
+	}
+
+	&::after {
+		content: attr(data-kind);
+		font-size: 10px;
+		letter-spacing: 0.03em;
+		text-transform: uppercase;
+	}
+}
+
+.dt-nav-slide {
+	overflow: hidden;
+}
+
+.dt-nav-track {
+	display: flex;
+	align-items: flex-start;
+	width: 200%;
+	transition: translate var(--canon-sidebar-collapse) ease;
+
+	&.is-drilled {
+		translate: -50% 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.dt-nav-pane {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-frame);
+	width: 50%;
+	max-block-size: 100000px;
+	transition:
+		max-block-size 0s,
+		visibility 0s;
+}
+
+// collapse after the slide
+.dt-nav-track.is-drilled > .dt-nav-pane:first-child,
+.dt-nav-track:not(.is-drilled) > .dt-nav-pane:last-child {
+	max-block-size: 0;
+	overflow: hidden;
+	visibility: hidden;
+	transition-delay: var(--canon-sidebar-collapse);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition-delay: 0s;
+	}
+}
+
+// kit row lacks slot
+:is(.dt-nav-drill, .dt-suite-row)::after {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 8px;
+	display: flex;
+	align-items: center;
+	color: var(--canon-muted-foreground);
+	pointer-events: none;
+}
+
+.dt-nav-drill::after {
+	content: attr(data-count) " ›";
+	font-size: var(--canon-text-caption);
+}
+
+.dt-nav-spacer {
+	block-size: calc(var(--canon-sidebar-row) / 2);
+	background: var(--canon-heading-background);
+}
+
+.dt-nav-back {
+	font-style: italic;
+	font-weight: var(--canon-weight-bold);
 }
 
 .dt-nav-empty {

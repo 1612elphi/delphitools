@@ -293,6 +293,34 @@
 	font-size: var(--canon-text-caption);
 }
 
+.dt-omni-shortcuts {
+	display: flex;
+	justify-content: center;
+	gap: 16px;
+	margin-top: 6px;
+	font-size: var(--canon-text-caption);
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--canon-muted-foreground);
+		text-decoration: none;
+	}
+
+	.dt-icon {
+		width: 12px;
+		height: 12px;
+	}
+}
+
+@media (hover: hover) {
+	.dt-omni-shortcuts a:hover {
+		color: var(--canon-foreground);
+		text-decoration: underline;
+	}
+}
+
 .dt-omni-artist {
 	color: inherit;
 	text-decoration: none;

@@ -31,6 +31,7 @@ import iClipboard from '../icons/clipboard.svg?raw';
 import iClipboardPaste from '../icons/clipboard-paste.svg?raw';
 import iClipboardX from '../icons/clipboard-x.svg?raw';
 import iClock from '../icons/clock.svg?raw';
+import iCode from '../icons/code.svg?raw';
 import iCombine from '../icons/combine.svg?raw';
 import iComponent from '../icons/component.svg?raw';
 import iContrast from '../icons/contrast.svg?raw';
@@ -92,6 +93,7 @@ import iLayoutGrid from '../icons/layout-grid.svg?raw';
 import iLibrary from '../icons/library.svg?raw';
 import iLineChart from '../icons/line-chart.svg?raw';
 import iLink from '../icons/link.svg?raw';
+import iLock from '../icons/lock.svg?raw';
 import iMenu from '../icons/menu.svg?raw';
 import iMic from '../icons/mic.svg?raw';
 import iMonitorUp from '../icons/monitor-up.svg?raw';
@@ -125,6 +127,7 @@ import iSearch from '../icons/search.svg?raw';
 import iServer from '../icons/server.svg?raw';
 import iSettings from '../icons/settings.svg?raw';
 import iShapes from '../icons/shapes.svg?raw';
+import iShare from '../icons/share.svg?raw';
 import iShieldCheck from '../icons/shield-check.svg?raw';
 import iShrink from '../icons/shrink.svg?raw';
 import iShuffle from '../icons/shuffle.svg?raw';
@@ -193,6 +196,7 @@ export const icons: Record<string, string> = {
 	'clipboard-paste': iClipboardPaste,
 	'clipboard-x': iClipboardX,
 	clock: iClock,
+	code: iCode,
 	combine: iCombine,
 	component: iComponent,
 	contrast: iContrast,
@@ -254,6 +258,7 @@ export const icons: Record<string, string> = {
 	library: iLibrary,
 	'line-chart': iLineChart,
 	link: iLink,
+	lock: iLock,
 	menu: iMenu,
 	mic: iMic,
 	'monitor-up': iMonitorUp,
@@ -287,6 +292,7 @@ export const icons: Record<string, string> = {
 	server: iServer,
 	settings: iSettings,
 	shapes: iShapes,
+	share: iShare,
 	'shield-check': iShieldCheck,
 	shrink: iShrink,
 	shuffle: iShuffle,

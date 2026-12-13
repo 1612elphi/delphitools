@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { allTools } = await import('../app/lib/tools.ts');
+const { allTools, toolCategories } = await import('../app/lib/tools.ts');
 const { FX_ICONS, FX_ICON_FALLBACK } =
 	await import('../app/lib/substrata/fx-icons.ts');
 // read: imports break node
@@ -121,6 +121,7 @@ const isIcon = (n) => drawn(n) || lucide(n);
 const names = [
 	...new Set([
 		...allTools.map((t) => t.icon),
+		...toolCategories.map((c) => c.icon),
 		// @name not always icon
 		...[...fromTemplates].filter(isIcon),
 		...[...candidates].filter(isIcon),
@@ -196,7 +197,10 @@ const quoted = (files, n) => {
 	const re = new RegExp(`["'\`]${n}["'\`]`);
 	return files.some((f) => re.test(source.get(f)));
 };
-const toolIcons = new Set(allTools.map((t) => t.icon));
+const toolIcons = new Set([
+	...allTools.map((t) => t.icon),
+	...toolCategories.map((c) => c.icon),
+]);
 // runtime-built names stay home
 const isHome = (n) =>
 	toolIcons.has(n) ||

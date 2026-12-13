@@ -16,7 +16,7 @@ import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import ToolGrid from 'delphitools-v2/components/tool-grid';
 import SuiteBox from 'delphitools-v2/components/suite-box';
 import {
-	homeFeatured,
+	featuredTools,
 	getToolById,
 	homeCategories,
 	type Tool,
@@ -479,6 +479,22 @@ export default class Omnibox extends Component<OmniboxSignature> {
 				</div>
 			{{/if}}
 
+			{{#if this.isIdle}}
+				<nav
+					class="dt-omni-shortcuts"
+					aria-label="More"
+				>
+					<LinkTo @route="workflows">
+						<Icon @name="workflow" />
+						Workflows
+					</LinkTo>
+					<LinkTo @route="experiments">
+						<Icon @name="flask-conical" />
+						Experiments
+					</LinkTo>
+				</nav>
+			{{/if}}
+
 			{{yield}}
 		</div>
 
@@ -521,10 +537,10 @@ export default class Omnibox extends Component<OmniboxSignature> {
 			<section class="dt-section">
 				<CanonJumpHeading
 					@text="Greatest Hits"
-					@detail={{String homeFeatured.length}}
+					@detail={{String featuredTools.length}}
 				/>
 				<ToolGrid
-					@tools={{homeFeatured}}
+					@tools={{featuredTools}}
 					class="is-featured"
 				/>
 			</section>

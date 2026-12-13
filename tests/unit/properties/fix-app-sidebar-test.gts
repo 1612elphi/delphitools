@@ -1,8 +1,15 @@
 import { module, test } from 'qunit';
-import { render } from '@ember/test-helpers';
+import { click, render } from '@ember/test-helpers';
 import { setupRenderingTest } from 'delphitools-v2/tests/helpers';
 import AppSidebar from 'delphitools-v2/components/app-sidebar';
-import { featuredTools, toolCategories } from 'delphitools-v2/lib/tools';
+import { toolCategories } from 'delphitools-v2/lib/tools';
+
+const hrefsIn = (selector: string) =>
+	[
+		...document.querySelectorAll<HTMLAnchorElement>(
+			`#ember-testing ${selector} a[href^="/"]`,
+		),
+	].map((a) => a.getAttribute('href')!);
 
 module('Property | fix app-sidebar', function (hooks) {
 	setupRenderingTest(hooks);
@@ -12,21 +19,21 @@ module('Property | fix app-sidebar', function (hooks) {
 			this.owner as unknown as { setupRouter(): void }
 		).setupRouter();
 		await render(<template><AppSidebar /></template>);
-		const hrefs = [
-			...document.querySelectorAll<HTMLAnchorElement>(
-				'#ember-testing a[href^="/"]',
-			),
-		].map((a) => a.getAttribute('href')!);
-		const hits = featuredTools.map((t) => t.href).join('\n');
-		const at = hrefs.findIndex(
-			(_, i) =>
-				hrefs
-					.slice(i, i + featuredTools.length)
-					.join('\n') === hits,
+		const pages = new Set(hrefsIn('.dt-nav-pane:first-child'));
+		const drills = document.querySelectorAll(
+			'#ember-testing .dt-nav-pane:first-child .dt-nav-drill',
 		);
-		assert.true(at > 0, 'Greatest Hits follow the page rows');
-		const pages = new Set(hrefs.slice(0, at));
-		const listed = hrefs.slice(at + featuredTools.length);
+		assert.true(drills.length > 0, 'categories are listed');
+
+		const listed: string[] = [];
+		for (let i = 0; i < drills.length; i++) {
+			await click(
+				document.querySelectorAll(
+					'#ember-testing .dt-nav-pane:first-child .dt-nav-drill',
+				)[i]!,
+			);
+			listed.push(...hrefsIn('.dt-nav-pane:nth-child(2)'));
+		}
 		const again = listed.filter(
 			(h, i) => pages.has(h) || listed.indexOf(h) !== i,
 		);

@@ -60,6 +60,7 @@ export interface Tool {
 export interface ToolCategory {
 	id: string;
 	name: string;
+	icon: IconName;
 	tools: Tool[];
 }
 
@@ -69,6 +70,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'social-media',
 		name: 'Social Media',
+		icon: 'share',
 		tools: [
 			{
 				id: 'matte-genny',
@@ -122,6 +124,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'colour',
 		name: 'Colour',
+		icon: 'palette',
 		tools: [
 			{
 				id: 'colour-atlas',
@@ -244,6 +247,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'img-assets',
 		name: 'Images & Assets',
+		icon: 'image',
 		tools: [
 			{
 				id: 'image-atlas',
@@ -512,11 +516,21 @@ export const toolCategories: ToolCategory[] = [
 				accepts: ['image/*'],
 				canon: true,
 			},
+			{
+				id: 'schemata',
+				name: 'Schemata',
+				description: 'File converter',
+				icon: 'schemata',
+				href: '/schemata',
+				route: 'schemata',
+				beta: true,
+			},
 		],
 	},
 	{
 		id: 'audio-video',
 		name: 'Audio & Video',
+		icon: 'film',
 		tools: [
 			{
 				id: 'audio-atlas',
@@ -709,6 +723,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'typo-text',
 		name: 'Typography & Text',
+		icon: 'type',
 		tools: [
 			{
 				id: 'doc-converter',
@@ -797,15 +812,6 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
-				id: 'paper-sizes',
-				name: 'Paper Sizes',
-				description: 'Reference for paper dimensions',
-				icon: 'file-text',
-				href: '/tools/paper-sizes',
-				canon: true,
-				expands: true,
-			},
-			{
 				id: 'px-to-rem',
 				name: 'PX to REM',
 				description: 'Convert pixels to rem units',
@@ -841,11 +847,23 @@ export const toolCategories: ToolCategory[] = [
 				href: '/tools/word-counter',
 				canon: true,
 			},
+			{
+				id: 'markdown-writer',
+				name: 'Text Scratchpad',
+				description:
+					'Text editor with manipulation tools',
+				icon: 'pen-line',
+				href: '/tools/markdown-writer',
+				canon: true,
+				produces: ['text/plain'],
+				accepts: TEXT_ACCEPT,
+			},
 		],
 	},
 	{
 		id: 'pdf',
-		name: 'PDF',
+		name: 'PDF & Print',
+		icon: 'file-text',
 		tools: [
 			{
 				id: 'pdf-preflight',
@@ -929,12 +947,6 @@ export const toolCategories: ToolCategory[] = [
 				produces: ['application/pdf'],
 				accepts: ['.pdf'],
 			},
-		],
-	},
-	{
-		id: 'print-production',
-		name: 'Print & Production',
-		tools: [
 			{
 				id: 'imposer',
 				name: 'Print Imposer',
@@ -969,11 +981,21 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 				expands: true,
 			},
+			{
+				id: 'paper-sizes',
+				name: 'Paper Sizes',
+				description: 'Reference for paper dimensions',
+				icon: 'file-text',
+				href: '/tools/paper-sizes',
+				canon: true,
+				expands: true,
+			},
 		],
 	},
 	{
 		id: 'dev-tools',
 		name: 'Dev Tools',
+		icon: 'code',
 		tools: [
 			{
 				id: 'cron-builder',
@@ -1002,24 +1024,6 @@ export const toolCategories: ToolCategory[] = [
 				href: '/tools/json-formatter',
 				produces: ['application/json'],
 				accepts: ['.json'],
-				canon: true,
-			},
-			{
-				id: 'jwt-decoder',
-				name: 'JWT Decoder',
-				description:
-					"Decode a JWT's header, payload & claims",
-				icon: 'key-square',
-				href: '/tools/jwt-decoder',
-				canon: true,
-			},
-			{
-				id: 'cert-decoder',
-				name: 'Certificate Decoder',
-				description:
-					'Decode X509 certs, chains and signing requests',
-				icon: 'file-badge',
-				href: '/tools/cert-decoder',
 				canon: true,
 			},
 			{
@@ -1067,17 +1071,24 @@ export const toolCategories: ToolCategory[] = [
 		],
 	},
 	{
-		id: 'other-tools',
-		name: 'Other Tools',
+		id: 'codes',
+		name: 'Codes',
+		icon: 'qr-code',
 		tools: [
 			{
-				id: 'schemata',
-				name: 'Schemata',
-				description: 'File converter',
-				icon: 'schemata',
-				href: '/schemata',
-				route: 'schemata',
-				beta: true,
+				id: 'qr-genny',
+				name: 'QR Generator',
+				description:
+					'Generate styled QR codes with custom colours, shapes, and logos',
+				icon: 'qr-code',
+				href: '/tools/qr-genny',
+				canon: true,
+				expands: true,
+				produces: [
+					'image/png',
+					'image/svg+xml',
+					'application/zip',
+				],
 			},
 			{
 				id: 'code-genny',
@@ -1100,6 +1111,51 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
+				id: 'encoder',
+				name: 'Encoding Tools',
+				description:
+					'Base64, URL encoding, and hash generation',
+				icon: 'file-code',
+				href: '/tools/encoder',
+				canon: true,
+			},
+			{
+				id: 'morse-code',
+				name: 'Morse Code',
+				description:
+					'Encode, decode and play Morse code',
+				icon: 'radio',
+				href: '/tools/morse-code',
+				produces: ['text/plain'],
+				canon: true,
+			},
+			{
+				id: 'nato-phonetic',
+				name: 'NATO Phonetic',
+				description:
+					'Translate text to NATO or DIN-5009 calls',
+				icon: 'radio-tower',
+				href: '/tools/nato-phonetic',
+				produces: ['text/plain'],
+				canon: true,
+			},
+			{
+				id: 'braille-converter',
+				name: 'Braille Converter',
+				description: 'Turn text into Braille cells',
+				icon: 'grip-vertical',
+				href: '/tools/braille-converter',
+				produces: ['text/plain'],
+				canon: true,
+			},
+		],
+	},
+	{
+		id: 'security',
+		name: 'Security',
+		icon: 'lock',
+		tools: [
+			{
 				id: 'password-genny',
 				name: 'Password Generator',
 				description:
@@ -1117,36 +1173,29 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
-				id: 'qr-genny',
-				name: 'QR Generator',
+				id: 'jwt-decoder',
+				name: 'JWT Decoder',
 				description:
-					'Generate styled QR codes with custom colours, shapes, and logos',
-				icon: 'qr-code',
-				href: '/tools/qr-genny',
+					"Decode a JWT's header, payload & claims",
+				icon: 'key-square',
+				href: '/tools/jwt-decoder',
 				canon: true,
-				expands: true,
-				produces: [
-					'image/png',
-					'image/svg+xml',
-					'application/zip',
-				],
 			},
 			{
-				id: 'markdown-writer',
-				name: 'Text Scratchpad',
+				id: 'cert-decoder',
+				name: 'Certificate Decoder',
 				description:
-					'Text editor with manipulation tools',
-				icon: 'pen-line',
-				href: '/tools/markdown-writer',
+					'Decode X509 certs, chains and signing requests',
+				icon: 'file-badge',
+				href: '/tools/cert-decoder',
 				canon: true,
-				produces: ['text/plain'],
-				accepts: TEXT_ACCEPT,
 			},
 		],
 	},
 	{
 		id: 'calculators',
 		name: 'Calculators',
+		icon: 'calculator',
 		tools: [
 			{
 				id: 'algebra-calc',
@@ -1175,15 +1224,6 @@ export const toolCategories: ToolCategory[] = [
 					'Convert between decimal, hex, binary, and octal',
 				icon: 'binary',
 				href: '/tools/base-converter',
-				canon: true,
-			},
-			{
-				id: 'encoder',
-				name: 'Encoding Tools',
-				description:
-					'Base64, URL encoding, and hash generation',
-				icon: 'file-code',
-				href: '/tools/encoder',
 				canon: true,
 			},
 			{
@@ -1228,6 +1268,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'turbo-nerd',
 		name: 'Turbo-nerd Shit',
+		icon: 'languages',
 		tools: [
 			{
 				id: 'shavian-transliterator',
@@ -1240,40 +1281,11 @@ export const toolCategories: ToolCategory[] = [
 				canon: true,
 			},
 			{
-				id: 'morse-code',
-				name: 'Morse Code',
-				description:
-					'Encode, decode and play Morse code',
-				icon: 'radio',
-				href: '/tools/morse-code',
-				produces: ['text/plain'],
-				canon: true,
-			},
-			{
-				id: 'braille-converter',
-				name: 'Braille Converter',
-				description: 'Turn text into Braille cells',
-				icon: 'grip-vertical',
-				href: '/tools/braille-converter',
-				produces: ['text/plain'],
-				canon: true,
-			},
-			{
 				id: 'ipa-transcriber',
 				name: 'IPA Transcription',
 				description: 'Transcribe English text into IPA',
 				icon: 'ear',
 				href: '/tools/ipa-transcriber',
-				produces: ['text/plain'],
-				canon: true,
-			},
-			{
-				id: 'nato-phonetic',
-				name: 'NATO Phonetic',
-				description:
-					'Translate text to NATO or DIN-5009 calls',
-				icon: 'radio-tower',
-				href: '/tools/nato-phonetic',
 				produces: ['text/plain'],
 				canon: true,
 			},
@@ -1292,6 +1304,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'elsewhere',
 		name: 'Elsewhere',
+		icon: 'globe',
 		tools: [
 			{
 				id: 'ios-app',
@@ -1336,6 +1349,7 @@ export const toolCategories: ToolCategory[] = [
 	{
 		id: 'experiments',
 		name: "Alien Delphi's Experiments",
+		icon: 'flask-conical',
 		tools: [
 			{
 				id: 'stupid-units',
@@ -1377,7 +1391,7 @@ export const homeCategories = toolCategories.filter(
 	(category) => category !== experimentsCategory,
 );
 
-const elsewhereCategory = toolCategories.find(
+export const elsewhereCategory = toolCategories.find(
 	(category) => category.id === 'elsewhere',
 )!;
 
@@ -1519,40 +1533,17 @@ export const elsewhereGroups: ElsewhereGroup[] = [
 
 export const allTools = toolCategories.flatMap((category) => category.tools);
 
-const featuredToolIds = [
-	'substrata',
-	'qr-genny',
-	'auto-subtitle',
-	'background-remover',
-];
+const featuredToolIds = ['qr-genny', 'auto-subtitle', 'background-remover'];
 export const featuredTools = featuredToolIds
 	.map((id) => allTools.find((tool) => tool.id === id))
 	.filter((tool): tool is Tool => tool !== undefined);
-
-const workflowsEntry: Tool = {
-	id: 'workflows',
-	name: 'Workflows',
-	description: 'Execute multi-tool procedures',
-	icon: 'workflow',
-	href: '/workflows',
-	route: 'workflows',
-	highlight: true,
-};
-
-const experimentsEntry: Tool = {
-	id: 'experiments',
-	name: "Alien Delphi's Experiments",
-	description: 'Unfinished tool sketches',
-	icon: 'flask-conical',
-	href: '/experiments',
-	route: 'experiments',
-};
 
 export interface Suite {
 	tool: Tool;
 	route: string;
 	tagline: string;
 	word: string;
+	kind: string;
 	features: string[];
 }
 
@@ -1560,18 +1551,21 @@ export const suites: Suite[] = [
 	{
 		id: 'substrata',
 		tagline: 'the delphitools image editor',
+		kind: 'Image editor',
 		word: 'Edit images',
 		features: ['Layers', 'Masks', 'Crop', 'Text'],
 	},
 	{
 		id: 'errata',
 		tagline: 'the delphitools document editor',
+		kind: 'Document editor',
 		word: 'Edit PDFs',
 		features: ['Redact', 'Forms', 'Sign', 'Impose'],
 	},
 	{
 		id: 'schemata',
 		tagline: 'the delphitools file converter',
+		kind: 'File converter',
 		word: 'Convert files',
 		features: ['Images', 'Audio', 'Hex', 'Checksums'],
 	},
@@ -1579,13 +1573,6 @@ export const suites: Suite[] = [
 	const tool = allTools.find((t) => t.id === id);
 	return tool?.route ? [{ tool, route: tool.route, ...rest }] : [];
 });
-
-export const homeFeatured: Tool[] = [
-	...featuredTools.filter((tool) => tool.highlight),
-	workflowsEntry,
-	experimentsEntry,
-	...featuredTools.filter((tool) => !tool.highlight),
-];
 
 export function getToolById(id: string): Tool | undefined {
 	return allTools.find((tool) => tool.id === id);
