@@ -1,6 +1,7 @@
 import Service from '@ember/service';
 import type Owner from '@ember/owner';
 import { tracked } from '@glimmer/tracking';
+import { applyMonoFont, applyTheme } from 'delphitools-v2/lib/themes';
 import {
 	getSetting,
 	setSetting,
@@ -17,17 +18,28 @@ export default class ThemeService extends Service {
 	constructor(owner: Owner) {
 		super(owner);
 		if (typeof window === 'undefined') return;
+		applyTheme(getSetting('appearance.theme'));
+		applyMonoFont(getSetting('appearance.monoFont'));
+		const unsubscribe = subscribeSettings((ids) => {
+			if (ids.includes('appearance.mode')) this.apply();
+			if (ids.includes('appearance.theme'))
+				applyTheme(getSetting('appearance.theme'));
+			if (ids.includes('appearance.monoFont'))
+				applyMonoFont(
+					getSetting('appearance.monoFont'),
+				);
+		});
 		const query = window.matchMedia?.(DARK_QUERY);
-		if (!query) return;
+		if (!query) {
+			this.teardown = unsubscribe;
+			return;
+		}
 		this.systemDark = query.matches;
 		const onChange = (event: MediaQueryListEvent) => {
 			this.systemDark = event.matches;
 			this.apply();
 		};
 		query.addEventListener('change', onChange);
-		const unsubscribe = subscribeSettings((ids) => {
-			if (ids.includes('appearance.mode')) this.apply();
-		});
 		this.teardown = () => {
 			query.removeEventListener('change', onChange);
 			unsubscribe();
