@@ -3,6 +3,7 @@ import { getRaster } from './raster-cache';
 import { canvasToBlob } from './blobs';
 import { getPersistenceEnabled } from './persistence-pref';
 import { isIosWebKit } from 'delphitools-v2/lib/platform';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 
 // birefnet buffer limit
 const MODEL_ID = 'briaai/RMBG-1.4';
@@ -127,8 +128,7 @@ function loadPipeline(): NonNullable<typeof pipePromise> {
 				logSeverityLevel: 3,
 			} as const;
 			const forced =
-				forceWasm ||
-				!!localStorage.getItem('substrata:forceWasm');
+				forceWasm || getSetting('tools.forceWasm');
 			if (!forced) {
 				try {
 					const pipe = (await pipeline(

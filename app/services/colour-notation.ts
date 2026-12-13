@@ -1,28 +1,17 @@
 import Service from '@ember/service';
-import type Owner from '@ember/owner';
-import { tracked } from '@glimmer/tracking';
 import {
 	formatColour,
 	type ColourNotation,
 } from 'delphitools-v2/lib/colour-notation';
-
-const KEY = 'colour-notation';
+import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
 
 export default class ColourNotationService extends Service {
-	@tracked notation: ColourNotation = 'hex';
-
-	constructor(owner: Owner) {
-		super(owner);
-		if (typeof localStorage === 'undefined') return;
-		const stored = localStorage.getItem(
-			KEY,
-		) as ColourNotation | null;
-		if (stored) this.notation = stored;
+	get notation(): ColourNotation {
+		return getSetting('colour.notation');
 	}
 
 	setNotation = (notation: ColourNotation) => {
-		this.notation = notation;
-		localStorage.setItem(KEY, notation);
+		setSetting('colour.notation', notation);
 	};
 
 	format = (hex: string) => formatColour(hex, this.notation);

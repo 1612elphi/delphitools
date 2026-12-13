@@ -1,23 +1,65 @@
 import Service from '@ember/service';
 import type Owner from '@ember/owner';
 import { tracked } from '@glimmer/tracking';
+import {
+	getSetting,
+	setSetting,
+	subscribeSettings,
+} from 'delphitools-v2/lib/settings/store';
 
-// index.html sets .dark
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+// index.html sets the first .dark/.light before render
 export default class ThemeService extends Service {
-	@tracked dark = false;
+	@tracked systemDark = false;
+	private teardown?: () => void;
 
 	constructor(owner: Owner) {
 		super(owner);
-		if (typeof document === 'undefined') return;
-		this.dark = document.documentElement.classList.contains('dark');
+		if (typeof window === 'undefined') return;
+		const query = window.matchMedia?.(DARK_QUERY);
+		if (!query) return;
+		this.systemDark = query.matches;
+		const onChange = (event: MediaQueryListEvent) => {
+			this.systemDark = event.matches;
+			this.apply();
+		};
+		query.addEventListener('change', onChange);
+		const unsubscribe = subscribeSettings((ids) => {
+			if (ids.includes('appearance.mode')) this.apply();
+		});
+		this.teardown = () => {
+			query.removeEventListener('change', onChange);
+			unsubscribe();
+		};
+	}
+
+	willDestroy() {
+		super.willDestroy();
+		this.teardown?.();
+	}
+
+	get mode() {
+		return getSetting('appearance.mode');
+	}
+
+	get dark(): boolean {
+		const mode = this.mode;
+		return (
+			mode === 'dark' ||
+			(mode === 'system' && this.systemDark)
+		);
 	}
 
 	toggle = () => {
-		this.dark = !this.dark;
-		document.documentElement.classList.toggle('dark', this.dark);
-		document.documentElement.classList.toggle('light', !this.dark);
-		localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+		setSetting('appearance.mode', this.dark ? 'light' : 'dark');
 	};
+
+	private apply() {
+		const dark = this.dark;
+		document.documentElement.classList.toggle('dark', dark);
+		document.documentElement.classList.toggle('light', !dark);
+	}
 }
 
 declare module '@ember/service' {

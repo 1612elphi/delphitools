@@ -29,10 +29,18 @@
           var d = new Date();
           if ((d.getMonth() === 9 && d.getDate() === 31) || /[?&]halloween\b/.test(location.search))
             document.documentElement.classList.add('halloween');
-          var t = localStorage.getItem('theme');
+          // app/lib/settings/storage.ts; legacy 'theme' until the app migrates it
+          var values = {};
+          try {
+            values = JSON.parse(localStorage.getItem('dt:settings')).values || {};
+          } catch (e) {}
+          var t = values['appearance.mode'] || localStorage.getItem('theme');
           var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches);
           // delphicanon tokens follow prefers-color-scheme unless html.light is set
           document.documentElement.classList.add(dark ? 'dark' : 'light');
+          var theme = values['appearance.theme'];
+          if (typeof theme !== 'string' || !/^[a-z0-9][\w.-]{0,63}$/i.test(theme)) theme = 'default';
+          document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {}
         // ctrl+shift+h toggles the halloween preview
         addEventListener('keydown', function (e) {

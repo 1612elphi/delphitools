@@ -8,6 +8,7 @@ import {
 	type PDFObject,
 	type PDFPage,
 } from 'pdf-lib';
+import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
 import {
 	boxAt,
 	displayedToUser,
@@ -46,22 +47,12 @@ function readDate(dict: PDFDict): string {
 	}
 }
 
-const AUTHOR_KEY = 'errata:comment-author';
-
 export function commentAuthor(): string {
-	try {
-		return localStorage.getItem(AUTHOR_KEY) ?? '';
-	} catch {
-		return '';
-	}
+	return getSetting('tools.commentAuthor');
 }
 
 export function setCommentAuthor(name: string): void {
-	try {
-		localStorage.setItem(AUTHOR_KEY, name);
-	} catch {
-		// private mode
-	}
+	setSetting('tools.commentAuthor', name);
 }
 
 export function newComment(

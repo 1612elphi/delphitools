@@ -1,3 +1,10 @@
+import { SCHEMA } from 'delphitools-v2/lib/settings/schema';
+import {
+	getSetting,
+	setSetting,
+	subscribeSettings,
+} from 'delphitools-v2/lib/settings/store';
+
 export interface GuidesPref {
 	rulers: boolean;
 	guides: boolean;
@@ -7,47 +14,20 @@ export interface GuidesPref {
 
 export const GRID_SIZE = 50;
 
-const KEY = 'substrata:guides';
 // iOS AppSettings.rulers defaults off
-export const DEFAULTS: GuidesPref = {
-	rulers: false,
-	guides: true,
-	grid: false,
-	snap: true,
-};
-
-function load(): GuidesPref {
-	if (typeof window === 'undefined') return DEFAULTS;
-	try {
-		const raw = window.localStorage.getItem(KEY);
-		if (!raw) return DEFAULTS;
-		const parsed = JSON.parse(raw) as Partial<GuidesPref>;
-		// migrate legacy ruler default
-		if (parsed.guides === undefined) parsed.rulers = true;
-		return { ...DEFAULTS, ...parsed };
-	} catch {
-		return DEFAULTS;
-	}
-}
-
-let pref: GuidesPref = load();
-const listeners = new Set<() => void>();
+export const DEFAULTS: GuidesPref = SCHEMA['tools.substrataGuides'].default;
 
 export function getGuides(): GuidesPref {
-	return pref;
+	return getSetting('tools.substrataGuides');
 }
 
 export function subscribeGuides(listener: () => void): () => void {
-	listeners.add(listener);
-	return () => {
-		listeners.delete(listener);
-	};
+	return subscribeSettings((ids) => {
+		if (ids.includes('tools.substrataGuides')) listener();
+	});
 }
 
 export function toggleGuide(key: keyof GuidesPref): void {
-	pref = { ...pref, [key]: !pref[key] };
-	try {
-		window.localStorage.setItem(KEY, JSON.stringify(pref));
-	} catch {}
-	for (const l of listeners) l();
+	const pref = getGuides();
+	setSetting('tools.substrataGuides', { ...pref, [key]: !pref[key] });
 }

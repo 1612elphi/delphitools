@@ -6,8 +6,7 @@ import { on } from '@ember/modifier';
 import { modifier } from 'ember-modifier';
 import { PeelSticker } from 'delphitools-v2/components/sticker-wall';
 import type { Tool } from 'delphitools-v2/lib/tools';
-
-const KEY = 'dt-canon-expanded';
+import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
 
 const Chevron: TOC<{ Args: { points: 'start' | 'end' } }> = <template>
 	<svg
@@ -16,17 +15,6 @@ const Chevron: TOC<{ Args: { points: 'start' | 'end' } }> = <template>
 		aria-hidden="true"
 	><path d="M10 2 L2 20 L10 38" /></svg>
 </template>;
-
-function stored(): Set<string> {
-	try {
-		const ids: unknown = JSON.parse(
-			localStorage.getItem(KEY) ?? '[]',
-		);
-		return new Set(Array.isArray(ids) ? ids.map(String) : []);
-	} catch {
-		return new Set();
-	}
-}
 
 const PICTURE =
 	'.canon-split-banner, .canon-split--halves > .canon-split-body > .canon-split-sidebar > .canon-canvas:only-child';
@@ -80,7 +68,6 @@ interface CanonToolSignature {
 }
 
 export default class CanonTool extends Component<CanonToolSignature> {
-	@tracked expandedIds = stored();
 	@tracked stickerSlot: HTMLElement | null = null;
 
 	findStickerSlot = modifier(
@@ -100,19 +87,20 @@ export default class CanonTool extends Component<CanonToolSignature> {
 	}
 
 	get expanded() {
-		return this.expandedIds.has(this.args.tool.id);
+		return getSetting('ui.canonExpanded').includes(
+			this.args.tool.id,
+		);
 	}
 
 	toggle = () => {
-		const ids = new Set(this.expandedIds);
-		if (ids.has(this.args.tool.id)) ids.delete(this.args.tool.id);
-		else ids.add(this.args.tool.id);
-		this.expandedIds = ids;
-		try {
-			localStorage.setItem(KEY, JSON.stringify([...ids]));
-		} catch {
-			// private mode: the choice lasts this visit only
-		}
+		const id = this.args.tool.id;
+		const ids = getSetting('ui.canonExpanded');
+		setSetting(
+			'ui.canonExpanded',
+			ids.includes(id)
+				? ids.filter((x) => x !== id)
+				: [...ids, id],
+		);
 	};
 
 	<template>

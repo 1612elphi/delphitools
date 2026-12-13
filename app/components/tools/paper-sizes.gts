@@ -41,20 +41,11 @@ import {
 import Cell from 'delphitools-v2/components/tools/paper-sizes/cell';
 import Picture from 'delphitools-v2/components/tools/paper-sizes/picture';
 import './paper-sizes/paper-sizes.css';
-
-const unitKey = 'paperSizeUnit';
+import { PAPER_UNITS } from 'delphitools-v2/lib/settings/schema';
+import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
 
 function savedUnit(): PaperUnit {
-	try {
-		const saved = localStorage.getItem(unitKey);
-		if (saved === 'in') return 2;
-		const index = Number(saved);
-		return index > 0 && index <= pixelUnit
-			? (index as PaperUnit)
-			: 0;
-	} catch {
-		return 0;
-	}
+	return PAPER_UNITS.indexOf(getSetting('output.units')) as PaperUnit;
 }
 
 const editable = (target: EventTarget | null) =>
@@ -272,11 +263,8 @@ export default class PaperSizes extends Component {
 
 	pickUnit = (index: number) => {
 		this.unit = index as PaperUnit;
-		try {
-			localStorage.setItem(unitKey, String(index));
-		} catch {
-			// private mode: the unit lasts the visit
-		}
+		const unit = PAPER_UNITS[index];
+		if (unit) setSetting('output.units', unit);
 	};
 
 	takeFiles = modifier((element: HTMLElement) => {
