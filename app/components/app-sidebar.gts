@@ -26,6 +26,9 @@ import { matchesQuery } from 'delphitools-v2/lib/tool-search';
 import { COMMIT_SHA, PRIDE, VERSION } from 'delphitools-v2/lib/build-flags';
 import { isHalloween } from 'delphitools-v2/lib/hero-art';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
+import { orderCategories } from 'delphitools-v2/lib/favourites';
+import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
+import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 import type SidebarService from 'delphitools-v2/services/sidebar';
 import type MagazineService from 'delphitools-v2/services/magazine';
 import { isPlainClick } from 'delphitools-v2/services/magazine';
@@ -58,6 +61,26 @@ const BROWSE_CATEGORIES = SIDEBAR_CATEGORIES.filter(
 		cat.id !== elsewhereCategory.id &&
 		cat.id !== experimentsCategory.id,
 ).sort((a, b) => a.name.localeCompare(b.name));
+
+export function matchesSearchShortcut(event: KeyboardEvent): boolean {
+	switch (getSetting('drawer.searchShortcut')) {
+		case 'mod+k':
+			return (
+				(event.metaKey || event.ctrlKey) &&
+				shortcutKey(event) === 'k'
+			);
+		case '/':
+			return (
+				event.key === '/' &&
+				!event.metaKey &&
+				!event.ctrlKey &&
+				!event.altKey &&
+				!isTextEntry(event.target)
+			);
+		default:
+			return false;
+	}
+}
 
 interface NavRowSignature {
 	Args: {
@@ -242,7 +265,18 @@ export default class AppSidebar extends Component {
 	});
 
 	suites = suites;
-	browseCategories = BROWSE_CATEGORIES;
+
+	get browseCategories() {
+		return orderCategories(
+			BROWSE_CATEGORIES,
+			getSetting('drawer.categoryOrder'),
+		);
+	}
+
+	get showExperiments() {
+		return getSetting('drawer.showExperiments');
+	}
+
 	elsewhere = ELSEWHERE;
 
 	// drill holds until navigation
@@ -263,9 +297,18 @@ export default class AppSidebar extends Component {
 
 	get openId() {
 		const drill = this.drill;
-		return drill && drill.url === this.router.currentURL
-			? drill.id
-			: this.routeCategoryId;
+		if (drill && drill.url === this.router.currentURL)
+			return drill.id;
+		return (
+			this.routeCategoryId ??
+			(getSetting('drawer.rememberCategory')
+				? (categoryById(
+						getSetting(
+							'drawer.lastCategory',
+						),
+					)?.id ?? null)
+				: null)
+		);
 	}
 
 	get drilled() {
@@ -287,6 +330,7 @@ export default class AppSidebar extends Component {
 
 	openCategory = (id: string, event: MouseEvent) => {
 		this.drill = { url: this.router.currentURL, id };
+		this.#rememberCategory(id);
 		this.focusAfterRender(event.currentTarget, '.dt-nav-back');
 	};
 
@@ -294,11 +338,17 @@ export default class AppSidebar extends Component {
 		const id = this.openId;
 		this.lastId = id;
 		this.drill = { url: this.router.currentURL, id: null };
+		this.#rememberCategory(null);
 		this.focusAfterRender(
 			event.currentTarget,
 			`.dt-nav-drill[data-category="${id}"]`,
 		);
 	};
+
+	#rememberCategory(id: string | null) {
+		if (getSetting('drawer.rememberCategory'))
+			setSetting('drawer.lastCategory', id);
+	}
 
 	// positional only triggers rerun
 	resetScroll = modifier<{
@@ -311,7 +361,10 @@ export default class AppSidebar extends Component {
 
 	@cached
 	get categories(): ToolCategory[] {
+		const experiments = getSetting('drawer.showExperiments');
 		return SIDEBAR_CATEGORIES.flatMap((cat) => {
+			if (!experiments && cat.id === experimentsCategory.id)
+				return [];
 			const tools = cat.tools.filter((t) =>
 				matchesQuery(t, this.query),
 			);
@@ -333,7 +386,12 @@ export default class AppSidebar extends Component {
 		);
 	}
 
-	shortcut = navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K';
+	get shortcut() {
+		const key = getSetting('drawer.searchShortcut');
+		if (key === '/') return '/';
+		if (key === 'off') return undefined;
+		return navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K';
+	}
 
 	onSearch = (event: Event) => {
 		const value = (event.target as HTMLInputElement).value;
@@ -350,8 +408,7 @@ export default class AppSidebar extends Component {
 		const keydown = (event: KeyboardEvent) => {
 			if (
 				event.defaultPrevented ||
-				!(event.metaKey || event.ctrlKey) ||
-				shortcutKey(event) !== 'k'
+				!matchesSearchShortcut(event)
 			)
 				return;
 			event.preventDefault();
@@ -495,7 +552,7 @@ export default class AppSidebar extends Component {
 									@name="x"
 								/>
 							</button>
-						{{else}}
+						{{else if this.shortcut}}
 							<kbd
 								class="dt-search-key"
 							>{{this.shortcut}}</kbd>
@@ -606,11 +663,15 @@ export default class AppSidebar extends Component {
 									@icon="workflow"
 									@href="/workflows"
 								/>
-								<NavRow
-									@name="Experiments"
-									@icon="flask-conical"
-									@href="/experiments"
-								/>
+								{{#if
+									this.showExperiments
+								}}
+									<NavRow
+										@name="Experiments"
+										@icon="flask-conical"
+										@href="/experiments"
+									/>
+								{{/if}}
 								<DrillRow
 									@category={{this.elsewhere}}
 									@onOpen={{this.openCategory}}

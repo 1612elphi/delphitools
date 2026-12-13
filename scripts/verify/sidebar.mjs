@@ -154,6 +154,126 @@ await sleep(800);
 const path = await page.evaluate(() => location.pathname);
 check('suite row navigates', path, path === '/errata');
 
+// settings checks: each writes dt:settings, loads, then clears it
+const withSettings = async (values, path = '/workflows') => {
+	await page.evaluate(
+		(v) =>
+			localStorage.setItem(
+				'dt:settings',
+				JSON.stringify({ v: 1, values: v }),
+			),
+		values,
+	);
+	await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle0' });
+	await sleep(400);
+};
+const clearSettings = () =>
+	page.evaluate(() => localStorage.removeItem('dt:settings'));
+
+await withSettings({});
+const other = await browser.newPage();
+await other.goto(`${BASE}/privacy`, { waitUntil: 'networkidle0' });
+await other.evaluate(() =>
+	localStorage.setItem(
+		'dt:settings',
+		JSON.stringify({
+			v: 1,
+			values: {
+				'appearance.theme': 'emma',
+				'appearance.monoFont': 'system',
+			},
+		}),
+	),
+);
+await sleep(300);
+const root = await page.evaluate(() => ({
+	...document.documentElement.dataset,
+}));
+check(
+	'theme and mono font apply from another tab without reload',
+	JSON.stringify(root),
+	root.theme === 'emma' && root.mono === 'system',
+);
+await other.close();
+await clearSettings();
+
+await withSettings({ 'drawer.categoryOrder': ['pdf', 'nope', 'colour'] });
+const order = await page.evaluate(() =>
+	[
+		...document.querySelectorAll(
+			'.dt-nav-pane:first-child .dt-nav-drill',
+		),
+	].map((r) => r.dataset.category),
+);
+check(
+	'category order applied in the drawer',
+	order.slice(0, 3).join(' '),
+	order[0] === 'pdf' && order[1] === 'colour' && order.length === 12,
+);
+await clearSettings();
+
+await withSettings({ 'drawer.showExperiments': false });
+const experimentsRow = await page.evaluate(() =>
+	[...document.querySelectorAll('.canon-sidebar-row-title')].some(
+		(e) => e.textContent.trim() === 'Experiments',
+	),
+);
+await page.type('.dt-search-input', 'rhyme');
+await sleep(300);
+const rhyme = await page.evaluate(
+	() => document.querySelectorAll('.dt-nav-empty').length,
+);
+check(
+	'showExperiments=false hides the row and search results',
+	`row ${experimentsRow}, empty ${rhyme}`,
+	!experimentsRow && rhyme === 1,
+);
+await clearSettings();
+
+const searchFocused = () =>
+	page.evaluate(
+		() =>
+			document.activeElement?.classList.contains(
+				'dt-search-input',
+			) ?? false,
+	);
+const blur = () =>
+	page.evaluate(() => {
+		document.activeElement?.blur();
+	});
+
+await withSettings({ 'drawer.searchShortcut': '/' });
+await blur();
+await page.keyboard.press('Slash');
+await sleep(200);
+const slash = await searchFocused();
+const slashTyped = await page.$eval('.dt-search-input', (i) => i.value);
+check(
+	"searchShortcut '/' focuses search",
+	`${slash} value ${JSON.stringify(slashTyped)}`,
+	slash && slashTyped === '',
+);
+await clearSettings();
+
+await withSettings({ 'drawer.searchShortcut': 'off' });
+await blur();
+await page.keyboard.down('Meta');
+await page.keyboard.press('KeyK');
+await page.keyboard.up('Meta');
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyK');
+await page.keyboard.up('Control');
+await page.keyboard.press('Slash');
+await sleep(200);
+const off = await searchFocused();
+const kbd = await page.$('.dt-search-key');
+check(
+	"searchShortcut 'off' ignores mod+k and /",
+	`focused ${off}, kbd ${!!kbd}`,
+	!off && !kbd,
+);
+await clearSettings();
+
 await browser.close();
 console.log(failures ? 'FAILURES' : 'ALL PASS');
 process.exit(failures ? 1 : 0);
