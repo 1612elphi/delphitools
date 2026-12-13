@@ -178,11 +178,15 @@ export const SCHEMA = {
 	),
 	'colour.contrastMethod': choice(['wcag2', 'apca'], 'wcag2'),
 
+	// 'auto' keeps each tool's own format and quality
 	'output.imageFormat': choice(
-		['png', 'jpeg', 'webp', 'avif', 'jxl'],
-		'png',
+		['auto', 'png', 'jpeg', 'webp', 'avif', 'jxl'],
+		'auto',
 	),
-	'output.imageQuality': int(90, 1, 100),
+	'output.imageQuality': def<'auto' | number>(
+		'auto',
+		(v) => v === 'auto' || isInt(v, 1, 100),
+	),
 	'output.fileNames': choice(['suffix', 'original'], 'suffix'),
 	'output.saveOrShare': choice(['save', 'share', 'ask'], 'save'),
 	'output.copyFeedback': bool(true),
