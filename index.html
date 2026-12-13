@@ -39,8 +39,9 @@
           // delphicanon tokens follow prefers-color-scheme unless html.light is set
           document.documentElement.classList.add(dark ? 'dark' : 'light');
           var theme = values['appearance.theme'];
-          if (typeof theme !== 'string' || !/^[a-z0-9][\w.-]{0,63}$/i.test(theme)) theme = 'default';
-          document.documentElement.setAttribute('data-theme', theme);
+          // the default theme has no data-theme rules; unknown ids match no css
+          if (typeof theme === 'string' && theme !== 'default' && /^[a-z0-9][\w.-]{0,63}$/i.test(theme))
+            document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {}
         // ctrl+shift+h toggles the halloween preview
         addEventListener('keydown', function (e) {

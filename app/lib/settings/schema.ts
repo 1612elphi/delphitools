@@ -1,5 +1,10 @@
 import type { ColourNotation } from 'delphitools-v2/lib/colour-notation';
 import type { GuidesPref } from 'delphitools-v2/lib/substrata/guides-pref';
+import {
+	DEFAULT_THEME,
+	isThemeId,
+	type ThemeId,
+} from 'delphitools-v2/lib/themes';
 
 export const SCHEMA_VERSION = 1;
 
@@ -106,7 +111,10 @@ const hasShape = (v: unknown, shape: Record<string, string>): boolean =>
 
 export const SCHEMA = {
 	'appearance.mode': choice(['system', 'light', 'dark'], 'system'),
-	'appearance.theme': slug('default'),
+	'appearance.theme': def<ThemeId>(
+		DEFAULT_THEME,
+		(v) => typeof v === 'string' && isThemeId(v),
+	),
 	'appearance.backdrop': slug('none'),
 	'appearance.heroArt': text('random'),
 	'appearance.hideHeroArt': bool(false),
