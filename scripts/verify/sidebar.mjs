@@ -274,6 +274,26 @@ check(
 );
 await clearSettings();
 
+await withSettings(
+	{
+		'drawer.favouriteShortcuts': true,
+		'drawer.favourites': ['qr-genny'],
+	},
+	'/errata',
+);
+await blur();
+await page.keyboard.down('Alt');
+await page.keyboard.press('Digit1');
+await page.keyboard.up('Alt');
+await sleep(800);
+const favPath = await page.evaluate(() => location.pathname);
+check(
+	'Alt+1 opens favourite 1 on a bare route',
+	favPath,
+	favPath === '/tools/qr-genny',
+);
+await clearSettings();
+
 await browser.close();
 console.log(failures ? 'FAILURES' : 'ALL PASS');
 process.exit(failures ? 1 : 0);

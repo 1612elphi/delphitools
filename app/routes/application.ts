@@ -3,19 +3,23 @@ import Route from '@ember/routing/route';
 import { service } from '@ember/service';
 import type RouterService from '@ember/routing/router-service';
 import type Transition from '@ember/routing/transition';
-import { cleanToolIds } from 'delphitools-v2/lib/favourites';
+import { cleanToolIds, listFavourites } from 'delphitools-v2/lib/favourites';
 import { recordRecent, startPageHref } from 'delphitools-v2/lib/recents';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
-import { suites } from 'delphitools-v2/lib/tools';
+import { isTextEntry } from 'delphitools-v2/lib/text-entry';
+import { getToolById, suites } from 'delphitools-v2/lib/tools';
+import type MagazineService from 'delphitools-v2/services/magazine';
 import type ThemeService from 'delphitools-v2/services/theme';
 
 export default class ApplicationRoute extends Route {
 	@service declare router: RouterService;
 	@service declare theme: ThemeService;
+	@service declare magazine: MagazineService;
 
 	constructor(owner: Owner) {
 		super(owner);
 		this.router.on('routeDidChange', this.#record);
+		window.addEventListener('keydown', this.#openFavourite);
 	}
 
 	// runs once, for the first transition only
@@ -33,6 +37,7 @@ export default class ApplicationRoute extends Route {
 	willDestroy() {
 		super.willDestroy();
 		this.router.off('routeDidChange', this.#record);
+		window.removeEventListener('keydown', this.#openFavourite);
 	}
 
 	#record = (transition: Transition) => {
@@ -46,5 +51,30 @@ export default class ApplicationRoute extends Route {
 							suite.route === to.name,
 					)?.tool.id;
 		if (typeof id === 'string') recordRecent(id);
+	};
+
+	// shortcutKey passes Alt keys through unchanged; match the digit row
+	#openFavourite = (e: KeyboardEvent) => {
+		const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+		if (
+			!digit ||
+			!e.altKey ||
+			e.metaKey ||
+			e.ctrlKey ||
+			e.shiftKey ||
+			e.defaultPrevented ||
+			isTextEntry(e.target) ||
+			!getSetting('drawer.favouriteShortcuts')
+		)
+			return;
+		const tool = getToolById(
+			listFavourites()[Number(digit) - 1] ?? '',
+		);
+		if (!tool) return;
+		e.preventDefault();
+		if (tool.magazine) this.magazine.open(tool.id);
+		else if (tool.external)
+			window.open(tool.href, '_blank', 'noopener,noreferrer');
+		else void this.router.transitionTo(tool.href);
 	};
 }

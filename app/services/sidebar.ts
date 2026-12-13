@@ -2,13 +2,9 @@ import Service, { service } from '@ember/service';
 import type Owner from '@ember/owner';
 import type RouterService from '@ember/routing/router-service';
 import { tracked } from '@glimmer/tracking';
-import { listFavourites } from 'delphitools-v2/lib/favourites';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
-import { isTextEntry } from 'delphitools-v2/lib/text-entry';
-import { getToolById } from 'delphitools-v2/lib/tools';
 import type BreakpointService from 'delphitools-v2/services/breakpoint';
-import type MagazineService from 'delphitools-v2/services/magazine';
 
 const COOKIE = 'sidebar_state';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -17,7 +13,6 @@ const SHORTCUT = 'b';
 export default class SidebarService extends Service {
 	@service declare router: RouterService;
 	@service declare breakpoint: BreakpointService;
-	@service declare magazine: MagazineService;
 
 	/** The drawer on a wide window; a phone shows the opposite. */
 	@tracked wideOpen = true;
@@ -84,35 +79,8 @@ export default class SidebarService extends Service {
 		if (shortcutKey(e) === SHORTCUT && (e.metaKey || e.ctrlKey)) {
 			e.preventDefault();
 			this.toggle();
-			return;
 		}
-		this.#openFavourite(e);
 	};
-
-	// shortcutKey passes Alt keys through unchanged; match the digit row
-	#openFavourite(e: KeyboardEvent) {
-		const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
-		if (
-			!digit ||
-			!e.altKey ||
-			e.metaKey ||
-			e.ctrlKey ||
-			e.shiftKey ||
-			e.defaultPrevented ||
-			isTextEntry(e.target) ||
-			!getSetting('drawer.favouriteShortcuts')
-		)
-			return;
-		const tool = getToolById(
-			listFavourites()[Number(digit) - 1] ?? '',
-		);
-		if (!tool) return;
-		e.preventDefault();
-		if (tool.magazine) this.magazine.open(tool.id);
-		else if (tool.external)
-			window.open(tool.href, '_blank', 'noopener,noreferrer');
-		else void this.router.transitionTo(tool.href);
-	}
 }
 
 declare module '@ember/service' {
