@@ -173,7 +173,10 @@ export const SCHEMA = {
 	),
 	'colour.contrastMethod': choice(['wcag2', 'apca'], 'wcag2'),
 
-	'output.imageFormat': choice(['png', 'jpeg', 'webp', 'avif'], 'png'),
+	'output.imageFormat': choice(
+		['png', 'jpeg', 'webp', 'avif', 'jxl'],
+		'png',
+	),
 	'output.imageQuality': int(90, 1, 100),
 	'output.fileNames': choice(['suffix', 'original'], 'suffix'),
 	'output.saveOrShare': choice(['save', 'share', 'ask'], 'save'),
