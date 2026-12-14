@@ -3,7 +3,9 @@ import { compile } from 'mathjs';
 import { Expression, type Key } from 'delphicanon/lib/math/expression';
 import { pages } from 'delphicanon/lib/math/keypad';
 import { parse } from 'delphicanon/lib/math/node';
+import { GraphView } from 'delphitools-v2/components/tools/graph-calc/view';
 import {
+	angleScale,
 	blend,
 	createEvaluator,
 	curveName,
@@ -19,6 +21,7 @@ import {
 	resized,
 	rowX,
 	runs,
+	scaledX,
 	spread,
 	square,
 	standard,
@@ -26,6 +29,8 @@ import {
 	stepTrace,
 	tickLabel,
 	ticks,
+	trig,
+	trigDegrees,
 	typed,
 	zoomed,
 } from 'delphitools-v2/components/tools/graph-calc/graph';
@@ -589,5 +594,39 @@ module('Unit | Tool | graph-calc', function (hooks) {
 			same(number('pi', 'deg')!, Math.PI),
 			'constants are not angles',
 		);
+	});
+
+	test('DEG/RAD switch scales x, not y', async function (assert) {
+		await loadMathjs();
+		const deg = scaledX(trig, angleScale('deg'));
+		assert.true(same(deg.xMin, trigDegrees.xMin));
+		assert.true(same(deg.xMax, trigDegrees.xMax));
+		assert.strictEqual(deg.yMin, trig.yMin);
+		assert.strictEqual(deg.yMax, trig.yMax);
+		const back = scaledX(deg, angleScale('rad'));
+		assert.true(same(back.xMin, trig.xMin));
+		assert.true(same(back.xMax, trig.xMax));
+		const x = 1.2;
+		const scaled = x * angleScale('deg');
+		assert.true(
+			same(
+				createEvaluator('sin(x)', 'deg')!(scaled),
+				Math.sin(x),
+			),
+			'the trace stays on the same curve point',
+		);
+	});
+
+	test('a rescale cut short lands on its end', function (assert) {
+		const view = new GraphView();
+		view.plane = trig;
+		view.setTrace(1, false);
+		view.rescale(angleScale('deg'));
+		view.stopMotion();
+		assert.true(same(view.plane.xMax, 360));
+		assert.strictEqual(view.xUnit, 1);
+		assert.true(same(view.trace, 180 / Math.PI));
+		assert.strictEqual(view.traceX, view.trace);
+		view.destroy();
 	});
 });

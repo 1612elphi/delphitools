@@ -39,6 +39,14 @@ export const decimal: Plane = { xMin: -1, xMax: 1, yMin: -1, yMax: 1 };
 export const spanX = (p: Plane) => p.xMax - p.xMin;
 export const spanY = (p: Plane) => p.yMax - p.yMin;
 
+/** x per x of the other angle mode, going into `to`. */
+export const angleScale = (to: AngleMode) =>
+	to === 'deg' ? 180 / Math.PI : Math.PI / 180;
+
+export function scaledX(p: Plane, factor: number): Plane {
+	return { ...p, xMin: p.xMin * factor, xMax: p.xMax * factor };
+}
+
 /** x from -10 to 10, y around 0 at the same scale. */
 export function square(size: Size): Plane {
 	const half = (10 * size.height) / Math.max(size.width, 1);

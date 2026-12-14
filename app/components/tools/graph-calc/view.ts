@@ -5,6 +5,7 @@ import {
 	moved,
 	niceFloor,
 	resized,
+	scaledX,
 	spanX,
 	spanY,
 	square,
@@ -14,8 +15,8 @@ import {
 	type Size,
 } from 'delphitools-v2/components/tools/graph-calc/graph';
 
-/** ms a preset or typed range takes to arrive, and a stepped or tapped trace. */
-export const durations = { plane: 500, trace: 320 };
+/** ms a preset or typed range takes to arrive, a stepped or tapped trace, and a DEG/RAD rescale. */
+export const durations = { plane: 500, trace: 320, rescale: 300 };
 /** Share of a coasting pan's speed left after one second. */
 export const coastDecay = 0.02;
 
@@ -35,9 +36,12 @@ export class GraphView {
 	@tracked trace = 1;
 	/** Where the trace line is drawn, which eases towards `trace`. */
 	@tracked traceX = 1;
+	/** Shown x per x of the angle mode; other than 1 only while a DEG/RAD rescale runs. */
+	@tracked xUnit = 1;
 
 	#planeTween?: Tween<Plane>;
 	#traceTween?: Tween<number>;
+	#rescale?: Tween<Plane> & { factor: number };
 	#inertia?: { x: number; y: number };
 	#lastTick = 0;
 	#frame?: number;
@@ -68,6 +72,7 @@ export class GraphView {
 		const old = this.size;
 		if (old.width === size.width && old.height === size.height)
 			return;
+		this.#finishRescale();
 		this.size = size;
 		if (!this.plane) this.plane = square(size);
 		else if (old.width > 0)
@@ -88,7 +93,43 @@ export class GraphView {
 		this.#run();
 	}
 
+	/** x and the trace scale by `factor`, so each curve keeps its place on screen. */
+	rescale(factor: number) {
+		this.#stopMotion();
+		this.#traceTween = undefined;
+		this.trace *= factor;
+		this.traceX = this.trace;
+		const from = this.plane;
+		if (!from) return;
+		const to = scaledX(from, factor);
+		if (reducedMotion()) {
+			this.plane = to;
+			return;
+		}
+		this.#rescale = { from, to, factor, start: performance.now() };
+		this.#rescaleTo(0);
+		this.#run();
+	}
+
+	#rescaleTo(progress: number) {
+		const { from, factor } = this.#rescale!;
+		const k = 1 + (factor - 1) * progress;
+		this.plane = scaledX(from, k);
+		this.xUnit = k / factor;
+		this.traceX = this.trace * this.xUnit;
+	}
+
+	#finishRescale() {
+		const rescale = this.#rescale;
+		if (!rescale) return;
+		this.#rescale = undefined;
+		this.plane = rescale.to;
+		this.xUnit = 1;
+		this.traceX = this.trace;
+	}
+
 	setTrace(x: number, animated: boolean) {
+		this.#finishRescale();
 		this.trace = x;
 		this.#traceTween = undefined;
 		if (
@@ -153,6 +194,7 @@ export class GraphView {
 	}
 
 	#stopMotion() {
+		this.#finishRescale();
 		this.#planeTween = undefined;
 		this.#inertia = undefined;
 	}
@@ -169,6 +211,12 @@ export class GraphView {
 
 	#tick = (now: number) => {
 		this.#frame = undefined;
+		const rescale = this.#rescale;
+		if (rescale) {
+			const t = (now - rescale.start) / durations.rescale;
+			if (t >= 1) this.#finishRescale();
+			else this.#rescaleTo(ease(t));
+		}
 		const planeTween = this.#planeTween;
 		if (planeTween) {
 			const t = (now - planeTween.start) / durations.plane;
@@ -210,7 +258,12 @@ export class GraphView {
 							y: velocity.y * keep,
 						};
 		}
-		if (this.#planeTween || this.#traceTween || this.#inertia)
+		if (
+			this.#rescale ||
+			this.#planeTween ||
+			this.#traceTween ||
+			this.#inertia
+		)
 			this.#run();
 	};
 }

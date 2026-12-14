@@ -177,14 +177,57 @@ check('a typed range sets the window', typedRange[0] === '−1' && typedRange[1]
 
 const plotD = () =>
 	page.$$eval('.graph-curve', (paths) => paths.map((p) => p.getAttribute('d')).join('|'));
+const table = () => page.$eval('output[aria-label="Table"]', (el) => el.textContent.trim());
 const angle = () =>
 	page.$eval('.graph-angles .canon-button--filled', (el) => el.textContent.trim());
 check('the angle switch starts on RAD (auto)', (await angle()) === 'RAD', await angle());
+await clickText('.canon-button', 'Trig');
+await sleep(700);
 const radians = await plotD();
-await clickText('.graph-angles .canon-button', 'DEG');
-check('DEG redraws trig curves', (await angle()) === 'DEG' && (await plotD()) !== radians);
-await clickText('.graph-angles .canon-button', 'RAD');
+const traceAt = () => page.$eval('.graph-trace', (el) => el.getAttribute('d'));
+const y2 = async () => (await table()).split('y₂ ')[1];
+const radTrace = await traceAt();
+const radY = await y2();
+const xMaxSoon = (label, frames) =>
+	page.evaluate(
+		(t, n) =>
+			new Promise((done) => {
+				[...document.querySelectorAll('.graph-angles .canon-button')]
+					.find((el) => el.textContent.trim() === t)
+					.click();
+				const wait = (k) =>
+					k
+						? requestAnimationFrame(() => wait(k - 1))
+						: done(document.querySelector('input[aria-label="X maximum"]').value);
+				wait(n);
+			}),
+		label,
+		frames,
+	);
+const midway = Number((await xMaxSoon('DEG', 4)).replace('−', '-'));
+check('DEG animates the window', midway > 6.3 && midway < 359, String(midway));
+await sleep(500);
+check('DEG scales ±2π to ±360', (await angle()) === 'DEG' && (await ranges()).join() === '−360,360,−4,4', (await ranges()).join());
+check(
+	'the trace stays on the same curve point',
+	(await traceAt()) === radTrace && (await y2()) === radY,
+	`${radTrace} ${radY} -> ${await traceAt()} ${await y2()}`,
+);
+check('DEG keeps each curve in place', (await plotD()) === radians);
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+const instant = await xMaxSoon('RAD', 1);
+check('reduced motion switches without animation', instant === '6.28', instant);
+await page.emulateMediaFeatures([]);
+await sleep(400);
 check('RAD draws the radian curves again', (await plotD()) === radians);
+await xMaxSoon('DEG', 3);
+await xMaxSoon('RAD', 3);
+await sleep(500);
+check(
+	'a second click mid-animation lands on its own end',
+	(await ranges()).join() === '−6.28,6.28,−4,4' && (await plotD()) === radians,
+	(await ranges()).join(),
+);
 
 // DEG: trig in the trace, step and range fields is in degrees too
 await clickText('.graph-angles .canon-button', 'DEG');
@@ -199,7 +242,6 @@ const setField = (label, value) =>
 		},
 		value,
 	);
-const table = () => page.$eval('output[aria-label="Table"]', (el) => el.textContent.trim());
 await setField('Trace', 'atan(1)');
 await sleep(300);
 check('DEG: a typed trace takes trig in degrees', (await table()) === 'x 45, y₂ 1', await table());

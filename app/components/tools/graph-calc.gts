@@ -28,6 +28,7 @@ import { GraphView } from 'delphitools-v2/components/tools/graph-calc/view';
 import type { AngleMode } from 'delphitools-v2/components/tools/sci-calc/entry';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import {
+	angleScale,
 	createEvaluator,
 	curveName,
 	decimal,
@@ -155,6 +156,11 @@ export default class GraphCalcTool extends Component {
 	}
 
 	get plotCurves(): PlotCurve[] {
+		const unit = this.view.xUnit;
+		const shown = (evaluate: PlotCurve['evaluate']) =>
+			unit === 1
+				? evaluate
+				: (x: number) => evaluate(x / unit);
 		return this.rows.flatMap(({ curve, name, evaluate }) =>
 			curve.visible && evaluate
 				? [
@@ -162,7 +168,9 @@ export default class GraphCalcTool extends Component {
 							name,
 							colour: curve.colour,
 							relation: curve.relation,
-							evaluate,
+							evaluate: shown(
+								evaluate,
+							),
 						},
 					]
 				: [],
@@ -276,6 +284,7 @@ export default class GraphCalcTool extends Component {
 	};
 
 	typeTrace = (event: Event) => {
+		this.view.stopMotion();
 		this.traceDraft = (event.target as HTMLInputElement).value;
 		window.clearTimeout(this.#numberTyping);
 		this.#numberTyping = window.setTimeout(
@@ -285,6 +294,7 @@ export default class GraphCalcTool extends Component {
 	};
 
 	typeStep = (event: Event) => {
+		this.view.stopMotion();
 		this.stepDraft = (event.target as HTMLInputElement).value;
 		window.clearTimeout(this.#numberTyping);
 		this.#numberTyping = window.setTimeout(
@@ -336,6 +346,7 @@ export default class GraphCalcTool extends Component {
 	}
 
 	typeRange = (field: RangeField, event: Event) => {
+		this.view.stopMotion();
 		this.rangeDrafts = {
 			...this.rangeDrafts,
 			[field]: (event.target as HTMLInputElement).value,
@@ -404,7 +415,19 @@ export default class GraphCalcTool extends Component {
 	}
 
 	setAngle = (mode: AngleMode) => {
+		if (mode === this.angleMode) return;
+		window.clearTimeout(this.#numberTyping);
+		window.clearTimeout(this.#rangeTyping);
+		this.traceDraft = undefined;
+		this.stepDraft = undefined;
+		this.rangeDrafts = {};
+		const factor = angleScale(mode);
 		this.angleMode = mode;
+		this.step = Math.min(
+			Math.max(this.step * factor, steps.min),
+			steps.max,
+		);
+		this.view.rescale(factor);
 	};
 
 	toggle = (name: Toggle, on: boolean) => {
