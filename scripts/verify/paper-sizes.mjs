@@ -178,10 +178,38 @@ check('units change the legend', s.legend[0] === '1 · A3 · ≈ 11¾ × 16½″
 await visit(page, '/tools/paper-sizes');
 s = await state();
 check('the unit is kept', s.legend[0].endsWith('″'), s.legend[0]);
-await page.evaluate(() => localStorage.setItem('paperSizeUnit', 'mm'));
+await page.evaluate(() =>
+	localStorage.setItem(
+		'dt:settings',
+		JSON.stringify({ v: 1, values: { 'output.units': 'mm' } }),
+	),
+);
 await visit(page, '/tools/paper-sizes');
 s = await state();
-check('the web tool unit still reads', s.legend[0].endsWith('mm'), s.legend[0]);
+check('output.units reads', s.legend[0].endsWith('mm'), s.legend[0]);
+await page.evaluate(() => {
+	localStorage.removeItem('dt:settings');
+	localStorage.setItem('paperSizeUnit', '3');
+});
+await visit(page, '/tools/paper-sizes');
+s = await state();
+const migrated = await page.evaluate(() => ({
+	legacy: localStorage.getItem('paperSizeUnit'),
+	units: JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.[
+		'output.units'
+	],
+}));
+check(
+	'a legacy paperSizeUnit moves into dt:settings',
+	migrated.legacy === null &&
+		migrated.units === 'pt' &&
+		s.legend[0].endsWith('pt'),
+	`${JSON.stringify(migrated)} ${s.legend[0]}`,
+);
+await page.evaluate(() => {
+	localStorage.removeItem('dt:settings');
+	localStorage.removeItem('paperSizeUnit');
+});
 
 // a file pasted anywhere, and dropped
 const imageFile = (w, h) => `(async () => {
