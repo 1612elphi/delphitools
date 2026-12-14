@@ -1,0 +1,227 @@
+.canon-dialog.canon-sheet.dt-scan {
+	inset-inline: 0;
+	inline-size: min(100%, 480px);
+	block-size: min(calc(100dvh - 44px), 844px);
+	max-block-size: none;
+	margin-inline: auto;
+	border-block-start: var(--canon-frame) solid var(--canon-primary);
+	background: var(--canon-background);
+}
+
+.dt-scan .canon-dialog-rows {
+	border: 0;
+}
+
+.dt-scan .canon-dialog-body {
+	position: relative;
+	gap: 0;
+	overflow: hidden;
+}
+
+.dt-scan .canon-dialog-body::after {
+	content: none;
+}
+
+.dt-scan-grabber {
+	position: absolute;
+	z-index: 2;
+	inset-block-start: 8px;
+	inset-inline-start: calc(50% - 20px);
+	inline-size: 40px;
+	block-size: 4px;
+	background: color-mix(
+		in srgb,
+		var(--canon-foreground) 50%,
+		transparent
+	);
+}
+
+.dt-scan-close.canon-button {
+	position: absolute;
+	z-index: 2;
+	inset-block-start: 14px;
+	inset-inline-end: 14px;
+	inline-size: 40px;
+	block-size: 40px;
+	background: color-mix(in srgb, var(--canon-card) 80%, transparent);
+}
+
+.dt-scan-view {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 0;
+	overflow: hidden;
+	background: repeating-linear-gradient(
+		135deg,
+		color-mix(in srgb, var(--canon-background) 80%, black) 0 14px,
+		color-mix(in srgb, var(--canon-background) 90%, black) 14px 28px
+	);
+}
+
+.dt-scan-video {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.dt-scan-frame {
+	position: relative;
+	inline-size: min(260px, 70%);
+	aspect-ratio: 1;
+	border: var(--canon-frame) solid var(--canon-border);
+	box-shadow: 0 0 0 999px rgb(0 0 0 / 55%);
+}
+
+.dt-scan[data-state="scanning"] .dt-scan-frame,
+.dt-scan[data-state="found"] .dt-scan-frame {
+	border-color: var(--canon-primary);
+}
+
+.dt-scan-line {
+	position: absolute;
+	inset-block-start: calc(50% + 40px);
+	inline-size: min(256px, calc(70% - 4px));
+	block-size: 2px;
+	background: var(--canon-primary);
+	opacity: 0.8;
+}
+
+.dt-scan-hit {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: min(260px, 70%);
+	aspect-ratio: 1;
+	background: color-mix(in srgb, var(--canon-primary) 18%, transparent);
+}
+
+.dt-scan-hit-badge {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 64px;
+	block-size: 64px;
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
+}
+
+.dt-scan-hit-badge svg {
+	inline-size: 32px;
+	block-size: 32px;
+}
+
+.dt-scan-chip {
+	position: absolute;
+	inset-block-end: 24px;
+	padding: 6px 10px;
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-scan-view--error {
+	flex-direction: column;
+	gap: 14px;
+	padding: 24px;
+	background: var(--canon-background);
+	text-align: center;
+}
+
+.dt-scan-error-icon svg {
+	inline-size: 40px;
+	block-size: 40px;
+}
+
+.dt-scan-panel {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+	border-block-start: var(--canon-frame) solid var(--canon-border);
+	background: var(--canon-card);
+}
+
+.dt-scan-line-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-scan-title {
+	font-size: var(--canon-text-title3);
+	font-weight: var(--canon-weight-bold);
+}
+
+.dt-scan-muted {
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-scan-small {
+	font-size: var(--canon-text-caption);
+}
+
+.dt-scan-progress {
+	appearance: none;
+	display: block;
+	inline-size: 100%;
+	block-size: 6px;
+	border: 0;
+	background: var(--canon-border);
+}
+
+.dt-scan-progress::-webkit-progress-bar {
+	background: var(--canon-border);
+}
+
+.dt-scan-progress::-webkit-progress-value {
+	background: var(--canon-primary);
+}
+
+.dt-scan-progress::-moz-progress-bar {
+	background: var(--canon-primary);
+}
+
+.dt-scan-areas {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-scan-area {
+	display: flex;
+	justify-content: space-between;
+	padding: 8px 10px;
+	background: var(--canon-muted);
+}
+
+.dt-scan-actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.dt-scan-hint {
+	flex: 1;
+	font-size: var(--canon-text-subheadline);
+}
+
+.dt-scan-spacer {
+	flex: 1;
+}
+
+.dt-scan-actions .canon-button.dt-scan-import {
+	inline-size: auto;
+	padding-inline: 16px;
+}
