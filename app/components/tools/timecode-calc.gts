@@ -14,6 +14,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTiles from 'delphicanon/components/canon-tiles';
 import { IconSvg } from 'delphitools-v2/components/icon';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import TimecodeField from 'delphitools-v2/components/tools/timecode-calc/field';
 import Picture from 'delphitools-v2/components/tools/timecode-calc/picture';
 import {
@@ -34,7 +35,6 @@ import './timecode-calc/timecode-calc.css';
 const rateLabels = rates.map((rate) => rate.label);
 const operations = ['+', '−'];
 const dash = '—';
-const defaultRate = 4;
 
 const CopyIcon = <template><IconSvg @name="copy" /></template>;
 
@@ -61,7 +61,12 @@ function note(parsed: ParseResult, rate: Rate) {
 export default class TimecodeCalc extends Component {
 	@service('canon-toast') declare toast: CanonToastService;
 
-	@tracked rateIndex = defaultRate;
+	@tracked rateIndex = Math.max(
+		0,
+		rates.findIndex(
+			(rate) => rate.id === getSetting('tools.timecodeFps'),
+		),
+	);
 	@tracked subtracts = false;
 	@tracked a = '';
 	@tracked b = '';
