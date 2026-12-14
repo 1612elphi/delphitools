@@ -5,6 +5,7 @@ import type {
 	CornerSquareType,
 	DotType,
 } from 'delphitools-v2/components/tools/qr-genny/qr';
+import { HERO_ART_IDS } from 'delphitools-v2/lib/hero-art';
 import { LANGUAGES } from 'delphitools-v2/lib/transcribe';
 import {
 	DEFAULT_THEME,
@@ -160,7 +161,12 @@ export const SCHEMA = {
 		(v) => typeof v === 'string' && isThemeId(v),
 	),
 	'appearance.backdrop': slug('none'),
-	'appearance.heroArt': text('random'),
+	'appearance.heroArt': def<string>(
+		'random',
+		(v) =>
+			v === 'random' ||
+			(typeof v === 'string' && HERO_ART_IDS.includes(v)),
+	),
 	'appearance.hideHeroArt': bool(false),
 	'appearance.monoFont': choice(['iosevka', 'system'], 'iosevka'),
 	'appearance.uiFont': choice(

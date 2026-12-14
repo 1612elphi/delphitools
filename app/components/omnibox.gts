@@ -29,7 +29,7 @@ import {
 	toolsForFile,
 	type OmniReading,
 } from 'delphitools-v2/lib/omni';
-import { HERO_ART, isHalloween } from 'delphitools-v2/lib/hero-art';
+import { HERO_ART, heroArtId, isHalloween } from 'delphitools-v2/lib/hero-art';
 import { orderCategories } from 'delphitools-v2/lib/favourites';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { matchesSearchShortcut } from 'delphitools-v2/components/app-sidebar';
@@ -60,6 +60,13 @@ interface OmniboxSignature {
 	};
 }
 
+/** a pinned art id, or a random piece; halloween art has no pinnable id */
+function startArtIndex(): number {
+	const pinned = getSetting('appearance.heroArt');
+	const index = HERO_ART.findIndex((art) => heroArtId(art) === pinned);
+	return index >= 0 ? index : Math.floor(Math.random() * HERO_ART.length);
+}
+
 function formatBytes(bytes: number): string {
 	if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
 	if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -77,7 +84,7 @@ export default class Omnibox extends Component<OmniboxSignature> {
 	@tracked reading: OmniReading | null = null;
 	@tracked file: File | null = null;
 	@tracked fileTools: Tool[] = [];
-	@tracked artIndex = Math.floor(Math.random() * HERO_ART.length);
+	@tracked artIndex = startArtIndex();
 	heroPattern = isHalloween()
 		? undefined
 		: heroPatternStyle(allTools.map((tool) => tool.icon));
@@ -105,6 +112,14 @@ export default class Omnibox extends Component<OmniboxSignature> {
 		);
 	}
 
+	get hideHeroArt() {
+		return getSetting('appearance.hideHeroArt');
+	}
+
+	get showExperiments() {
+		return getSetting('drawer.showExperiments');
+	}
+
 	get art() {
 		return HERO_ART[this.artIndex] ?? HERO_ART[0]!;
 	}
@@ -119,6 +134,7 @@ export default class Omnibox extends Component<OmniboxSignature> {
 	}
 
 	get showArtBar() {
+		if (this.hideHeroArt) return false;
 		return this.canShuffle || !!this.art.artist;
 	}
 
@@ -322,7 +338,13 @@ export default class Omnibox extends Component<OmniboxSignature> {
 					<WhatsNew />
 				{{/if}}
 			</div>
-			<img src={{this.artSrc}} alt="" class="dt-hero-art" />
+			{{#unless this.hideHeroArt}}
+				<img
+					src={{this.artSrc}}
+					alt=""
+					class="dt-hero-art"
+				/>
+			{{/unless}}
 			<h1 class="dt-sr-only">delphitools</h1>
 		</header>
 
@@ -509,10 +531,14 @@ export default class Omnibox extends Component<OmniboxSignature> {
 						<Icon @name="workflow" />
 						Workflows
 					</LinkTo>
-					<LinkTo @route="experiments">
-						<Icon @name="flask-conical" />
-						Experiments
-					</LinkTo>
+					{{#if this.showExperiments}}
+						<LinkTo @route="experiments">
+							<Icon
+								@name="flask-conical"
+							/>
+							Experiments
+						</LinkTo>
+					{{/if}}
 				</nav>
 			{{/if}}
 

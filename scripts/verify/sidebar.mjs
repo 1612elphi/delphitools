@@ -228,6 +228,45 @@ check(
 	`row ${experimentsRow}, empty ${rhyme}`,
 	!experimentsRow && rhyme === 1,
 );
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' });
+await sleep(400);
+const homeLinks = () =>
+	page.$$eval('.dt-omni-shortcuts a', (as) =>
+		as.map((a) => a.textContent.trim()),
+	);
+const hiddenLinks = await homeLinks();
+check(
+	'showExperiments=false hides the home Experiments link',
+	hiddenLinks.join(' '),
+	hiddenLinks.length === 1 && hiddenLinks[0] === 'Workflows',
+);
+await clearSettings();
+await page.reload({ waitUntil: 'networkidle0' });
+await sleep(400);
+check(
+	'home Experiments link shown by default',
+	(await homeLinks()).join(' '),
+	(await homeLinks()).includes('Experiments'),
+);
+
+await withSettings({ 'appearance.heroArt': 'olive' }, '/');
+const pinned = await page.$eval('.dt-hero-art', (img) =>
+	img.getAttribute('src'),
+);
+check('heroArt pins the piece', pinned, pinned === '/heroes/olive.webp');
+await clearSettings();
+
+await withSettings({ 'appearance.hideHeroArt': true }, '/');
+const bare = await page.evaluate(() => ({
+	art: !!document.querySelector('.dt-hero-art'),
+	bar: !!document.querySelector('.dt-omni-artbar'),
+	omni: !!document.querySelector('.dt-omni'),
+}));
+check(
+	'hideHeroArt drops the art and the artist bar',
+	JSON.stringify(bare),
+	!bare.art && !bare.bar && bare.omni,
+);
 await clearSettings();
 
 const searchFocused = () =>

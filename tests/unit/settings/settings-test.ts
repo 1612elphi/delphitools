@@ -140,6 +140,18 @@ module('Unit | settings | schema', function () {
 		assert.true(language.valid('de'));
 		assert.false(language.valid('xx'));
 		assert.false(language.valid(3));
+
+		const art = SCHEMA['appearance.heroArt'];
+		assert.true(art.valid('random'));
+		assert.true(art.valid('rowan-oats-1'));
+		assert.false(art.valid('garbajtools'));
+		assert.false(art.valid('/heroes/olive.webp'));
+
+		const angle = SCHEMA['tools.angleUnit'];
+		assert.strictEqual(angle.default, 'auto');
+		assert.true(angle.valid('deg'));
+		assert.true(angle.valid('rad'));
+		assert.false(angle.valid('grad'));
 	});
 
 	test('non-objects validate to nothing', function (assert) {

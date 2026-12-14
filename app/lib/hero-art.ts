@@ -74,6 +74,12 @@ const ART: HeroArt[] = [
 	},
 ];
 
+/** file basename: delphi, rowan-oats-1, ... */
+export const heroArtId = (art: HeroArt): string =>
+	art.src.replace(/^.*\//, '').replace(/\.\w+$/, '');
+
+export const HERO_ART_IDS = ART.map(heroArtId);
+
 // html.halloween is set by the boot script in index.html
 export const isHalloween = (): boolean =>
 	typeof document !== 'undefined' &&
