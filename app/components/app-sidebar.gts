@@ -12,11 +12,13 @@ import CanonHeading from 'delphicanon/components/canon-heading';
 import CanonSidebar from 'delphicanon/components/canon-sidebar';
 import CanonSidebarRow from 'delphicanon/components/canon-sidebar-row';
 import { IconSvg } from 'delphitools-v2/components/icon';
+import FavouriteStar from 'delphitools-v2/components/favourite-star';
 import './app-sidebar.css';
 import AboutDelphitoolsBody from 'delphitools-v2/components/about-delphitools';
 import {
 	elsewhereCategory,
 	experimentsCategory,
+	getToolById,
 	suites,
 	toolCategories,
 } from 'delphitools-v2/lib/tools';
@@ -26,7 +28,9 @@ import { matchesQuery } from 'delphitools-v2/lib/tool-search';
 import { COMMIT_SHA, PRIDE, VERSION } from 'delphitools-v2/lib/build-flags';
 import { isHalloween } from 'delphitools-v2/lib/hero-art';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
-import { orderCategories } from 'delphitools-v2/lib/favourites';
+import { listFavourites, orderCategories } from 'delphitools-v2/lib/favourites';
+import { listRecents } from 'delphitools-v2/lib/recents';
+import type PanesService from 'delphitools-v2/services/panes';
 import { getSetting, setSetting } from 'delphitools-v2/lib/settings/store';
 import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 import type SidebarService from 'delphitools-v2/services/sidebar';
@@ -80,6 +84,16 @@ export function matchesSearchShortcut(event: KeyboardEvent): boolean {
 		default:
 			return false;
 	}
+}
+
+/** the keys of drawer.searchShortcut, undefined when off */
+export function searchShortcutKeys(): string[] | undefined {
+	const key = getSetting('drawer.searchShortcut');
+	if (key === '/') return ['/'];
+	if (key === 'off') return undefined;
+	return navigator.platform.startsWith('Mac')
+		? ['⌘', 'K']
+		: ['Ctrl', 'K'];
 }
 
 interface NavRowSignature {
@@ -195,9 +209,60 @@ const DrillRow: TOC<{
 	/>
 </template>;
 
+const toTools = (ids: string[]) =>
+	ids.flatMap((id) => {
+		const tool = getToolById(id);
+		return tool ? [tool] : [];
+	});
+
+class PinnedGroups extends Component {
+	get favourites() {
+		return toTools(listFavourites());
+	}
+
+	get recents() {
+		return getSetting('drawer.showRecents')
+			? toTools(listRecents())
+			: [];
+	}
+
+	get any() {
+		return this.favourites.length > 0 || this.recents.length > 0;
+	}
+
+	<template>
+		{{#if this.favourites.length}}
+			<CanonHeading
+				class="dt-nav-group"
+				data-count={{this.favourites.length}}
+				@text="Favourites"
+			/>
+			{{#each this.favourites as |tool|}}
+				<div class="dt-fav-row">
+					<ToolRow @tool={{tool}} />
+					<span
+						class="dt-star is-on"
+						aria-hidden="true"
+					><IconSvg @name="star" /></span>
+				</div>
+			{{/each}}
+		{{/if}}
+		{{#if this.recents.length}}
+			<CanonHeading class="dt-nav-group" @text="Recent" />
+			{{#each this.recents as |tool|}}
+				<ToolRow @tool={{tool}} />
+			{{/each}}
+		{{/if}}
+		{{#if this.any}}
+			<div class="dt-nav-spacer" aria-hidden="true"></div>
+		{{/if}}
+	</template>
+}
+
 export default class AppSidebar extends Component {
 	@service declare router: RouterService;
 	@service declare sidebar: SidebarService;
+	@service declare panes: PanesService;
 
 	@tracked toolSearch = '';
 	@tracked docsSearch = '';
@@ -274,6 +339,12 @@ export default class AppSidebar extends Component {
 			getSetting('drawer.categoryOrder'),
 		);
 	}
+
+	get pinnedAtTop() {
+		return getSetting('drawer.favouritesPosition') === 'top';
+	}
+
+	openSettings = () => this.panes.open('settings');
 
 	get showExperiments() {
 		return getSetting('drawer.showExperiments');
@@ -389,10 +460,8 @@ export default class AppSidebar extends Component {
 	}
 
 	get shortcut() {
-		const key = getSetting('drawer.searchShortcut');
-		if (key === '/') return '/';
-		if (key === 'off') return undefined;
-		return navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K';
+		const keys = searchShortcutKeys();
+		return keys?.join(keys[0] === '⌘' ? '' : ' ');
 	}
 
 	onSearch = (event: Event) => {
@@ -636,6 +705,12 @@ export default class AppSidebar extends Component {
 								class="dt-nav-pane"
 								inert={{this.drilled}}
 							>
+								{{#if
+									this.pinnedAtTop
+								}}
+									<PinnedGroups
+									/>
+								{{/if}}
 								{{#each
 									this.suites
 									as |suite|
@@ -648,6 +723,12 @@ export default class AppSidebar extends Component {
 									class="dt-nav-spacer"
 									aria-hidden="true"
 								></div>
+								{{#unless
+									this.pinnedAtTop
+								}}
+									<PinnedGroups
+									/>
+								{{/unless}}
 								{{#each
 									this.browseCategories
 									as |category|
@@ -689,6 +770,14 @@ export default class AppSidebar extends Component {
 										this.openAbout
 									}}
 								/>
+								<CanonSidebarRow
+									@title="Settings"
+									@icon={{component
+										IconSvg
+										name="settings"
+									}}
+									@onClick={{this.openSettings}}
+								/>
 								<NavRow
 									@name="Privacy"
 									@icon="shield-check"
@@ -718,9 +807,16 @@ export default class AppSidebar extends Component {
 										this.paneCategory.tools
 										as |tool|
 									}}
-										<ToolRow
-											@tool={{tool}}
-										/>
+										<div
+											class="dt-star-row"
+										>
+											<ToolRow
+												@tool={{tool}}
+											/>
+											<FavouriteStar
+												@tool={{tool}}
+											/>
+										</div>
 									{{/each}}
 								{{/if}}
 							</div>

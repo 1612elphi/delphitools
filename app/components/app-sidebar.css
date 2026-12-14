@@ -8,3 +8,41 @@
 	background: var(--canon-card);
 	line-height: 1.45;
 }
+
+.dt-nav-group[data-count] {
+	display: flex;
+	justify-content: space-between;
+}
+
+.dt-nav-group[data-count]::after {
+	content: attr(data-count);
+}
+
+.dt-star-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) var(--canon-sidebar-row);
+}
+
+.dt-star-row > .dt-nav-detail {
+	grid-column: 1 / -1;
+}
+
+.dt-fav-row {
+	position: relative;
+}
+
+.dt-fav-row .canon-sidebar-row-title {
+	padding-inline-end: calc(var(--canon-icon-row) + 16px);
+}
+
+.dt-fav-row > .dt-star {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 8px;
+	block-size: var(--canon-sidebar-row);
+	pointer-events: none;
+}
+
+.dt-fav-row:has([aria-current="page"]) > .dt-star {
+	color: var(--canon-primary-foreground);
+}

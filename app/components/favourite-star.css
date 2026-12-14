@@ -1,0 +1,42 @@
+.dt-star {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--canon-muted-foreground);
+	cursor: pointer;
+}
+
+.dt-star svg {
+	inline-size: var(--canon-icon-row);
+	block-size: var(--canon-icon-row);
+	stroke-width: 2.5;
+}
+
+.dt-star.is-on {
+	color: var(--canon-primary);
+}
+
+.dt-star.is-on svg path {
+	fill: currentcolor;
+}
+
+.dt-star:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+@media (hover: hover) {
+	button.dt-star:hover {
+		background: var(--canon-accent-bg);
+	}
+}
+
+.dt-bar > .dt-star {
+	min-inline-size: var(--canon-row-height);
+	padding-inline: 12px;
+	border-inline-start: var(--canon-hairline) solid var(--canon-border);
+}
