@@ -220,12 +220,15 @@ export const ActionRow: TOC<{
 		disabled?: boolean;
 		/** destructive: clears or resets data */
 		danger?: boolean;
+		/** filled warning button for the last-resort action */
+		loud?: boolean;
 		onClick: () => void;
 	};
 }> = <template>
 	<CanonRow @title={{@title}} @detail={{@subtitle}}>
 		<CanonButton
-			class={{if @danger "dt-set-danger"}}
+			class="{{if @danger 'dt-set-danger'}}
+				{{if @loud 'dt-set-loud'}}"
 			@kind="secondary"
 			@text={{@title}}
 			@disabled={{@disabled}}

@@ -497,3 +497,10 @@
 	inline-size: 24px;
 	block-size: 24px;
 }
+
+.dt-set-loud {
+	background: var(--canon-destructive);
+	border-color: var(--canon-destructive);
+	color: var(--canon-background);
+	font-weight: var(--canon-weight-bold);
+}

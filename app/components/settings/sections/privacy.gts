@@ -310,7 +310,7 @@ export default class PrivacySection extends Component<SectionSignature> {
 		<ActionRow
 			@title="Nuclear option"
 			@subtitle={{SUBTITLES.clearEverything}}
-			@danger={{true}}
+			@loud={{true}}
 			@onClick={{fn this.ask "everything"}}
 		/>
 		{{#if this.showQR}}
