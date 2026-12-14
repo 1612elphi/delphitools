@@ -37,6 +37,7 @@ import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
+import { recallInput, rememberInput } from 'delphitools-v2/lib/remember-inputs';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stepKeys from 'delphitools-v2/modifiers/step-keys';
@@ -275,6 +276,7 @@ const SECURITY_TYPES: { value: SecurityType; label: string }[] = [
 const SECURITY_TITLES = SECURITY_TYPES.map((type) => type.label);
 
 const CHECKING_URL = 'Checking URL...';
+const TOOL_ID = 'qr-genny';
 const VALID_URL = 'Valid URL format';
 const INVALID_URL = 'Invalid URL format';
 const EMPTY_WIFI = 'Enter network details to generate QR code';
@@ -480,10 +482,11 @@ export default class QrGennyTool extends Component {
 		const kind = Number(query.get('qrKind'));
 		if (MODES[kind]) this.mode = MODES[kind];
 		const text = query.get('qrText');
+		const grow = query.get('qrGrow');
 		if (text !== null) {
 			if (this.mode === 'wifi') this.wifi.ssid = text;
 			else this.content = text;
-		}
+		} else if (!grow) this.content = recallInput(TOOL_ID) ?? '';
 		const password = query.get('qrPassword');
 		if (password !== null) {
 			this.wifi.password = password;
@@ -494,7 +497,6 @@ export default class QrGennyTool extends Component {
 		if (preset) this.#applyStyle(preset);
 		if (query.get('qrInfo')) this.showInfo = true;
 		if (query.get('qrFormat') === '1') this.isSvg = true;
-		const grow = query.get('qrGrow');
 		if (grow) {
 			[...grow].forEach((_, index) =>
 				this.#timers.push(
@@ -541,6 +543,7 @@ export default class QrGennyTool extends Component {
 	#restore(s: Snapshot) {
 		this.mode = s.mode;
 		this.content = s.content;
+		rememberInput(TOOL_ID, s.content);
 		Object.assign(this.wifi, s.wifi);
 		Object.assign(this.vcard, s.vcard);
 		Object.assign(this.event, s.event);
@@ -1025,12 +1028,14 @@ export default class QrGennyTool extends Component {
 	setContent = (value: string) => {
 		this.#remember();
 		this.content = value;
+		rememberInput(TOOL_ID, value);
 		this.#queueUrlCheck();
 	};
 
 	usePreset = (preset: { value: string }) => {
 		this.#remember();
 		this.content = preset.value;
+		rememberInput(TOOL_ID, preset.value);
 		this.#queueUrlCheck();
 	};
 

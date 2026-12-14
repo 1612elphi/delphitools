@@ -9,6 +9,7 @@ import {
 	finish,
 	sleep,
 	captureObjectUrl,
+	setSetting,
 } from './harness.mjs';
 
 const shots = process.env.SHOTS;
@@ -402,6 +403,36 @@ await sleep(100);
 await choose('Solo');
 await sleep(100);
 check('solo: leaving batch returns to the last type', (await radios()).slice(0, 6).join(' ') === 'Solo* Batch Text WiFi* vCard Event', (await radios()).join(' '));
+
+// remember inputs: the last content comes back, a parameter wins, the setting off stores nothing
+const KEY = 'dt:input:qr-genny';
+const stored = () => page.evaluate((k) => localStorage.getItem(k), KEY);
+const shown = () => page.$eval('.qr-content', (el) => el.value);
+const typeContent = async (text) => {
+	await page.click('.qr-content');
+	await sleep(100);
+	await page.keyboard.down('Meta');
+	await page.keyboard.press('a');
+	await page.keyboard.up('Meta');
+	await page.keyboard.type(text);
+	await sleep(100);
+};
+await visit(page, '/tools/qr-genny');
+await page.evaluate((k) => localStorage.removeItem(k), KEY);
+await typeContent('remembered');
+check('remember: typing stores the content', (await stored()) === 'remembered', await stored());
+await visit(page, '/tools/qr-genny');
+check('remember: the content comes back on open', (await shown()) === 'remembered', await shown());
+await visit(page, '/tools/qr-genny?qrText=carried');
+check('remember: qrText wins over the stored content', (await shown()) === 'carried', await shown());
+await setSetting(page, 'privacy.rememberInputs', false);
+await page.evaluate((k) => localStorage.setItem(k, 'stale'), KEY);
+await visit(page, '/tools/qr-genny');
+check('remember off: nothing comes back', (await shown()) === '', await shown());
+await typeContent('private');
+check('remember off: typing stores nothing', (await stored()) !== 'private', String(await stored()));
+await setSetting(page, 'privacy.rememberInputs', undefined);
+await page.evaluate((k) => localStorage.removeItem(k), KEY);
 
 // phone: stacked, the picture collapses, nothing scrolls sideways
 await page.setViewport({ width: 390, height: 844 });
