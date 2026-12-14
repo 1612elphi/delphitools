@@ -36,6 +36,7 @@ import {
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { shortcutKey } from 'delphitools-v2/lib/shortcut-key';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stepKeys from 'delphitools-v2/modifiers/step-keys';
@@ -158,6 +159,10 @@ const CORNER_DOT_STYLES: { value: CornerDotType; label: string }[] = [
 	{ value: 'leaf', label: 'Leaf' },
 	{ value: 'cushion', label: 'Cushion' },
 ];
+
+const known = <T extends string>(styles: { value: T }[], value: string): T =>
+	styles.find((style) => style.value === value)?.value ??
+	styles[0]!.value;
 
 const ERROR_LEVELS: ErrorLevel[] = ['L', 'M', 'Q', 'H'];
 const ERROR_TITLES = [
@@ -395,9 +400,18 @@ export default class QrGennyTool extends Component {
 	@tracked foreground = '#000000';
 	@tracked background = '#ffffff';
 	@tracked transparent = false;
-	@tracked dotType: DotType = 'square';
-	@tracked cornerSquareType: CornerSquareType = 'square';
-	@tracked cornerDotType: CornerDotType = 'square';
+	@tracked dotType = known(
+		DOT_STYLES,
+		getSetting('tools.qrStyle').dotType,
+	);
+	@tracked cornerSquareType = known(
+		CORNER_SQUARE_STYLES,
+		getSetting('tools.qrStyle').cornerSquareType,
+	);
+	@tracked cornerDotType = known(
+		CORNER_DOT_STYLES,
+		getSetting('tools.qrStyle').cornerDotType,
+	);
 	@tracked errorCorrection: ErrorLevel = 'M';
 	@tracked logo: string | null = null;
 	@tracked logoImage?: Logo;
