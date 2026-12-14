@@ -1,0 +1,32 @@
+.canon-dialog.dt-set-qr {
+	inline-size: min(560px, 100% - 2 * var(--canon-panel-padding));
+}
+
+.dt-set-qr-code {
+	padding: var(--canon-panel-padding);
+	background: var(--canon-card);
+}
+
+.dt-set-qr-code svg {
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 1;
+	background: #fff;
+	fill: #000;
+}
+
+.dt-set-qr-version {
+	padding: 6px var(--canon-panel-padding);
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-caption);
+	text-align: end;
+}
+
+.dt-set-qr-note {
+	margin: 0;
+	padding: var(--canon-panel-padding);
+	background: var(--canon-card);
+	color: var(--canon-secondary-foreground);
+	font-size: var(--canon-text-subheadline);
+}
