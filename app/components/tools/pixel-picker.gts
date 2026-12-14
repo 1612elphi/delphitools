@@ -29,6 +29,12 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import { COLOUR_NOTATIONS } from 'delphitools-v2/lib/colour-notation';
 import { carryColour } from 'delphitools-v2/lib/colour-query';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
+import {
+	apcaTargets,
+	lcFigure,
+	lightness,
+} from 'delphitools-v2/components/tools/contrast-checker/contrast';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
@@ -198,16 +204,23 @@ export default class PixelPicker extends Component {
 	}
 
 	get inks() {
+		const apca = getSetting('colour.contrastMethod') === 'apca';
 		return [1, 0].map((level) => {
-			const ratio = contrastRatio(this.sampled, [
-				level,
-				level,
-				level,
-			]);
+			const ink: Rgb = [level, level, level];
+			let figure: string, weak: boolean;
+			if (apca) {
+				const lc = lightness(ink, this.sampled);
+				figure = `Lc ${lcFigure(lc)}`;
+				weak = Math.abs(lc) < apcaTargets[0]!.ratio;
+			} else {
+				const ratio = contrastRatio(this.sampled, ink);
+				figure = contrastFigure(ratio);
+				weak = ratio < contrastLevels.aa;
+			}
 			return {
-				figure: contrastFigure(ratio),
+				figure,
 				style: htmlSafe(
-					`color: ${level ? 'white' : 'black'}; opacity: ${ratio < contrastLevels.aa ? 0.45 : 1}`,
+					`color: ${level ? 'white' : 'black'}; opacity: ${weak ? 0.45 : 1}`,
 				),
 			};
 		});

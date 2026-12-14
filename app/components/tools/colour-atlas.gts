@@ -25,6 +25,7 @@ import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import OpenIn from 'delphitools-v2/components/tools/media/open-in';
 import { closestNamer, colourNamer } from 'delphitools-v2/lib/colour-names';
 import { carryColour, colourToQuery } from 'delphitools-v2/lib/colour-query';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import {
 	contrastRows,
@@ -117,7 +118,10 @@ export default class ColourAtlas extends Component {
 	}
 
 	get contrast() {
-		return contrastRows(this.colour);
+		return contrastRows(
+			this.colour,
+			getSetting('colour.contrastMethod') === 'apca',
+		);
 	}
 
 	get harmony() {

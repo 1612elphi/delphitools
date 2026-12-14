@@ -301,4 +301,27 @@ fill = await tabFill();
 check('in the column, the tab matches the sheet', fill.tab === fill.sheet, `${fill.tab} ${fill.sheet}`);
 await page.setViewport({ width: 1400, height: 1000 });
 
+// APCA: #3B82F6 as text, Lc 63.8 on white (Large, Controls), \u221237.7 on black
+await page.evaluate(() => localStorage.setItem('ls-allowed', 'true'));
+await setSetting(page, 'colour.contrastMethod', 'apca');
+await visit(page, '/tools/colour-atlas');
+const lamps = () =>
+	page.$$eval('.colour-atlas-contrast', (rows) =>
+		rows.map((row) =>
+			[...row.querySelectorAll('.colour-atlas-contrast-lamp--on')]
+				.map((l) => l.textContent.trim())
+				.join(','),
+		),
+	);
+s = await state();
+let lit = await lamps();
+check('APCA: Lc on white and black', s.contrast.join('|') === 'Lc 63.8|Lc \u221237.7', s.contrast.join('|'));
+check('APCA: lamps at 75/60/45', lit.join('|') === 'Large,Controls|', lit.join('|'));
+await setSetting(page, 'colour.contrastMethod', 'wcag2');
+await visit(page, '/tools/colour-atlas');
+s = await state();
+lit = await lamps();
+check('WCAG: ratios and lamps unchanged', s.contrast.join('|') === '3.67:1|5.7:1' && lit.join('|') === 'Large|AA,Large', `${s.contrast} ${lit.join('|')}`);
+await setSetting(page, 'colour.contrastMethod', undefined);
+
 await finish(browser);
