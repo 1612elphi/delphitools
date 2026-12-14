@@ -10,6 +10,8 @@ import CanonRow from 'delphicanon/components/canon-row';
 import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
+import { notifyJobDone } from 'delphitools-v2/lib/job-notify';
+import { keepAwake } from 'delphitools-v2/lib/wake-lock';
 
 export interface JobResult {
 	name: string;
@@ -37,9 +39,18 @@ const Cancel = <template><IconSvg @name="x" /></template>;
 const Eye = <template><IconSvg @name="eye" /></template>;
 const Save = <template><IconSvg @name={{(downloadIcon)}} /></template>;
 
+// rendered exactly while a job runs
 export class JobProgress extends Component<{
 	Args: { progress?: number; onCancel?: () => void };
 }> {
+	private release = keepAwake();
+
+	willDestroy() {
+		super.willDestroy();
+		this.release();
+		notifyJobDone();
+	}
+
 	get share() {
 		return this.args.progress ?? 0;
 	}
