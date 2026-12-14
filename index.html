@@ -25,10 +25,13 @@
     <script>
       (function () {
         try {
-          // app/lib/settings/storage.ts; legacy 'theme' until the app migrates it
+          // app/lib/local-storage.ts: nothing else is read until ls-allowed is 'true'
+          var allowed = false;
           var values = {};
           try {
-            values = JSON.parse(localStorage.getItem('dt:settings')).values || {};
+            allowed = localStorage.getItem('ls-allowed') === 'true';
+            // app/lib/settings/storage.ts; legacy 'theme' until the app migrates it
+            if (allowed) values = JSON.parse(localStorage.getItem('dt:settings')).values || {};
           } catch (e) {}
           // 31 October only; ?halloween previews it
           var d = new Date();
@@ -43,7 +46,7 @@
             ligatures: values['tools.codeLigatures'] === false && 'off'
           };
           for (var k in display) if (display[k]) document.documentElement.setAttribute('data-' + k, display[k]);
-          var t = values['appearance.mode'] || localStorage.getItem('theme');
+          var t = values['appearance.mode'] || (allowed && localStorage.getItem('theme'));
           var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches);
           // delphicanon tokens follow prefers-color-scheme unless html.light is set
           document.documentElement.classList.add(dark ? 'dark' : 'light');
