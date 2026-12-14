@@ -202,6 +202,60 @@ check(
 check('no horizontal scroll', !phone.wide);
 await page.setViewport({ width: 1400, height: 1000 });
 
+// APCA mode (decision 17: settings are read only with ls-allowed)
+const apca = () =>
+	page.evaluate(() => ({
+		lc: document.querySelector('.contrast-apca-lc')?.textContent.trim(),
+		figure: document.querySelector('.contrast-specimen .canon-figure')?.textContent.replace(/\s+/g, ' ').trim(),
+		wcag: document.querySelector('.contrast-apca-figures')?.textContent.replace(/\s+/g, ' ').trim(),
+		lit: [...document.querySelectorAll('.contrast-apca-use.contrast-lamp--lit .contrast-apca-use-name')].map((n) => n.textContent.trim()),
+		verdicts: [...document.querySelectorAll('.contrast-apca-verdict')].map((n) => n.textContent.replace(/\s+/g, '').trim()),
+		wcagScale: !!document.querySelector('.contrast-scale'),
+		details: [...document.querySelectorAll('.contrast-suggestion-detail')].map((n) => n.textContent.split(' · ')[0]),
+		net: document.querySelector('.contrast-net-ratio')?.textContent.trim(),
+	}));
+await page.evaluate(() => localStorage.setItem('ls-allowed', 'true'));
+await setSetting(page, 'colour.contrastMethod', 'apca');
+await visit(page, '/tools/contrast-checker');
+let a = await apca();
+check('APCA: readout replaces the WCAG scale', !!a.lc && !a.wcagScale);
+check('APCA: #EAEAEA on #1A1A2E is Lc \u221292.5', a.lc === 'Lc \u221292.5', a.lc);
+check('APCA: the WCAG 2 ratio sits under it', a.wcag?.endsWith('WCAG 2 14.17:1'), a.wcag);
+check('APCA: the specimen shows Lc', a.figure?.includes('\u221292.5'), a.figure);
+check(
+	'APCA: |Lc| 92.5 lights every use but Hidden',
+	a.lit.join() === 'Body text,Large text,Controls,Decoration' &&
+		a.verdicts.join() === 'pass,pass,pass,pass,\u2014Fail',
+	`${a.lit} / ${a.verdicts}`,
+);
+check('APCA: suggestions target Lc 75 and 90', a.details.join() === 'Lc 75,Lc 90,Lc 75,Lc 90', a.details.join());
+await page.click('.contrast-apca-swap');
+await sleep(120);
+a = await apca();
+check('APCA: swap flips the sign', a.lc === 'Lc 91.4', a.lc);
+await visit(page, '/tools/contrast-checker?contrastFg=777777&contrastBg=ffffff');
+a = await apca();
+check(
+	'APCA: #777777 on white, Lc 71.1, misses Body text (75)',
+	a.lc === 'Lc 71.1' && a.lit.join() === 'Large text,Controls,Decoration',
+	`${a.lc} ${a.lit}`,
+);
+await page.evaluate(() => [...document.querySelectorAll('[aria-label="Mode"] button, [aria-label="Mode"] [role="radio"]')].find((b) => b.textContent.trim() === 'Network').click());
+await sleep(150);
+a = await apca();
+check('APCA: the network shows Lc', a.net?.startsWith('Lc '), a.net);
+await setSetting(page, 'colour.contrastMethod', 'wcag2');
+await visit(page, '/tools/contrast-checker');
+s = await state();
+a = await apca();
+check(
+	'WCAG mode unchanged after APCA',
+	!a.lc && a.wcagScale && s.ratio === '14.17:1' && s.lit === 5 &&
+		a.details.join() === 'AA,AAA,AA,AAA',
+	`${s.ratio} ${s.lit} ${a.details}`,
+);
+await setSetting(page, 'colour.contrastMethod', undefined);
+
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 await visit(page, '/tools/contrast-checker');
 await page.click('.contrast-flip');

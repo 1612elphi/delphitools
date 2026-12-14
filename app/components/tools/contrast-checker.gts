@@ -20,20 +20,17 @@ import CanonRow from 'delphicanon/components/canon-row';
 import CanonRows from 'delphicanon/components/canon-rows';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
-import CanonValueLine from 'delphicanon/components/canon-value-line';
 import press from 'delphicanon/modifiers/canon-press';
 import {
 	contrastFigure,
 	contrastRatio,
 	hex,
 	parseHex,
-	rgb255,
 	type Rgb,
 } from 'delphicanon/lib/colour';
 import { solidSpaces, type SolidPoint } from 'delphicanon/lib/colour-space';
 import { springEasing } from 'delphicanon/lib/motion';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import { apcaContrast, fixed } from 'delphitools-v2/lib/colour-maths';
 import { colourFromQuery } from 'delphitools-v2/lib/colour-query';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { closestNamer, colourNamer } from 'delphitools-v2/lib/colour-names';
@@ -43,6 +40,10 @@ import {
 	readColour,
 } from 'delphitools-v2/components/tools/colour-atlas/atlas';
 import {
+	apcaScore,
+	apcaTargets,
+	lcFigure,
+	lightness,
 	pair,
 	suggest,
 	swatch,
@@ -57,6 +58,7 @@ import {
 	type Pair,
 } from 'delphitools-v2/components/tools/contrast-checker/network';
 import {
+	ApcaReadout,
 	Lamps,
 	Scale,
 } from 'delphitools-v2/components/tools/contrast-checker/verdict';
@@ -271,14 +273,11 @@ export default class ContrastChecker extends Component {
 	}
 
 	get lc() {
-		return apcaContrast(
-			rgb255(this.foreground),
-			rgb255(this.background),
-		);
+		return lightness(this.foreground, this.background);
 	}
 
 	get lcText() {
-		return this.apca ? fixed(this.lc, 1) : undefined;
+		return this.apca ? lcFigure(this.lc) : undefined;
 	}
 
 	get animated() {
@@ -324,35 +323,38 @@ export default class ContrastChecker extends Component {
 	}
 
 	get suggestions(): Suggestion[] {
-		const { foreground, background } = this;
-		return targets.map((target) => {
+		const { foreground, background, apca } = this;
+		const score = apca ? apcaScore : contrastRatio;
+		const measure = (text: Rgb, ground: Rgb) =>
+			apca
+				? `Lc ${lcFigure(lightness(text, ground))}`
+				: `${contrastFigure(contrastRatio(text, ground))}:1`;
+		return (apca ? apcaTargets : targets).map((target) => {
 			const candidate = suggest(
 				target,
 				foreground,
 				background,
+				score,
 			);
-			const [moving, fixed] = target.background
-				? [background, foreground]
-				: [foreground, background];
-			const shown = candidate ?? moving;
+			const shown =
+				candidate ??
+				(target.background ? background : foreground);
 			const met =
-				contrastRatio(foreground, background) >=
-				target.ratio;
+				score(foreground, background) >= target.ratio;
+			const [text, ground] = target.background
+				? [foreground, shown]
+				: [shown, background];
 			return {
 				target,
 				candidate,
-				foreground: target.background
-					? foreground
-					: shown,
-				background: target.background
-					? shown
-					: background,
+				foreground: text,
+				background: ground,
 				title: target.background
 					? 'Background'
 					: 'Foreground',
 				detail: `${target.level} · ${this.hexText(shown)}`,
 				ratio: candidate
-					? `${contrastFigure(contrastRatio(candidate, fixed))}:1`
+					? measure(text, ground)
 					: met
 						? '✓'
 						: '—',
@@ -712,18 +714,19 @@ export default class ContrastChecker extends Component {
 						<Network
 							@colours={{this.colours}}
 							@focus={{this.focus}}
+							@apca={{this.apca}}
 							@onFocus={{this.focusPair}}
 						/>
 					</CanonRows>
 				{{else}}
 					<CanonRows @framed={{true}}>
 						{{#if this.apca}}
-							<CanonHeading
-								@text="APCA"
-							/>
-							<CanonValueLine
-								@label="Lc"
-								@value={{this.lcText}}
+							<ApcaReadout
+								@lc={{this.lc}}
+								@ratio={{this.ratio}}
+								@foreground={{this.foreground}}
+								@background={{this.background}}
+								@onSwap={{this.flip}}
 							/>
 						{{else}}
 							<CanonHeading

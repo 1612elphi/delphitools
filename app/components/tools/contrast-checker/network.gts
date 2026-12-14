@@ -10,7 +10,10 @@ import {
 	type Rgb,
 } from 'delphicanon/lib/colour';
 import {
+	apcaGrade,
 	grade,
+	lcFigure,
+	lightness,
 	pair,
 	swatch,
 } from 'delphitools-v2/components/tools/contrast-checker/contrast';
@@ -20,7 +23,19 @@ export interface Pair {
 	ground: number;
 }
 
-export function matrix(colours: Rgb[], focus: Pair) {
+function measure(text: Rgb, ground: Rgb, apca: boolean) {
+	if (!apca) {
+		const ratio = contrastRatio(text, ground);
+		return {
+			ratio: `${contrastFigure(ratio)}:1`,
+			grade: grade(ratio),
+		};
+	}
+	const lc = lightness(text, ground);
+	return { ratio: `Lc ${lcFigure(lc)}`, grade: apcaGrade(lc) };
+}
+
+export function matrix(colours: Rgb[], focus: Pair, apca = false) {
 	const columns = htmlSafe(
 		`grid-template-columns: 44px repeat(${colours.length}, minmax(64px, 1fr))`,
 	);
@@ -31,15 +46,18 @@ export function matrix(colours: Rgb[], focus: Pair) {
 	const rows = colours.map((text, t) => ({
 		head: heads[t]!,
 		cells: colours.map((ground, g) => {
-			const ratio = contrastRatio(text, ground);
-			const level = grade(ratio);
+			const { ratio, grade: level } = measure(
+				text,
+				ground,
+				apca,
+			);
 			return {
 				text: t,
 				ground: g,
 				same: t === g,
 				focused: focus.text === t && focus.ground === g,
 				style: pair(text, ground),
-				ratio: `${contrastFigure(ratio)}:1`,
+				ratio,
 				grade: level,
 				fails: level === 'Fail',
 				label: `${heads[t]!.hex} on ${heads[g]!.hex}`,
@@ -53,10 +71,11 @@ export const Network: TOC<{
 	Args: {
 		colours: Rgb[];
 		focus: Pair;
+		apca?: boolean;
 		onFocus: (text: number, ground: number) => void;
 	};
 }> = <template>
-	{{#let (matrix @colours @focus) as |m|}}
+	{{#let (matrix @colours @focus @apca) as |m|}}
 		<div class="contrast-net-scroll">
 			<div
 				class="contrast-net"

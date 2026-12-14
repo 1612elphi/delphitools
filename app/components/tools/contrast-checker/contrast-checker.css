@@ -365,6 +365,114 @@
 	color: var(--canon-foreground);
 }
 
+.contrast-apca {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+	container-type: inline-size;
+}
+
+.contrast-apca-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px var(--canon-panel-padding);
+	background: var(--canon-card);
+}
+
+.contrast-apca-sample {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: min(120px, 24cqi);
+	block-size: 72px;
+	font-size: 26px;
+	font-weight: var(--canon-weight-bold);
+	transition:
+		color 300ms,
+		background-color 300ms;
+}
+
+.contrast-apca-figures {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.contrast-apca-caption {
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	font-variant-numeric: tabular-nums;
+}
+
+.contrast-apca-lc {
+	font-size: min(48px, 11cqi);
+	font-weight: var(--canon-weight-bold);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.contrast-apca-scale {
+	box-sizing: border-box;
+	block-size: 62px;
+	padding: 16px var(--canon-panel-padding) 0;
+	background: var(--canon-card);
+}
+
+.contrast-apca-track {
+	position: relative;
+}
+
+.contrast-apca-bands {
+	display: flex;
+	gap: var(--canon-hairline);
+	block-size: 12px;
+}
+
+.contrast-apca-pointer {
+	position: absolute;
+	inset-block-start: -8px;
+	inline-size: 2px;
+	block-size: 28px;
+	margin-inline-start: -1px;
+	background: var(--canon-foreground);
+	transition: inset-inline-start 450ms var(--contrast-scale-spring);
+}
+
+.contrast-apca-scale .contrast-scale-label {
+	inset-block-start: 18px;
+}
+
+.contrast-apca-use {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	block-size: var(--canon-row-height);
+	padding-inline: var(--canon-panel-padding);
+	background: var(--canon-card);
+}
+
+.contrast-apca-use-name {
+	flex: 1;
+	font-size: var(--canon-text-body);
+}
+
+.contrast-apca-verdict {
+	inline-size: 40px;
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	text-align: end;
+}
+
+.contrast-apca-use.contrast-lamp--lit .contrast-apca-verdict {
+	color: var(--canon-primary);
+}
+
 .contrast-suggestion {
 	display: flex;
 	gap: var(--canon-hairline);
@@ -475,7 +583,9 @@
 
 .contrast-checker--follows .contrast-specimen,
 .contrast-checker--follows .contrast-suggestion-preview,
-.contrast-checker--follows .contrast-scale .canon-bar-fill {
+.contrast-checker--follows .contrast-scale .canon-bar-fill,
+.contrast-checker--follows .contrast-apca-sample,
+.contrast-checker--follows .contrast-apca-pointer {
 	transition: none;
 }
 
@@ -483,6 +593,8 @@
 	.contrast-specimen,
 	.contrast-suggestion-preview,
 	.contrast-scale .canon-bar-fill,
+	.contrast-apca-sample,
+	.contrast-apca-pointer,
 	.contrast-wells-indicator,
 	.contrast-flip svg,
 	.contrast-lamp-dot,
