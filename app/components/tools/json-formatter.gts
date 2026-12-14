@@ -322,6 +322,7 @@ export default class JsonFormatterTool extends Component {
 
 	setIndent = (index: number) => {
 		this.indent = indentIds[index] ?? '2';
+		this.#copied();
 	};
 
 	setView = (index: number) => {
