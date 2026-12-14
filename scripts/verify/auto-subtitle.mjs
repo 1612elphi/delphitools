@@ -350,4 +350,22 @@ check(
 	}),
 );
 
+// a stored 'accurate' model asks like a hand pick
+await page.evaluate(() =>
+	localStorage.setItem('dt:settings', JSON.stringify({ v: 1, values: { 'tools.whisperModel': 'accurate' } })),
+);
+await visit(page, '/tools/auto-subtitle');
+const stored = await page
+	.waitForSelector('dialog[open].as-warning', { timeout: 3000 })
+	.then(() => true, () => false);
+check('a stored Experimental model opens the download warning', stored);
+check('the warning keeps Decent until confirmed', (await checked('as-mode')) === 'Decent');
+if (stored) {
+	await page.click('.as-warning-proceed');
+	await page.waitForFunction(() => !document.querySelector('dialog[open]'), { timeout: 3000 });
+	await sleep(50);
+	check('Proceed selects the stored Experimental model', (await checked('as-mode')) === 'Experimental');
+}
+await page.evaluate(() => localStorage.removeItem('dt:settings'));
+
 await finish(browser);

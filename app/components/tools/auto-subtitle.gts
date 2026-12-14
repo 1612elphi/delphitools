@@ -117,7 +117,7 @@ export default class AutoSubtitleTool extends Component {
 	@tracked peaks: WaveformPeaks | null = null;
 	@tracked duration = 0;
 	@tracked detail = '';
-	@tracked mode: Mode = getSetting('tools.whisperModel');
+	@tracked mode: Mode = 'reasonable';
 	@tracked language = startLanguage();
 	@tracked target: SubtitleFormat = getSetting('tools.subtitleFormat');
 	@tracked busy = false;
@@ -131,12 +131,13 @@ export default class AutoSubtitleTool extends Component {
 
 	#token = 0;
 	#scan = 0;
-	// choosing it in settings counts as the confirmation
-	#experimentalOk = getSetting('tools.whisperModel') === 'accurate';
+	#experimentalOk = false;
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
 		const query = new URLSearchParams(window.location.search);
+		// a stored 'accurate' asks for the download like a hand pick
+		this.pickMode(MODES.indexOf(getSetting('tools.whisperModel')));
 		const mode = MODES[flag(query, 'asMode') ?? -1];
 		if (mode) this.mode = mode;
 		const format = FORMATS[flag(query, 'asFormat') ?? -1];
@@ -147,7 +148,7 @@ export default class AutoSubtitleTool extends Component {
 			this.original = cues;
 			this.finished = true;
 		}
-		this.warning = query.get('asOffer') === 'yes';
+		if (query.get('asOffer') === 'yes') this.warning = true;
 		const sample = query.get('asSample');
 		if (sample?.startsWith('/') && !sample.startsWith('//'))
 			void this.#fetchSample(sample);

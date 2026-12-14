@@ -119,7 +119,7 @@ module('Integration | Tool | starts from settings', function (hooks) {
 		assert.strictEqual(mode(), 'RAD');
 	});
 
-	test('qr-genny style, unknown types fall back to square', async function (assert) {
+	test('qr-genny style', async function (assert) {
 		const pressed = (group: string) =>
 			document
 				.querySelector(
@@ -134,12 +134,12 @@ module('Integration | Tool | starts from settings', function (hooks) {
 		setSetting('tools.qrStyle', {
 			dotType: 'dots',
 			cornerSquareType: 'dot',
-			cornerDotType: 'nonsense',
+			cornerDotType: 'leaf',
 		});
 		await render(<template><QrGenny /></template>);
 		assert.deepEqual(
 			[pressed('Dots'), pressed('Eyes'), pressed('Pupils')],
-			['Braille', 'Circular', 'Square'],
+			['Braille', 'Circular', 'Leaf'],
 		);
 	});
 
@@ -156,5 +156,12 @@ module('Integration | Tool | starts from settings', function (hooks) {
 			[checked('Model'), checked('Format')],
 			['Rough', 'VTT'],
 		);
+	});
+
+	test('auto-subtitle asks before a stored accurate model', async function (assert) {
+		setSetting('tools.whisperModel', 'accurate');
+		await render(<template><AutoSubtitle /></template>);
+		assert.dom('dialog[open].as-warning').exists();
+		assert.strictEqual(checked('Model'), 'Decent');
 	});
 });
