@@ -212,7 +212,9 @@ export default class AppSidebar extends Component {
 		this.aboutOpen = false;
 	};
 
-	pride = PRIDE;
+	get pride() {
+		return PRIDE && getSetting('appearance.seasonalFlair');
+	}
 	halloween = isHalloween();
 	commitSha = COMMIT_SHA;
 	opensSection = opensSection;
