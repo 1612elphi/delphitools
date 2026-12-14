@@ -12,6 +12,11 @@ const browser = await puppeteer.launch({
   args: ["--window-size=1500,950"],
 });
 const page = await browser.newPage();
+await page.evaluateOnNewDocument(() => {
+	try {
+		localStorage.setItem("ls-allowed", "true");
+	} catch {}
+});
 await page.setViewport({ width: 1460, height: 900 });
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message));
 // pin inspector for screenshot

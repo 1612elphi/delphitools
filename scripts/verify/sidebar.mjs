@@ -14,6 +14,11 @@ const browser = await puppeteer.launch({
 	headless: 'new',
 });
 const page = await browser.newPage();
+await page.evaluateOnNewDocument(() => {
+	try {
+		localStorage.setItem('ls-allowed', 'true');
+	} catch {}
+});
 await page.setViewport({ width: 1366, height: 900 });
 
 const state = () =>
@@ -351,6 +356,47 @@ check(
 	favPath === '/tools/qr-genny',
 );
 await clearSettings();
+
+// storage gate (decision 17): a fresh profile has no ls-allowed
+const gatedContext = await browser.createBrowserContext();
+const gated = await gatedContext.newPage();
+const gatedKeys = () => gated.evaluate(() => Object.keys(localStorage).sort());
+await gated.goto(`${BASE}/tools/qr-genny`, { waitUntil: 'networkidle0' });
+await sleep(400);
+const recents = () =>
+	gated.evaluate(
+		() =>
+			JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.[
+				'drawer.recents'
+			],
+	);
+const before = await gatedKeys();
+check(
+	'no ls-allowed: a recorded recent writes nothing to localStorage',
+	JSON.stringify(before),
+	before.length === 0,
+);
+const enabler = await gatedContext.newPage();
+await enabler.goto(`${BASE}/privacy`, { waitUntil: 'networkidle0' });
+await enabler.evaluate(() => localStorage.setItem('ls-allowed', 'true'));
+await sleep(300);
+const enabled = await recents();
+check(
+	'enabling in another tab writes this visit\'s settings',
+	JSON.stringify(enabled),
+	enabled?.[0] === 'qr-genny',
+);
+await gated.goto(`${BASE}/tools/json-formatter`, { waitUntil: 'networkidle0' });
+await sleep(400);
+await gated.reload({ waitUntil: 'networkidle0' });
+await sleep(400);
+const kept = await recents();
+check(
+	'after enabling, settings persist across a reload',
+	JSON.stringify(kept),
+	kept?.[0] === 'json-formatter' && kept?.[1] === 'qr-genny',
+);
+await gatedContext.close();
 
 await browser.close();
 console.log(failures ? 'FAILURES' : 'ALL PASS');

@@ -26,12 +26,23 @@ export function fail(label, detail) {
 	check(label, false, detail);
 }
 
+// app/lib/local-storage.ts: the app reads and writes nothing else until this is 'true'
+export const allowStorage = (page) =>
+	page.evaluateOnNewDocument(() => {
+		try {
+			localStorage.setItem('ls-allowed', 'true');
+		} catch {
+			// opaque origin (about:blank)
+		}
+	});
+
 // userDataDir skips weight re-downloads
 export async function launch({
 	viewport = { width: 1400, height: 1000 },
 	ignore = [],
 	userDataDir,
 	args = [],
+	storage = true,
 } = {}) {
 	const browser = await puppeteer.launch({
 		executablePath: CHROME,
@@ -49,6 +60,7 @@ export async function launch({
 	});
 	const page = await browser.newPage();
 	await page.setViewport(viewport);
+	if (storage) await allowStorage(page);
 
 	const heard = (text) => ignore.some((re) => re.test(text));
 	page.on('pageerror', (e) => {
@@ -258,6 +270,7 @@ export function setSetting(page, id, value) {
 			if (value === undefined) delete s.values[id];
 			else s.values[id] = value;
 			localStorage.setItem('dt:settings', JSON.stringify(s));
+			localStorage.setItem('ls-allowed', 'true');
 		},
 		[id, value],
 	);
