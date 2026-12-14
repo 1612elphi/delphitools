@@ -23,11 +23,25 @@ let picked: Promise<Detect> | undefined;
 let report: DecoderProgress | undefined;
 let zxingLoaded = false;
 
-async function fetchWasm(url: string): Promise<ArrayBuffer> {
-	const response = await fetch(url);
+/** percent done, or null when the total is unknown or wrong (content-length of a compressed body) */
+export function progressShare(loaded: number, total: number): number | null {
+	if (!total || loaded > total) return null;
+	return Math.round((100 * loaded) / total);
+}
+
+/** the body as bytes, reporting each chunk */
+export async function readWithProgress(
+	response: Response,
+	onProgress?: DecoderProgress,
+): Promise<ArrayBuffer> {
 	if (!response.ok || !response.body)
 		throw new Error(`decoder ${response.status}`);
-	const total = Number(response.headers.get('content-length')) || 0;
+	// a compressed body's content-length counts compressed bytes, not the ones read here
+	const encoding = response.headers.get('content-encoding');
+	const total =
+		encoding && encoding !== 'identity'
+			? 0
+			: Number(response.headers.get('content-length')) || 0;
 	const reader = response.body.getReader();
 	const chunks: Uint8Array[] = [];
 	let loaded = 0;
@@ -36,7 +50,7 @@ async function fetchWasm(url: string): Promise<ArrayBuffer> {
 		if (done) break;
 		chunks.push(value);
 		loaded += value.length;
-		report?.(loaded, total);
+		onProgress?.(loaded, total);
 	}
 	return new Blob(chunks as BlobPart[]).arrayBuffer();
 }
@@ -52,7 +66,10 @@ export function zxingDecoder(onProgress?: DecoderProgress): Promise<Detect> {
 			{ prepareZXingModule, readBarcodes },
 			{ default: url },
 		]) => {
-			const wasmBinary = await fetchWasm(url);
+			const wasmBinary = await readWithProgress(
+				await fetch(url),
+				(loaded, total) => report?.(loaded, total),
+			);
 			await prepareZXingModule({
 				overrides: {
 					wasmBinary,

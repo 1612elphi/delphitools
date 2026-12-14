@@ -225,3 +225,40 @@
 	inline-size: auto;
 	padding-inline: 16px;
 }
+
+/* no usable content-length: a moving stripe in place of a share */
+.dt-scan-progress:indeterminate {
+	background: linear-gradient(
+			90deg,
+			transparent 0 35%,
+			var(--canon-primary) 35% 65%,
+			transparent 65%
+		)
+		0 0 / 200% 100% var(--canon-border);
+	animation: dt-scan-sweep 1.2s linear infinite;
+}
+
+.dt-scan-progress:indeterminate::-webkit-progress-bar {
+	background: transparent;
+}
+
+.dt-scan-progress:indeterminate::-moz-progress-bar {
+	background: transparent;
+}
+
+@keyframes dt-scan-sweep {
+	from {
+		background-position: 100% 0;
+	}
+
+	to {
+		background-position: -100% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dt-scan-progress:indeterminate {
+		animation: none;
+		background: var(--canon-border);
+	}
+}

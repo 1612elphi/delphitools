@@ -15,6 +15,7 @@ import {
 	decodeSettingsFromImage,
 	loadDecoder,
 	nativeQR,
+	progressShare,
 	scanSettingsFromVideo,
 	startCamera,
 	stopCamera,
@@ -96,6 +97,8 @@ const COPY = {
 	unreadable: '∑CG',
 };
 
+const isNumber = (v: unknown): v is number => typeof v === 'number';
+
 const kb = (bytes: number) => Math.round(bytes / 1000);
 
 const CloseIcon = <template><IconSvg @name="x" /></template>;
@@ -154,16 +157,14 @@ export default class SettingsScanner extends Component<SettingsScannerSignature>
 		return this.state === 'scanning' || this.state === 'found';
 	}
 
-	get percent(): number {
-		return this.total && this.loaded <= this.total
-			? Math.round((100 * this.loaded) / this.total)
-			: 0;
+	get percent(): number | null {
+		return progressShare(this.loaded, this.total);
 	}
 
 	get loadedText(): string {
-		return this.total && this.loaded <= this.total
-			? `${kb(this.loaded)} / ${kb(this.total)} KB`
-			: `${kb(this.loaded)} KB`;
+		return this.percent === null
+			? `${kb(this.loaded)} KB`
+			: `${kb(this.loaded)} / ${kb(this.total)} KB`;
 	}
 
 	get counts() {
@@ -469,12 +470,19 @@ export default class SettingsScanner extends Component<SettingsScannerSignature>
 								class="dt-scan-muted"
 							>{{this.loadedText}}</span>
 						</div>
-						<progress
-							class="dt-scan-progress"
-							aria-label="Decoder download"
-							max="100"
-							value={{this.percent}}
-						></progress>
+						{{#if (isNumber this.percent)}}
+							<progress
+								class="dt-scan-progress"
+								aria-label="Decoder download"
+								max="100"
+								value={{this.percent}}
+							></progress>
+						{{else}}
+							<progress
+								class="dt-scan-progress"
+								aria-label="Decoder download"
+							></progress>
+						{{/if}}
 						<span
 							class="dt-scan-muted dt-scan-small"
 						>{{COPY.loadingHint}}</span>

@@ -4,6 +4,9 @@ import { encodeSettingsQR } from 'delphitools-v2/lib/settings-qr';
 import {
 	decodeSettingsFromImage,
 	loadDecoder,
+	nativeQR,
+	progressShare,
+	readWithProgress,
 	zxingDecoder,
 	type Detect,
 } from 'delphitools-v2/lib/settings-qr-scan';
@@ -105,4 +108,89 @@ module('Unit | lib | settings-qr-scan', function () {
 			);
 		});
 	}
+});
+
+module('Unit | lib | settings-qr-scan progress', function () {
+	const body = (chunks: number[], headers: HeadersInit = {}) =>
+		new Response(
+			new ReadableStream<Uint8Array>({
+				start(controller) {
+					for (const n of chunks)
+						controller.enqueue(
+							new Uint8Array(n),
+						);
+					controller.close();
+				},
+			}),
+			{ headers },
+		);
+
+	test('readWithProgress reports each chunk against content-length', async function (assert) {
+		const seen: [number, number][] = [];
+		const bytes = await readWithProgress(
+			body([3, 4, 5], { 'content-length': '12' }),
+			(loaded, total) => seen.push([loaded, total]),
+		);
+		assert.strictEqual(bytes.byteLength, 12);
+		assert.deepEqual(seen, [
+			[3, 12],
+			[7, 12],
+			[12, 12],
+		]);
+	});
+
+	test('readWithProgress without content-length reports total 0', async function (assert) {
+		const seen: number[] = [];
+		await readWithProgress(body([2, 2]), (_, total) =>
+			seen.push(total),
+		);
+		assert.deepEqual(seen, [0, 0]);
+	});
+
+	test('readWithProgress: a compressed body has no known total', async function (assert) {
+		const seen: number[] = [];
+		await readWithProgress(
+			body([5, 5], {
+				'content-length': '4',
+				'content-encoding': 'gzip',
+			}),
+			(_, total) => seen.push(total),
+		);
+		assert.deepEqual(seen, [0, 0]);
+	});
+
+	test('readWithProgress rejects a failed response', async function (assert) {
+		await assert.rejects(
+			readWithProgress(new Response('', { status: 404 })),
+		);
+	});
+
+	test('progressShare: null for unknown or exceeded totals', function (assert) {
+		assert.strictEqual(progressShare(0, 0), null, 'no length');
+		assert.strictEqual(
+			progressShare(500, 400),
+			null,
+			'compressed length',
+		);
+		assert.strictEqual(progressShare(200, 400), 50);
+		assert.strictEqual(progressShare(400, 400), 100);
+	});
+
+	test('nativeQR matches BarcodeDetector support', async function (assert) {
+		const detector = (
+			globalThis as {
+				BarcodeDetector?: {
+					getSupportedFormats(): Promise<
+						string[]
+					>;
+				};
+			}
+		).BarcodeDetector;
+		const expected = detector
+			? (await detector.getSupportedFormats()).includes(
+					'qr_code',
+				)
+			: false;
+		assert.strictEqual(await nativeQR(), expected);
+	});
 });
