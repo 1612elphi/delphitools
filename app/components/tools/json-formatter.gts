@@ -21,6 +21,7 @@ import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadText } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import {
 	INDENT_OPTIONS,
 	buildTree,
@@ -70,7 +71,7 @@ export default class JsonFormatterTool extends Component {
 
 	@tracked source = '';
 	@tracked fileName: string | null = null;
-	@tracked indent: IndentId = '2';
+	@tracked indent: IndentId = getSetting('tools.jsonIndent');
 	@tracked tree = false;
 	@tracked collapsed: ReadonlySet<string> = new Set();
 	@tracked focus = 'root';
