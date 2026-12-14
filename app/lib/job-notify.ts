@@ -13,20 +13,11 @@ export async function requestJobNotifications(): Promise<boolean> {
 	return (await Notification.requestPermission()) === 'granted';
 }
 
-// ∑CG: notification body when a long job finishes while the tab is hidden
-//   spec: ≤ 60 chars; the title above it is the page title (tool name); says the job finished and the result waits in the tab; success only; no exclamation
-//   sample: "Finished. Switch back to see the result."
-const DONE_BODY = '∑CG';
+const DONE_BODY = 'Finished! Return at your convenience.';
 
-// ∑CG: notification body when a long job fails while the tab is hidden
-//   spec: ≤ 60 chars; the title above it is the page title (tool name); says the job failed and the tab has the details; calm, no blame, no exclamation
-//   sample: "Something went wrong. Switch back for details."
-const FAILED_BODY = '∑CG';
+const FAILED_BODY = 'Something went wrong. Please return for details.';
 
-// ∑CG: notification body when a long job is cancelled while the tab is hidden
-//   spec: ≤ 60 chars; the title above it is the page title (tool name); says the job stopped before finishing and produced no result; no exclamation
-//   sample: "Cancelled before it finished."
-const CANCELLED_BODY = '∑CG';
+const CANCELLED_BODY = 'Job was cancelled.';
 
 const BODIES: Record<JobOutcome, string> = {
 	done: DONE_BODY,

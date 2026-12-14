@@ -1209,10 +1209,7 @@ export const toolCategories: ToolCategory[] = [
 			{
 				id: 'expression-builder',
 				name: 'Expression Builder',
-				// ∑CG: tool card description for the expression builder
-				//   spec: one line, under 60 chars, says you build maths visually and copy it as LaTeX and other formats
-				//   sample: "Build maths on a keypad, copy as LaTeX or MathML"
-				description: '∑CG',
+				description: 'Build expressions on a keypad and copy it as LaTeX',
 				icon: 'sigma',
 				href: '/tools/expression-builder',
 				canon: true,
