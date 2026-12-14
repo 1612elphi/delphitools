@@ -26,6 +26,7 @@ import { downloadBlob } from 'delphitools-v2/lib/download';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { PAPER_SIZES } from 'delphitools-v2/lib/imposition';
 import { paperSizeFor } from 'delphitools-v2/lib/paper-sizes';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import {
 	ZINE_FOLDS,
 	buildFoldLayout,
@@ -88,7 +89,8 @@ export default class ZineImposer extends Component {
 	@tracked panels = 8;
 	@tracked doubleSided = false;
 	@tracked split = false;
-	@tracked paperSizeId = 'a4';
+	@tracked paperSizeId =
+		paperSizeFor(getSetting('output.paperSize'))?.id ?? 'a4';
 	@tracked bleed = false;
 	@tracked dpi = 300;
 	@tracked images: (ZineImage | null)[] = Array<null>(8).fill(null);

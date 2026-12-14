@@ -43,6 +43,7 @@ import {
 	type PaperSize,
 } from 'delphitools-v2/lib/imposition';
 import { paperSizeFor } from 'delphitools-v2/lib/paper-sizes';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { formatBytes } from 'delphitools-v2/lib/pdf-compress';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import Job from 'delphitools-v2/components/tools/media/job';
@@ -131,7 +132,12 @@ export default class Imposer extends Component {
 	} | null = null;
 
 	@tracked layoutId = DEFAULT_IMPOSITION_CONFIG.layoutId;
-	@tracked paperSizeId = DEFAULT_IMPOSITION_CONFIG.paperSize.id;
+	@tracked paperSizeId =
+		paperSizeFor(
+			getSetting('output.paperSize'),
+			MIN_PAPER_MM,
+			MAX_PAPER_MM,
+		)?.id ?? DEFAULT_IMPOSITION_CONFIG.paperSize.id;
 	@tracked orientation = DEFAULT_IMPOSITION_CONFIG.orientation;
 	@tracked marginMm = DEFAULT_IMPOSITION_CONFIG.marginMm;
 	@tracked gutterMm = DEFAULT_IMPOSITION_CONFIG.gutterMm;

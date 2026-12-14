@@ -91,7 +91,10 @@ async function inflate(chunk: Uint8Array): Promise<string> {
 }
 
 export default class PaperSizes extends Component {
-	@tracked slots: (PaperPick | undefined)[] = [named('A4'), undefined];
+	@tracked slots: (PaperPick | undefined)[] = [
+		named(getSetting('output.paperSize')) ?? named('A4'),
+		undefined,
+	];
 	@tracked nextSlot = 1;
 	@tracked unit: PaperUnit = savedUnit();
 	@tracked dpiIndex = 2;
