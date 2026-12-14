@@ -35,10 +35,8 @@
           if ((values['appearance.seasonalFlair'] !== false && d.getMonth() === 9 && d.getDate() === 31) || /[?&]halloween\b/.test(location.search))
             document.documentElement.classList.add('halloween');
           // same mapping as displayAttributes() in app/services/theme.ts
-          var motion = values['appearance.reduceMotion'];
           var display = {
             density: values['appearance.density'] === 'comfortable' && 'comfortable',
-            motion: (motion === 'on' || motion === 'off') && motion,
             focus: values['a11y.focusRing'] === 'always' && 'always',
             targets: values['a11y.largerTargets'] === true && 'large',
             links: values['a11y.underlineLinks'] === true && 'underline',

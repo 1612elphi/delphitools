@@ -13,7 +13,6 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 const DISPLAY_IDS: SettingId[] = [
 	'appearance.density',
-	'appearance.reduceMotion',
 	'a11y.focusRing',
 	'a11y.largerTargets',
 	'a11y.underlineLinks',
@@ -22,13 +21,11 @@ const DISPLAY_IDS: SettingId[] = [
 
 // index.html repeats this mapping before render; defaults set no attribute
 export function displayAttributes(): Record<string, string | null> {
-	const motion = getSetting('appearance.reduceMotion');
 	return {
 		density:
 			getSetting('appearance.density') === 'comfortable'
 				? 'comfortable'
 				: null,
-		motion: motion === 'system' ? null : motion,
 		focus:
 			getSetting('a11y.focusRing') === 'always'
 				? 'always'

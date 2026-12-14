@@ -47,14 +47,12 @@ module('Unit | lib | system prefs', function (hooks) {
 
 	test('each display setting maps to its attribute', function (assert) {
 		setSetting('appearance.density', 'comfortable');
-		setSetting('appearance.reduceMotion', 'off');
 		setSetting('a11y.focusRing', 'always');
 		setSetting('a11y.largerTargets', true);
 		setSetting('a11y.underlineLinks', true);
 		setSetting('tools.codeLigatures', false);
 		assert.deepEqual(displayAttributes(), {
 			density: 'comfortable',
-			motion: 'off',
 			focus: 'always',
 			targets: 'large',
 			links: 'underline',

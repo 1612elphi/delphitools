@@ -174,7 +174,6 @@ export const SCHEMA = {
 		'open-sans-condensed',
 	),
 	'appearance.density': choice(['dense', 'comfortable'], 'dense'),
-	'appearance.reduceMotion': choice(['system', 'on', 'off'], 'system'),
 	'appearance.seasonalFlair': bool(true),
 	'appearance.wideGamut': bool(false),
 

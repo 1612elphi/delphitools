@@ -5,22 +5,6 @@ html[data-targets="large"] {
 	--canon-sidebar-row-compact: var(--canon-control-height);
 }
 
-// 0.01ms keeps transitionend and animationend firing
-html[data-motion="on"] {
-	scroll-behavior: auto;
-
-	*,
-	*::before,
-	*::after {
-		animation-duration: 0.01ms !important;
-		animation-delay: 0s !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
-		transition-delay: 0s !important;
-		scroll-behavior: auto !important;
-	}
-}
-
 // containers focused by script (tabindex -1) stay unringed
 html[data-focus="always"] :focus:not(:focus-visible, [tabindex="-1"]) {
 	outline: 2px solid var(--canon-primary);
