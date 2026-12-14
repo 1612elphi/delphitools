@@ -20,6 +20,7 @@ import CanonSwitch from 'delphicanon/components/canon-switch';
 import press from 'delphicanon/modifiers/canon-press';
 import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import { clamp, formatDecimal, parseDecimal } from 'delphicanon/lib/number';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import type ThemeService from 'delphitools-v2/services/theme';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Display from 'delphitools-v2/components/tools/large-type/display';
@@ -82,7 +83,10 @@ export default class LargeTypeTool extends Component {
 	@tracked manualSize: number = sizes.start;
 	@tracked positions = true;
 	@tracked colours = true;
-	@tracked themeIndex = 0;
+	@tracked themeIndex = Math.min(
+		getSetting('tools.largeTypeTheme'),
+		themes.length - 1,
+	);
 	@tracked marquee = false;
 	@tracked speed = 1;
 	@tracked box: Size = { width: 0, height: 0 };
