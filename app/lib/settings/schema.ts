@@ -208,7 +208,8 @@ export const SCHEMA = {
 		'none',
 	),
 	'colour.names': bool(true),
-	'colour.hexCase': choice(['lower', 'upper'], 'lower'),
+	// 'auto' keeps each tool's own case
+	'colour.hexCase': choice(['auto', 'lower', 'upper'], 'auto'),
 	'colour.hexHash': bool(true),
 	'colour.precision': precision(0, 6),
 	'colour.savedPalettes': def<readonly SavedPalette[]>(
