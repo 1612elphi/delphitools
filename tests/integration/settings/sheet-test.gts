@@ -216,4 +216,25 @@ module('Integration | settings | sheet', function (hooks) {
 		assert.dom('.dt-set-nav').exists();
 		await settled();
 	});
+
+	test("About: What's New opens the changelog, Thanks lists donors", async function (assert) {
+		await render(<template><SettingsSheet /></template>);
+		await click(tab('About'));
+		assert.dom('[role="tabpanel"]').includesText('v');
+		await click(button("What's New"));
+		await waitUntil(() => find('dialog.dt-cl[open]'));
+		assert.dom('dialog.dt-cl[open]').exists();
+		assert.dom('.dt-hero-link').doesNotExist(
+			'no pill when controlled',
+		);
+		find('dialog.dt-cl')!.dispatchEvent(
+			new Event('cancel', { cancelable: true }),
+		);
+		await waitUntil(() => !find('dialog.dt-cl'));
+		assert.dom('dialog.dt-set[open]').exists('settings stay open');
+
+		await click(button('Thanks'));
+		assert.dom('.dt-set-back').exists();
+		assert.ok(findAll('a.dt-set-go[target="_blank"]').length > 0);
+	});
 });

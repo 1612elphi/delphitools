@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import type Owner from '@ember/owner';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { guidFor } from '@ember/object/internals';
@@ -46,8 +47,17 @@ export function filledTabs(release: Release): TabId[] {
 	return TABS.map((tab) => tab.id).filter((id) => release[id].length > 0);
 }
 
-export default class ChangelogPopup extends Component {
+export interface ChangelogPopupSignature {
+	Args: {
+		/** controlled: no pill; the owner opens and closes it */
+		open?: boolean;
+		onClose?: () => void;
+	};
+}
+
+export default class ChangelogPopup extends Component<ChangelogPopupSignature> {
 	@tracked isOpen = false;
+	@tracked loaded = false;
 	releases: Release[] = [];
 	@tracked release!: Release;
 	@tracked tab: TabId = 'technical';
@@ -80,8 +90,22 @@ export default class ChangelogPopup extends Component {
 			: lines.map((line) => ({ line, lead: line, rest: '' }));
 	}
 
-	open = async (event: Event) => {
-		(event.currentTarget as HTMLElement).focus();
+	constructor(owner: Owner, args: ChangelogPopupSignature['Args']) {
+		super(owner, args);
+		if (this.controlled) void this.load();
+	}
+
+	get controlled(): boolean {
+		return this.args.open !== undefined;
+	}
+
+	get shown(): boolean {
+		return this.controlled
+			? this.loaded && this.args.open === true
+			: this.isOpen;
+	}
+
+	load = async () => {
 		if (!this.releases.length) {
 			const { RELEASES } =
 				await import('delphitools-v2/lib/changelog');
@@ -89,11 +113,18 @@ export default class ChangelogPopup extends Component {
 			this.release = RELEASES[0]!;
 			this.tab = filledTabs(this.release)[0] ?? 'technical';
 		}
+		this.loaded = true;
+	};
+
+	open = async (event: Event) => {
+		(event.currentTarget as HTMLElement).focus();
+		await this.load();
 		this.isOpen = true;
 	};
 
 	closed = () => {
 		this.isOpen = false;
+		this.args.onClose?.();
 	};
 
 	selectVersion = (event: Event) => {
@@ -145,16 +176,18 @@ export default class ChangelogPopup extends Component {
 	};
 
 	<template>
-		<button
-			type="button"
-			class="dt-hero-link"
-			{{on "click" this.open}}
-		>
-			{{PILL_TEXT}}
-		</button>
+		{{#unless this.controlled}}
+			<button
+				type="button"
+				class="dt-hero-link"
+				{{on "click" this.open}}
+			>
+				{{PILL_TEXT}}
+			</button>
+		{{/unless}}
 		<CanonDialog
 			class="dt-cl"
-			@open={{this.isOpen}}
+			@open={{this.shown}}
 			@onClose={{this.closed}}
 			aria-labelledby={{this.titleId}}
 		>

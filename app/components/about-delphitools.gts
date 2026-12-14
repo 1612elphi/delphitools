@@ -27,7 +27,7 @@ const CONTRIBUTORS = [
 	},
 ];
 
-const DONORS = [
+export const DONORS = [
 	{ name: 'Joe Herby', org: 'EFF', url: 'https://www.eff.org' },
 	{ name: 'Val C', org: 'EFF', url: 'https://www.eff.org' },
 	{
