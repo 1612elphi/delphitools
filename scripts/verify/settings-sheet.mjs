@@ -109,6 +109,22 @@ try {
 			?.querySelector('[role="slider"]'),
 	);
 	check('Mantissa is a slider', !!(await mantissa.asElement()));
+	const chips = (title) =>
+		page.evaluate((title) => {
+			const row = [...document.querySelectorAll('.canon-row, .dt-set-go')].find(
+				(r) => r.querySelector('.canon-row-title, .dt-set-go-title')?.textContent.trim() === title,
+			);
+			return [...(row?.querySelectorAll('.dt-set-chip') ?? [])].map((c) => [c.textContent.trim(), !!c.querySelector('svg')]);
+		}, title);
+	const qr = await chips('QR style');
+	check('QR style shows the QR Generator chip', qr.length === 1 && qr[0][0] === 'QR Generator' && qr[0][1], JSON.stringify(qr));
+	const angle = await chips('Angle unit');
+	check(
+		'Angle unit shows a chip per calculator',
+		JSON.stringify(angle.map((c) => c[0])) === JSON.stringify(['Scientific Calculator', 'Graph Calculator']),
+		JSON.stringify(angle),
+	);
+	check('Code ligatures has no chip', (await chips('Code ligatures')).length === 0);
 	check('Mantissa shows Auto', (await mantissa.evaluate((el) => el.getAttribute('aria-valuetext'))) === 'Auto');
 	await mantissa.evaluate((el) => el.focus());
 	const keyMs = await mantissa.evaluate(

@@ -494,3 +494,31 @@
 .dt-set--phone .canon-row-control:has(> .canon-slider) {
 	flex-basis: 100%;
 }
+
+.dt-set-row-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+}
+
+.dt-set-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 4px;
+	border: var(--canon-hairline) solid var(--canon-border);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-caption);
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.dt-set-chip svg {
+	inline-size: 1em;
+	block-size: 1em;
+}
+
+.dt-set-row-head > .dt-set-go-title {
+	flex: none;
+}

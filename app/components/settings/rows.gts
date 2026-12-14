@@ -2,15 +2,18 @@ import type { TOC } from '@ember/component/template-only';
 import Component from '@glimmer/component';
 import type { ComponentLike } from '@glint/template';
 import { on } from '@ember/modifier';
+import { guidFor } from '@ember/object/internals';
 import CanonButton from 'delphicanon/components/canon-button';
-import CanonRow from 'delphicanon/components/canon-row';
+// SetRow reuses CanonRow's stylesheet
+import 'delphicanon/components/canon-row.css';
 import CanonMenuCell from 'delphicanon/components/canon-menu-cell';
 import CanonNumberField from 'delphicanon/components/canon-number-field';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
-import Icon from 'delphitools-v2/components/icon';
+import Icon, { IconSvg } from 'delphitools-v2/components/icon';
+import { getToolById } from 'delphitools-v2/lib/tools';
 import type { SettingId } from 'delphitools-v2/lib/settings/schema';
 import { COMMIT_SHA, VERSION } from 'delphitools-v2/lib/build-flags';
 import type { SettingsDraft } from './draft';
@@ -22,12 +25,85 @@ export interface Option {
 	label: string;
 }
 
+/** tool ids a setting belongs to, shown as chips beside the title */
+export type ToolRef = string | readonly string[];
+
 interface RowArgs {
 	draft: SettingsDraft;
 	id: SettingId;
 	title: string;
 	/** muted line under the title */
 	subtitle?: string;
+	tool?: ToolRef;
+}
+
+function chipsFor(tool: ToolRef | undefined) {
+	const ids =
+		tool === undefined
+			? []
+			: typeof tool === 'string'
+				? [tool]
+				: tool;
+	return ids.flatMap((id) => {
+		const found = getToolById(id);
+		return found
+			? [{ id, name: found.name, icon: found.icon }]
+			: [];
+	});
+}
+
+export const ToolChips: TOC<{ Args: { tool?: ToolRef } }> = <template>
+	{{#each (chipsFor @tool) key="id" as |chip|}}
+		<span class="dt-set-chip"><IconSvg
+				@name={{chip.icon}}
+			/>{{chip.name}}</span>
+	{{/each}}
+</template>;
+
+/**
+ * CanonRow's markup and classes, with tool chips beside the title:
+ * CanonRow takes its title as a string only.
+ */
+export class SetRow extends Component<{
+	Args: {
+		title: string;
+		detail?: string;
+		form?: 'plain' | 'flush';
+		tool?: ToolRef;
+	};
+	Blocks: { default: [titleId: string] };
+	Element: HTMLDivElement;
+}> {
+	titleId = `${guidFor(this)}-title`;
+
+	<template>
+		<div
+			class="canon-row canon-row--{{if @form @form 'plain'}}"
+			...attributes
+		>
+			<div class="canon-row-label">
+				<div class="canon-row-text">
+					<span class="dt-set-row-head">
+						<span
+							class="canon-row-title"
+							id={{this.titleId}}
+						>{{@title}}</span>
+						<ToolChips @tool={{@tool}} />
+					</span>
+					{{#if @detail}}
+						<span
+							class="canon-row-detail"
+						>{{@detail}}</span>
+					{{/if}}
+				</div>
+			</div>
+			{{#if (has-block)}}
+				<div class="canon-row-control">{{yield
+						this.titleId
+					}}</div>
+			{{/if}}
+		</div>
+	</template>
 }
 
 const same = (a: unknown, b: unknown) =>
@@ -56,9 +132,10 @@ export class SegmentRow extends Component<{
 		);
 
 	<template>
-		<CanonRow
+		<SetRow
 			@title={{@title}}
 			@detail={{@subtitle}}
+			@tool={{@tool}}
 			@form="flush"
 			as |titleId|
 		>
@@ -68,7 +145,7 @@ export class SegmentRow extends Component<{
 				@selected={{this.selected}}
 				@onChange={{this.pick}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -102,13 +179,18 @@ export class SwitchRow extends Component<{
 	};
 
 	<template>
-		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
+		<SetRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@tool={{@tool}}
+			as |titleId|
+		>
 			<CanonSwitch
 				aria-labelledby={{titleId}}
 				@on={{this.on}}
 				@onChange={{this.flip}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -133,9 +215,10 @@ export class SelectRow extends Component<{
 	};
 
 	<template>
-		<CanonRow
+		<SetRow
 			@title={{@title}}
 			@detail={{@subtitle}}
+			@tool={{@tool}}
 			@form="flush"
 			as |titleId|
 		>
@@ -145,7 +228,7 @@ export class SelectRow extends Component<{
 				@labelledBy={{titleId}}
 				@onChange={{this.pick}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -159,9 +242,10 @@ export class NumberRow extends Component<{
 	change = (value: number) => write(this.args.draft, this.args.id, value);
 
 	<template>
-		<CanonRow
+		<SetRow
 			@title={{@title}}
 			@detail={{@subtitle}}
+			@tool={{@tool}}
 			@form="flush"
 			as |titleId|
 		>
@@ -172,7 +256,7 @@ export class NumberRow extends Component<{
 				@labelledBy={{titleId}}
 				@onChange={{this.change}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -219,9 +303,10 @@ export class SliderRow extends Component<{
 		);
 
 	<template>
-		<CanonRow
+		<SetRow
 			@title={{@title}}
 			@detail={{@subtitle}}
+			@tool={{@tool}}
 			@form="flush"
 			as |titleId|
 		>
@@ -234,7 +319,7 @@ export class SliderRow extends Component<{
 				@labelledBy={{titleId}}
 				@onChange={{this.change}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -243,12 +328,16 @@ export const GoRow: TOC<{
 		title: string;
 		subtitle?: string;
 		detail?: string;
+		tool?: ToolRef;
 		onClick: () => void;
 	};
 }> = <template>
 	<button type="button" class="dt-set-go" {{on "click" @onClick}}>
 		<span class="dt-set-go-text">
-			<span class="dt-set-go-title">{{@title}}</span>
+			<span class="dt-set-row-head">
+				<span class="dt-set-go-title">{{@title}}</span>
+				<ToolChips @tool={{@tool}} />
+			</span>
 			{{#if @subtitle}}
 				<span
 					class="dt-set-go-subtitle"
@@ -263,11 +352,16 @@ export const GoRow: TOC<{
 </template>;
 
 export const InfoRow: TOC<{
-	Args: { title: string; subtitle?: string; value: string };
+	Args: {
+		title: string;
+		subtitle?: string;
+		value: string;
+		tool?: ToolRef;
+	};
 }> = <template>
-	<CanonRow @title={{@title}} @detail={{@subtitle}}>
+	<SetRow @title={{@title}} @detail={{@subtitle}} @tool={{@tool}}>
 		<span class="dt-set-info">{{@value}}</span>
-	</CanonRow>
+	</SetRow>
 </template>;
 
 export const ActionRow: TOC<{
@@ -279,10 +373,16 @@ export const ActionRow: TOC<{
 		danger?: boolean;
 		/** filled warning button for the last-resort action */
 		loud?: boolean;
+		tool?: ToolRef;
 		onClick: () => void;
 	};
 }> = <template>
-	<CanonRow @title={{@title}} @detail={{@subtitle}} @form="flush">
+	<SetRow
+		@title={{@title}}
+		@detail={{@subtitle}}
+		@tool={{@tool}}
+		@form="flush"
+	>
 		<CanonButton
 			class="{{if @danger 'dt-set-danger'}}
 				{{if @loud 'dt-set-loud'}}"
@@ -291,7 +391,7 @@ export const ActionRow: TOC<{
 			@disabled={{@disabled}}
 			@onClick={{@onClick}}
 		/>
-	</CanonRow>
+	</SetRow>
 </template>;
 
 export interface SubViewSignature {
@@ -322,9 +422,10 @@ export class TextRow extends Component<{
 	change = (value: string) => write(this.args.draft, this.args.id, value);
 
 	<template>
-		<CanonRow
+		<SetRow
 			@title={{@title}}
 			@detail={{@subtitle}}
+			@tool={{@tool}}
 			@form="flush"
 			as |titleId|
 		>
@@ -334,6 +435,6 @@ export class TextRow extends Component<{
 				@value={{this.value}}
 				@onChange={{this.change}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }

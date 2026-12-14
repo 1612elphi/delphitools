@@ -1,9 +1,8 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { fn } from '@ember/helper';
+import { array, fn } from '@ember/helper';
 import CanonButton from 'delphicanon/components/canon-button';
 import CanonDialog from 'delphicanon/components/canon-dialog';
-import CanonRow from 'delphicanon/components/canon-row';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSwitch from 'delphicanon/components/canon-switch';
@@ -25,6 +24,7 @@ import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
 import { LANGUAGES } from 'delphitools-v2/lib/transcribe';
 import {
 	GoRow,
+	SetRow,
 	SegmentRow,
 	SelectRow,
 	SliderRow,
@@ -244,7 +244,8 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 	flip = (key: Flag, on: boolean) => this.update({ [key]: on });
 
 	<template>
-		<CanonRow
+		<SetRow
+			@tool="password-genny"
 			@title="Mode"
 			@detail={{SUBTITLES.phrase}}
 			@form="flush"
@@ -256,8 +257,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@selected={{if this.value.phrase 1 0}}
 				@onChange={{this.mode}}
 			/>
-		</CanonRow>
-		<CanonRow
+		</SetRow>
+		<SetRow
+			@tool="password-genny"
 			@title="Length"
 			@detail={{SUBTITLES.length}}
 			@form="flush"
@@ -271,9 +273,10 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@labelledBy={{titleId}}
 				@onChange={{this.setLength}}
 			/>
-		</CanonRow>
+		</SetRow>
 		{{#each this.classes as |c|}}
-			<CanonRow
+			<SetRow
+				@tool="password-genny"
 				@title={{c.title}}
 				@detail={{c.subtitle}}
 				as |titleId|
@@ -284,9 +287,10 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 					@disabled={{c.locked}}
 					@onChange={{fn this.flip c.key}}
 				/>
-			</CanonRow>
+			</SetRow>
 		{{/each}}
-		<CanonRow
+		<SetRow
+			@tool="password-genny"
 			@title="Exclude ambiguous"
 			@detail={{SUBTITLES.excludeAmbiguous}}
 			as |titleId|
@@ -296,8 +300,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@on={{this.value.excludeAmbiguous}}
 				@onChange={{fn this.flip "excludeAmbiguous"}}
 			/>
-		</CanonRow>
-		<CanonRow
+		</SetRow>
+		<SetRow
+			@tool="password-genny"
 			@title="Words"
 			@detail={{SUBTITLES.words}}
 			@form="flush"
@@ -311,8 +316,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@labelledBy={{titleId}}
 				@onChange={{this.setWords}}
 			/>
-		</CanonRow>
-		<CanonRow
+		</SetRow>
+		<SetRow
+			@tool="password-genny"
 			@title="Separator"
 			@detail={{SUBTITLES.separator}}
 			@form="flush"
@@ -324,8 +330,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@selected={{this.separator}}
 				@onChange={{this.pickSeparator}}
 			/>
-		</CanonRow>
-		<CanonRow
+		</SetRow>
+		<SetRow
+			@tool="password-genny"
 			@title="Capitalise first"
 			@detail={{SUBTITLES.capitaliseFirst}}
 			as |titleId|
@@ -335,8 +342,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@on={{this.value.capitaliseFirst}}
 				@onChange={{fn this.flip "capitaliseFirst"}}
 			/>
-		</CanonRow>
-		<CanonRow
+		</SetRow>
+		<SetRow
+			@tool="password-genny"
 			@title="Trailing digit"
 			@detail={{SUBTITLES.trailingDigit}}
 			as |titleId|
@@ -346,7 +354,7 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 				@on={{this.value.trailingDigit}}
 				@onChange={{fn this.flip "trailingDigit"}}
 			/>
-		</CanonRow>
+		</SetRow>
 	</template>
 }
 
@@ -462,6 +470,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SegmentRow
 			@draft={{@draft}}
 			@id="tools.whisperModel"
+			@tool="auto-subtitle"
 			@title="Transcription model"
 			@subtitle={{SUBTITLES.whisperModel}}
 			@options={{WHISPER_MODELS}}
@@ -469,6 +478,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SelectRow
 			@draft={{@draft}}
 			@id="tools.whisperLanguage"
+			@tool="auto-subtitle"
 			@title="Transcription language"
 			@subtitle={{SUBTITLES.whisperLanguage}}
 			@options={{LANGUAGE_OPTIONS}}
@@ -476,6 +486,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SegmentRow
 			@draft={{@draft}}
 			@id="tools.subtitleFormat"
+			@tool="auto-subtitle"
 			@title="Subtitle format"
 			@subtitle={{SUBTITLES.subtitleFormat}}
 			@options={{SUBTITLE_FORMATS}}
@@ -483,6 +494,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SelectRow
 			@draft={{@draft}}
 			@id="tools.bgRemovalModel"
+			@tool={{array "background-remover" "substrata"}}
 			@title="Background model"
 			@subtitle={{SUBTITLES.bgRemovalModel}}
 			@options={{BG_MODELS}}
@@ -490,6 +502,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SegmentRow
 			@draft={{@draft}}
 			@id="tools.forceWasm"
+			@tool="substrata"
 			@title="GPU"
 			@subtitle={{SUBTITLES.forceWasm}}
 			@options={{GPU}}
@@ -497,18 +510,21 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<TextRow
 			@draft={{@draft}}
 			@id="tools.commentAuthor"
+			@tool="errata"
 			@title="Comment author"
 			@subtitle={{SUBTITLES.commentAuthor}}
 			@maxLength={{200}}
 		/>
 		<GoRow
 			@title="Saved signatures"
+			@tool="errata"
 			@subtitle={{SUBTITLES.savedSignatures}}
 			@detail={{this.signatureCount}}
 			@onClick={{this.savedSignatures}}
 		/>
-		<CanonRow
+		<SetRow
 			@title="Substrata guides"
+			@tool="substrata"
 			@detail={{SUBTITLES.substrataGuides}}
 			as |titleId|
 		>
@@ -517,34 +533,39 @@ export default class ToolsSection extends Component<SectionSignature> {
 				@on={{this.guides}}
 				@onChange={{this.setGuides}}
 			/>
-		</CanonRow>
+		</SetRow>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="tools.substrataAutosave"
+			@tool="substrata"
 			@title="Substrata autosave"
 			@subtitle={{SUBTITLES.substrataAutosave}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="tools.substrataIntro"
+			@tool="substrata"
 			@title="Substrata intro"
 			@subtitle={{SUBTITLES.substrataIntro}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="tools.panelMemory"
+			@tool="substrata"
 			@title="Panel memory"
 			@subtitle={{SUBTITLES.panelMemory}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="tools.errataAutosave"
+			@tool="errata"
 			@title="Errata autosave"
 			@subtitle={{SUBTITLES.errataAutosave}}
 		/>
 		<SelectRow
 			@draft={{@draft}}
 			@id="tools.qrStyle"
+			@tool="qr-genny"
 			@title="QR style"
 			@subtitle={{SUBTITLES.qrStyle}}
 			@options={{QR_STYLES}}
@@ -552,6 +573,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SelectRow
 			@draft={{@draft}}
 			@id="tools.largeTypeTheme"
+			@tool="large-type"
 			@title="Large Type theme"
 			@subtitle={{SUBTITLES.largeTypeTheme}}
 			@options={{LARGE_TYPE_THEMES}}
@@ -559,6 +581,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SegmentRow
 			@draft={{@draft}}
 			@id="tools.angleUnit"
+			@tool={{array "sci-calc" "graph-calc"}}
 			@title="Angle unit"
 			@subtitle={{SUBTITLES.angleUnit}}
 			@options={{ANGLE_UNITS}}
@@ -566,6 +589,7 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SliderRow
 			@draft={{@draft}}
 			@id="tools.calculatorPrecision"
+			@tool={{array "sci-calc" "algebra-calc"}}
 			@title="Mantissa"
 			@subtitle={{SUBTITLES.calculatorPrecision}}
 			@min={{1}}
@@ -576,18 +600,21 @@ export default class ToolsSection extends Component<SectionSignature> {
 		<SelectRow
 			@draft={{@draft}}
 			@id="tools.timecodeFps"
+			@tool="timecode-calc"
 			@title="Timecode rate"
 			@subtitle={{SUBTITLES.timecodeFps}}
 			@options={{RATES}}
 		/>
 		<GoRow
 			@title="Password defaults"
+			@tool="password-genny"
 			@subtitle={{SUBTITLES.passwordDefaults}}
 			@onClick={{this.passwordDefaults}}
 		/>
 		<SegmentRow
 			@draft={{@draft}}
 			@id="tools.jsonIndent"
+			@tool="json-formatter"
 			@title="JSON indent"
 			@subtitle={{SUBTITLES.jsonIndent}}
 			@options={{JSON_INDENTS}}
