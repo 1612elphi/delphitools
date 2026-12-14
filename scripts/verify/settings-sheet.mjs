@@ -98,6 +98,74 @@ try {
 	check('OK closes', await closed(page));
 	check('OK changes the theme', (await theme(page)) === 'default');
 
+	// kit controls: sliders step by key, menus pick, both paint within 400 ms
+	await openSheet(page);
+	await clickText(page, '[role="tab"]', 'Tools');
+	await sleep(150);
+	const slider = '.canon-row:has(.canon-row-title) [role="slider"]';
+	const mantissa = await page.evaluateHandle(() =>
+		[...document.querySelectorAll('.canon-row')]
+			.find((r) => r.querySelector('.canon-row-title')?.textContent.trim() === 'Mantissa')
+			?.querySelector('[role="slider"]'),
+	);
+	check('Mantissa is a slider', !!(await mantissa.asElement()));
+	check('Mantissa shows Auto', (await mantissa.evaluate((el) => el.getAttribute('aria-valuetext'))) === 'Auto');
+	await mantissa.evaluate((el) => el.focus());
+	const keyMs = await mantissa.evaluate(
+		(el) =>
+			new Promise((resolve) => {
+				const start = performance.now();
+				el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - start)));
+			}),
+	);
+	check('arrow key steps the slider', (await mantissa.evaluate((el) => el.getAttribute('aria-valuetext'))) === '1');
+	check('slider step paints within 400 ms', keyMs < 400, `${keyMs.toFixed(1)} ms`);
+	const box = await page.$eval(slider, (el) => {
+		const r = el.querySelector('.canon-slider-track').getBoundingClientRect();
+		return { x: r.x, y: r.y + r.height / 2, w: r.width };
+	});
+	const dragStart = Date.now();
+	await page.mouse.move(box.x + 4, box.y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.w * 0.6, box.y, { steps: 8 });
+	await page.mouse.up();
+	const dragMs = (Date.now() - dragStart) / 9;
+	check('slider drag moves per step within 400 ms', dragMs < 400, `${dragMs.toFixed(1)} ms per move`);
+	const menu = await page.evaluateHandle(() =>
+		[...document.querySelectorAll('.canon-row')]
+			.find((r) => r.querySelector('.canon-row-title')?.textContent.trim() === 'Timecode rate')
+			?.querySelector('select'),
+	);
+	check('Timecode rate is a kit menu cell', !!(await menu.asElement()) && (await menu.evaluate((el) => el.closest('.canon-menu-cell') !== null)));
+	const menuMs = await menu.evaluate(
+		(el) =>
+			new Promise((resolve) => {
+				const start = performance.now();
+				el.value = el.options[1].value;
+				el.dispatchEvent(new Event('change', { bubbles: true }));
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - start)));
+			}),
+	);
+	check('menu pick paints within 400 ms', menuMs < 400, `${menuMs.toFixed(1)} ms`);
+	check(
+		'menu cell shows the pick',
+		(await menu.evaluate((el) => el.closest('.canon-menu-cell').querySelector('.canon-menu-cell-title').textContent.trim())) ===
+			(await menu.evaluate((el) => el.options[1].textContent.trim())),
+	);
+	await clickText(page, '[role="tab"]', 'Drawer & home');
+	await sleep(150);
+	check(
+		'Recent tools is a kit number field',
+		await page.evaluate(() =>
+			[...document.querySelectorAll('.canon-row')].some(
+				(r) => r.querySelector('.canon-row-title')?.textContent.trim() === 'Recent tools' && r.querySelector('.canon-number-field, input'),
+			),
+		),
+	);
+	await clickText(page, '.dt-set-foot button', 'Cancel');
+	await closed(page);
+
 	// tape: shuffle by default, a pinned tape shows after OK
 	const band = () =>
 		page.$eval('.dt-tape-art', (el) => el.getAttribute('src') ?? el.style.backgroundImage);
