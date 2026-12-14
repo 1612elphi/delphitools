@@ -111,16 +111,16 @@ check('and returns focus to the trigger', await triggerFocused());
 await page.click(trigger);
 await sleep(150);
 await page.evaluate(() => {
-	document
-		.querySelector('.canon-sidebar-row[href="/tools/base-converter"]')
-		?.click();
+	const row = document.querySelector('.canon-sidebar-row[href="/privacy"]');
+	if (!row) throw new Error('no privacy row in the drawer');
+	row.click();
 });
 await sleep(600);
 check(
 	'leaving with the menu open tears down cleanly',
 	await page.evaluate(
 		() =>
-			location.pathname === '/tools/base-converter' &&
+			location.pathname === '/privacy' &&
 			!document.querySelector('.dt-wf-pick-list'),
 	),
 	'console errors would have failed above',

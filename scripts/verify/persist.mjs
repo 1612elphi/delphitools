@@ -56,7 +56,7 @@ await page.evaluate(() => {
 await drag(1200, 800, 1600, 1200);
 // rulers default off (iOS); the guide drags out of the left one
 await page.evaluate(() => {
-  if (!JSON.parse(localStorage.getItem("substrata:guides") ?? "{}").rulers) window.__substrata.toggleGuidePref("rulers");
+  if (!JSON.parse(localStorage.getItem("dt:settings") ?? "{}").values?.["tools.substrataGuides"]?.rulers) window.__substrata.toggleGuidePref("rulers");
 });
 await sleep(300);
 // page coords, not scene

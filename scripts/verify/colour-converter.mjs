@@ -1,4 +1,4 @@
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -268,7 +268,7 @@ check(
 
 // it expands like the other cube tools
 await page.setViewport({ width: 2200, height: 1100 });
-await page.evaluate(() => localStorage.setItem('dt-canon-expanded', '[]'));
+await setSetting(page, 'ui.canonExpanded', []);
 await visit(page, '/tools/colour-converter');
 await page.click('.dt-canon-edge.is-start');
 await sleep(500);
@@ -282,7 +282,7 @@ check(
 	wide.expandable && wide.picture > 900 && Math.round(wide.settings) === 600,
 	`${wide.picture} ${wide.settings}`,
 );
-await page.evaluate(() => localStorage.setItem('dt-canon-expanded', '[]'));
+await setSetting(page, 'ui.canonExpanded', []);
 
 // all spaces at once: eight solids, one webgl context each, released on the way back
 await page.setViewport({ width: 1400, height: 1000 });
@@ -353,13 +353,11 @@ const tabFill = () =>
 		sheet: getComputedStyle(document.querySelector('.dt-sheet')).backgroundColor,
 	}));
 await page.setViewport({ width: 2200, height: 1100 });
-await page.evaluate(() =>
-	localStorage.setItem('dt-canon-expanded', JSON.stringify(['colour-converter'])),
-);
+await setSetting(page, 'ui.canonExpanded', ['colour-converter']);
 await visit(page, '/tools/colour-converter');
 let fill = await tabFill();
 check('expanded, the tab matches the picture', fill.tab === fill.picture, `${fill.tab} ${fill.picture}`);
-await page.evaluate(() => localStorage.setItem('dt-canon-expanded', '[]'));
+await setSetting(page, 'ui.canonExpanded', []);
 await visit(page, '/tools/colour-converter');
 fill = await tabFill();
 check('in the column, the tab matches the sheet', fill.tab === fill.sheet, `${fill.tab} ${fill.sheet}`);

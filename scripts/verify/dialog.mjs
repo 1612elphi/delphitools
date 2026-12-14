@@ -231,9 +231,9 @@ await sleep(500);
 await (await page.$(aboutRow)).click();
 await sleep(300);
 await page.evaluate(() => {
-	document.querySelector(
-		'.canon-sidebar-row[href="/tools/palette-genny"]',
-	)?.click();
+	const cell = document.querySelector('.dt-main a[href="/tools/palette-genny"]');
+	if (!cell) throw new Error('no palette-genny cell on home');
+	cell.click();
 });
 await sleep(700);
 check(

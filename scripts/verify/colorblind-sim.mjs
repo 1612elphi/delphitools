@@ -1,6 +1,6 @@
 // the canon colour blindness simulator: solid, types, comparison, image modes, paste, drop
 
-import { BASE, launch, visit, check, finish, sleep } from './harness.mjs';
+import { BASE, launch, visit, check, finish, sleep, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -96,14 +96,14 @@ const grey = s.panes[1].background.match(/\d+/g).slice(0, 3);
 check('achromatopsia paints grey', grey[0] === grey[1] && grey[1] === grey[2], s.panes[1].background);
 
 // header notation reaches strip, rows and panes
-await page.evaluate(() => localStorage.setItem('colour-notation', 'hsv'));
+await setSetting(page, 'colour.notation', 'hsv');
 await visit(page, '/tools/colorblind-sim?cbsColour=%23e63946&cbsType=1');
 s = await state();
 check('the header notation reaches the strip', s.strip.startsWith('hsv('), s.strip);
 check('and the rows', s.types.every((t) => t.value.startsWith('hsv(')), s.types[1].value);
 check('and the panes', s.panes.every((p) => p.value.startsWith('hsv(')), s.panes[0].value);
 check('?cbsType picks the type', s.types[1].pressed === 'true');
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 // the strip copies
 await page.click('.canon-colour-strip-single');
@@ -305,13 +305,11 @@ const tabFill = () =>
 		sheet: getComputedStyle(document.querySelector('.dt-sheet')).backgroundColor,
 	}));
 await page.setViewport({ width: 2200, height: 1100 });
-await page.evaluate(() =>
-	localStorage.setItem('dt-canon-expanded', JSON.stringify(['colorblind-sim'])),
-);
+await setSetting(page, 'ui.canonExpanded', ['colorblind-sim']);
 await visit(page, '/tools/colorblind-sim');
 let fill = await tabFill();
 check('expanded, the tab matches the picture', fill.tab === fill.picture, `${fill.tab} ${fill.picture}`);
-await page.evaluate(() => localStorage.setItem('dt-canon-expanded', '[]'));
+await setSetting(page, 'ui.canonExpanded', []);
 await visit(page, '/tools/colorblind-sim');
 fill = await tabFill();
 check('in the column, the tab matches the sheet', fill.tab === fill.sheet, `${fill.tab} ${fill.sheet}`);

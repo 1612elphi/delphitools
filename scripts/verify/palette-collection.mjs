@@ -1,4 +1,4 @@
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -212,7 +212,7 @@ check('the deck collapses to 240 px', phone.full > 240 && Math.round(phone.band)
 check('no horizontal scroll', !phone.wide);
 
 // values follow the header notation: cards, chips and copy
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await visit(page, '/tools/palette-collection');
 await sleep(700);
 const shown = await page.evaluate(() => ({
@@ -222,6 +222,6 @@ const shown = await page.evaluate(() => ({
 }));
 check('card values use the header notation', shown.label === 'OKLCH' && shown.value?.startsWith('oklch('), JSON.stringify(shown));
 check('chips use the header notation', shown.chip?.startsWith('oklch('), shown.chip);
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 await finish(browser);

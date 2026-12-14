@@ -1,4 +1,4 @@
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -168,11 +168,11 @@ await visit(page, '/tools/harmony-genny?harmonyColour=rgb(0,128,0)&harmonyMode=2
 s = await state();
 check('launch flags: colour, mode and space', s.input === '#008000' && s.mode === 'Triadic' && s.space === 'LCH', `${s.input} ${s.mode} ${s.space}`);
 
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await visit(page, '/tools/harmony-genny');
 s = await state();
 check('the header notation reaches the field, lines and CSS', s.input.startsWith('oklch(') && s.lines[0][1].startsWith('oklch(') && s.css.includes('oklch('), `${s.input} ${s.lines[0][1]}`);
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 await page.setViewport({ width: 390, height: 844 });
 await visit(page, '/tools/harmony-genny');

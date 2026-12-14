@@ -46,7 +46,7 @@ const dragMouse = async (x0, y0, x1, y1) => {
 
 // rulers default off (iOS)
 await page.evaluate(() => {
-  if (!JSON.parse(localStorage.getItem("substrata:guides") ?? "{}").rulers) window.__substrata.toggleGuidePref("rulers");
+  if (!JSON.parse(localStorage.getItem("dt:settings") ?? "{}").values?.["tools.substrataGuides"]?.rulers) window.__substrata.toggleGuidePref("rulers");
 });
 await sleep(300);
 let px = await sampleTop(400, 10); // top band, clear of labels

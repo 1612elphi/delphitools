@@ -1,4 +1,4 @@
-import { launch, visit, check, sleep, finish } from './harness.mjs';
+import { launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 
@@ -163,7 +163,7 @@ check(
 	`${s.ratio} ${s.editsBackground}`,
 );
 
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await visit(page, '/tools/contrast-checker');
 s = await state();
 check(
@@ -171,7 +171,7 @@ check(
 	s.fg.startsWith('oklch(') && s.bg.startsWith('oklch('),
 	`${s.fg} ${s.bg}`,
 );
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 // phone: stacked, the specimen collapses, nothing scrolls sideways
 await page.setViewport({ width: 390, height: 844 });

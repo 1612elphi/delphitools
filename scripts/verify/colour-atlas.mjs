@@ -1,4 +1,4 @@
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -199,7 +199,7 @@ check(
 	`${s.strip} ${s.harmony}`,
 );
 
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await visit(page, '/tools/colour-atlas');
 s = await state();
 check(
@@ -207,7 +207,7 @@ check(
 	s.strip.startsWith('oklch(') && s.input.startsWith('oklch('),
 	`${s.strip} ${s.input}`,
 );
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 // phone: stacked, the picture collapses, nothing scrolls sideways
 await page.setViewport({ width: 390, height: 844 });
@@ -291,13 +291,11 @@ const tabFill = () =>
 		sheet: getComputedStyle(document.querySelector('.dt-sheet')).backgroundColor,
 	}));
 await page.setViewport({ width: 2200, height: 1100 });
-await page.evaluate(() =>
-	localStorage.setItem('dt-canon-expanded', JSON.stringify(['colour-atlas'])),
-);
+await setSetting(page, 'ui.canonExpanded', ['colour-atlas']);
 await visit(page, '/tools/colour-atlas');
 let fill = await tabFill();
 check('expanded, the tab matches the picture', fill.tab === fill.picture, `${fill.tab} ${fill.picture}`);
-await page.evaluate(() => localStorage.setItem('dt-canon-expanded', '[]'));
+await setSetting(page, 'ui.canonExpanded', []);
 await visit(page, '/tools/colour-atlas');
 fill = await tabFill();
 check('in the column, the tab matches the sheet', fill.tab === fill.sheet, `${fill.tab} ${fill.sheet}`);

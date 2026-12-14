@@ -1,4 +1,4 @@
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -110,11 +110,11 @@ await visit(page, '/tools/tailwind-shades?tailwindColour=rgb(0,128,0)&tailwindMo
 s = await state();
 check('launch flags: colour and mode', s.input === '#008000' && s.mode === 'Vivid', `${s.input} ${s.mode}`);
 
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await visit(page, '/tools/tailwind-shades');
 s = await state();
 check('the header notation reaches the field, lines and blocks', s.input.startsWith('oklch(') && s.lines[0][1].startsWith('oklch(') && s.blocks[0].includes('oklch('), `${s.input} ${s.lines[0][1]}`);
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 await page.setViewport({ width: 390, height: 844 });
 await visit(page, '/tools/tailwind-shades');

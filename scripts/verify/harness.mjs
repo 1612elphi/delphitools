@@ -247,3 +247,18 @@ export function makeWav(
 		{ rate, seconds, amplitude, frequency, channels, name },
 	);
 }
+
+// writes one dt:settings id; undefined removes it (legacy keys migrate only once)
+export function setSetting(page, id, value) {
+	return page.evaluate(
+		([id, value]) => {
+			const s = JSON.parse(
+				localStorage.getItem('dt:settings') ?? '{"v":1,"values":{}}',
+			);
+			if (value === undefined) delete s.values[id];
+			else s.values[id] = value;
+			localStorage.setItem('dt:settings', JSON.stringify(s));
+		},
+		[id, value],
+	);
+}

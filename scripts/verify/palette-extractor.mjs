@@ -3,7 +3,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { BASE, launch, visit, check, finish, sleep } from './harness.mjs';
+import { BASE, launch, visit, check, finish, sleep, setSetting } from './harness.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'pe-'));
 const { browser, page } = await launch();
@@ -40,7 +40,11 @@ const state = () =>
 	});
 
 await page.evaluateOnNewDocument(() =>
-	localStorage.setItem('colour-notation', 'hex'),
+	{
+		const s = JSON.parse(localStorage.getItem('dt:settings') ?? '{"v":1,"values":{}}');
+		s.values['colour.notation'] = 'hex';
+		localStorage.setItem('dt:settings', JSON.stringify(s));
+	},
 );
 await visit(page, '/tools/palette-extractor');
 check(
@@ -133,7 +137,7 @@ await sleep(300);
 check('a row copies its value', (await clipboard()) === s.values[0], await clipboard());
 check('and the toast confirms', !!(await page.$('.canon-toast')));
 
-await page.evaluate(() => localStorage.setItem('colour-notation', 'oklch'));
+await setSetting(page, 'colour.notation', 'oklch');
 await page.click('.dt-notation-trigger');
 await sleep(250);
 await page.evaluate(() =>

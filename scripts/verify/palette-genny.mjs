@@ -1,6 +1,6 @@
 // the canon palette-genny: reels, locking, count, category and strategy, widen, edit, menu, export
 
-import { BASE, launch, visit, check, sleep, finish } from './harness.mjs';
+import { BASE, launch, visit, check, sleep, finish, setSetting } from './harness.mjs';
 
 // descriptions from app/lib/palette-strategies.ts
 const DESCRIPTIONS = {
@@ -18,7 +18,11 @@ await page
 		'clipboard-sanitized-write',
 	]);
 await page.evaluateOnNewDocument(() =>
-	localStorage.setItem('colour-notation', 'hex'),
+	{
+		const s = JSON.parse(localStorage.getItem('dt:settings') ?? '{"v":1,"values":{}}');
+		s.values['colour.notation'] = 'hex';
+		localStorage.setItem('dt:settings', JSON.stringify(s));
+	},
 );
 const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
 

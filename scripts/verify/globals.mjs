@@ -1,7 +1,7 @@
 // shared rules across tools: slot Upload and Paste, wheel over a picture,
 // the zip block, the drop-more row, split layout at desktop widths
 
-import { BASE, launch, visit, check, finish, sleep } from './harness.mjs';
+import { BASE, launch, visit, check, finish, sleep, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await browser
@@ -220,15 +220,13 @@ for (const [w, h] of [
 // expanded: the start chevron sits in a gutter, clear of the column
 await page.setViewport({ width: 2200, height: 1100 });
 await visit(page, '/tools/font-explorer');
-await page.evaluate(() =>
-	localStorage.setItem('dt-canon-expanded', JSON.stringify(['font-explorer'])),
-);
+await setSetting(page, 'ui.canonExpanded', ['font-explorer']);
 await visit(page, '/tools/font-explorer');
 const edge = await page.evaluate(() => ({
 	chevron: document.querySelector('.dt-canon-edge.is-start').getBoundingClientRect().right,
 	column: document.querySelector('.dt-canon-tool > .canon-split').getBoundingClientRect().left,
 }));
-await page.evaluate(() => localStorage.removeItem('dt-canon-expanded'));
+await setSetting(page, 'ui.canonExpanded', undefined);
 check('expanded: the chevron is left of the column', edge.chevron <= edge.column, JSON.stringify(edge));
 await page.setViewport({ width: 1400, height: 1000 });
 

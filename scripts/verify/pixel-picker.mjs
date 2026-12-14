@@ -1,6 +1,6 @@
 // the canon pixel picker: picture, reticle, loupe, pointer and keyboard, picks, paste, drop
 
-import { BASE, launch, visit, check, finish, sleep } from './harness.mjs';
+import { BASE, launch, visit, check, finish, sleep, setSetting } from './harness.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -172,7 +172,7 @@ await sleep(200);
 check('Clear empties the list', (await page.$$('.pp-pick')).length === 0);
 
 // header notation
-await page.evaluate(() => localStorage.setItem('colour-notation', 'hsv'));
+await setSetting(page, 'colour.notation', 'hsv');
 await visit(page, '/tools/pixel-picker?pickerImage&pickerPicks=10,10');
 await page.waitForSelector('.pp-pick', { timeout: 5000 });
 const notation = await page.evaluate(() => ({
@@ -183,7 +183,7 @@ const notation = await page.evaluate(() => ({
 check('the strip follows the header notation', notation.strip.startsWith('hsv('), notation.strip);
 check('the rows follow it', notation.row.startsWith('hsv('), notation.row);
 check('the card shows it with hex', notation.card.join() === 'HSV,HEX', notation.card.join());
-await page.evaluate(() => localStorage.removeItem('colour-notation'));
+await setSetting(page, 'colour.notation', undefined);
 
 // drop anywhere replaces; a non-image is ignored
 await paste('dropped.png', '.canon-split-main');
