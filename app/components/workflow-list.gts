@@ -120,133 +120,193 @@ export default class WorkflowList extends Component<{
 				alt=""
 				class="dt-wf-art"
 			/>
-			<div class="dt-wf-scroll">
-				<table class="dt-wf">
-					<thead>
-						<tr>
-							<th
-								scope="col"
-								class="dt-wf-th"
-							>Workflow</th>
-							<th
-								scope="col"
-								class="dt-wf-th"
-							>First,</th>
-							<th
-								scope="col"
-								class="dt-wf-th"
-							>Then...</th>
-							<th
-								scope="col"
-								class="dt-wf-th"
-							>Finally,</th>
-							<th
-								scope="col"
-								class="dt-wf-th"
-							></th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							class="dt-wf-row dt-wf-custom"
+			<table class="dt-wf">
+				<thead>
+					<tr>
+						<th
+							scope="col"
+							class="dt-wf-th"
+						>Workflow</th>
+						<th
+							scope="col"
+							class="dt-wf-th"
+						>First,</th>
+						<th
+							scope="col"
+							class="dt-wf-th"
+						>Then...</th>
+						<th
+							scope="col"
+							class="dt-wf-th"
+						>Finally,</th>
+						<th
+							scope="col"
+							class="dt-wf-th"
+						></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr class="dt-wf-row dt-wf-custom">
+						<th
+							scope="row"
+							class="dt-wf-cell"
 						>
+							<div
+								class="dt-wf-name dt-wf-custom-name"
+							>
+								<span
+									class="dt-wf-custom-title"
+								>
+									<span
+									>Custom</span>
+									<span
+										class="dt-wf-in"
+									>Build
+										your
+										own</span>
+								</span>
+								{{#if
+									this.custom
+								}}
+									<LinkTo
+										@route="workflow"
+										@model={{this.stepsPath}}
+										class="dt-icon-btn dt-wf-link"
+										title="Share link"
+										aria-label="Share link"
+									>
+										<Icon
+											@name="link"
+										/>
+									</LinkTo>
+								{{/if}}
+							</div>
+						</th>
+						{{#each
+							this.slots key="index"
+							as |slot|
+						}}
+							<td
+								class="dt-wf-cell dt-wf-pick"
+							>
+								<CanonMenu
+									class="dt-wf-pick-list"
+									@items={{slot.items}}
+									@onSelect={{fn
+										this.pick
+										slot.index
+									}}
+									{{on
+										"toggle"
+										focusCurrent
+									}}
+									as |menu|
+								>
+									<button
+										type="button"
+										class="dt-wf-pick-trigger"
+										disabled={{eq
+											slot.items.length
+											0
+										}}
+										{{menu.trigger}}
+									>
+										{{#if
+											slot.tool
+										}}
+											<Icon
+												@name={{slot.tool.icon}}
+											/>
+											<span
+												class="dt-wf-pick-value"
+											>{{slot.tool.name}}</span>
+										{{else}}
+											<span
+												class="dt-wf-pick-value dt-wf-pick-placeholder"
+											>{{slot.ordinal}}</span>
+										{{/if}}
+										<Icon
+											@name="chevron-down"
+											class="dt-wf-pick-chevron"
+										/>
+									</button>
+								</CanonMenu>
+							</td>
+						{{/each}}
+						<td class="dt-wf-cell">
+							<button
+								type="button"
+								class="dt-wf-go"
+								disabled={{not
+									this.custom
+								}}
+								{{on
+									"click"
+									this.startCustom
+								}}
+							>
+								Start
+								<Icon
+									@name="arrow-right"
+								/>
+							</button>
+						</td>
+					</tr>
+					{{#each
+						ROWS key="workflow.id"
+						as |row|
+					}}
+						<tr class="dt-wf-row">
 							<th
 								scope="row"
 								class="dt-wf-cell"
 							>
-								<div
-									class="dt-wf-name dt-wf-custom-name"
+								<button
+									type="button"
+									class="dt-wf-name"
+									{{on
+										"click"
+										(fn
+											this.start
+											row.workflow
+										)
+									}}
 								>
 									<span
-										class="dt-wf-custom-title"
-									>
-										<span
-										>Custom</span>
-										<span
-											class="dt-wf-in"
-										>Build
-											your
-											own</span>
-									</span>
-									{{#if
-										this.custom
-									}}
-										<LinkTo
-											@route="workflow"
-											@model={{this.stepsPath}}
-											class="dt-icon-btn dt-wf-link"
-											title="Share link"
-											aria-label="Share link"
-										>
-											<Icon
-												@name="link"
-											/>
-										</LinkTo>
-									{{/if}}
-								</div>
+									>{{row.workflow.name}}</span>
+									<span
+										class="dt-wf-in"
+									>{{row.category}}</span>
+								</button>
 							</th>
 							{{#each
-								this.slots
-								key="index"
-								as |slot|
+								row.slots
+								as |tool|
 							}}
 								<td
-									class="dt-wf-cell dt-wf-pick"
+									class="dt-wf-cell dt-wf-step"
 								>
-									<CanonMenu
-										class="dt-wf-pick-list"
-										@items={{slot.items}}
-										@onSelect={{fn
-											this.pick
-											slot.index
-										}}
-										{{on
-											"toggle"
-											focusCurrent
-										}}
-										as |menu|
-									>
-										<button
-											type="button"
-											class="dt-wf-pick-trigger"
-											disabled={{eq
-												slot.items.length
-												0
-											}}
-											{{menu.trigger}}
-										>
-											{{#if
-												slot.tool
-											}}
-												<Icon
-													@name={{slot.tool.icon}}
-												/>
-												<span
-													class="dt-wf-pick-value"
-												>{{slot.tool.name}}</span>
-											{{else}}
-												<span
-													class="dt-wf-pick-value dt-wf-pick-placeholder"
-												>{{slot.ordinal}}</span>
-											{{/if}}
-											<Icon
-												@name="chevron-down"
-												class="dt-wf-pick-chevron"
-											/>
-										</button>
-									</CanonMenu>
+									{{#if
+										tool
+									}}
+										<Icon
+											@name={{tool.icon}}
+										/>
+										<span
+										>{{tool.name}}</span>
+									{{/if}}
 								</td>
 							{{/each}}
 							<td class="dt-wf-cell">
 								<button
 									type="button"
 									class="dt-wf-go"
-									disabled={{not
-										this.custom
-									}}
 									{{on
 										"click"
-										this.startCustom
+										(fn
+											this.start
+											row.workflow
+										)
 									}}
 								>
 									Start
@@ -256,76 +316,9 @@ export default class WorkflowList extends Component<{
 								</button>
 							</td>
 						</tr>
-						{{#each
-							ROWS key="workflow.id"
-							as |row|
-						}}
-							<tr class="dt-wf-row">
-								<th
-									scope="row"
-									class="dt-wf-cell"
-								>
-									<button
-										type="button"
-										class="dt-wf-name"
-										{{on
-											"click"
-											(fn
-												this.start
-												row.workflow
-											)
-										}}
-									>
-										<span
-										>{{row.workflow.name}}</span>
-										<span
-											class="dt-wf-in"
-										>{{row.category}}</span>
-									</button>
-								</th>
-								{{#each
-									row.slots
-									as |tool|
-								}}
-									<td
-										class="dt-wf-cell dt-wf-step"
-									>
-										{{#if
-											tool
-										}}
-											<Icon
-												@name={{tool.icon}}
-											/>
-											<span
-											>{{tool.name}}</span>
-										{{/if}}
-									</td>
-								{{/each}}
-								<td
-									class="dt-wf-cell"
-								>
-									<button
-										type="button"
-										class="dt-wf-go"
-										{{on
-											"click"
-											(fn
-												this.start
-												row.workflow
-											)
-										}}
-									>
-										Start
-										<Icon
-											@name="arrow-right"
-										/>
-									</button>
-								</td>
-							</tr>
-						{{/each}}
-					</tbody>
-				</table>
-			</div>
+					{{/each}}
+				</tbody>
+			</table>
 		</div>
 	</template>
 }

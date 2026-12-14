@@ -14,12 +14,14 @@ const UNSTYLED_CONTAINERS = new Set([
 	'dt-cl-tabs', // CanonGrid carries styling
 	'dt-docconv-option-text',
 	'dt-tc-table',
+	'err-edge', // write-view CHROME selector
 	'dt-wn-btn', // CanonButton carries styling
 	'sub-csm-section',
 	'sub-ed-panel-keys', // Cells groups, styled by .sub-cells
 	'sub-ed-stack',
 	'sub-ed-tools',
 	'sub-ct-types', // CanonSegmented carries styling
+	'sub-pg-credit', // substrata-assets.mjs reads it
 	'sub-pg-zoom', // CanonGrid carries styling
 	'sub-ring-band', // focus targets over the ring canvas
 	'sub-ring-keys',

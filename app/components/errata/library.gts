@@ -193,8 +193,7 @@ export default class Library extends Component<Signature> {
 
 	<template>
 		<section
-			class="sub-pg-drawer err-library
-				{{if @phone 'is-phone'}}"
+			class="sub-pg-drawer {{if @phone 'is-phone'}}"
 			aria-label="Documents"
 			data-library
 			{{this.load}}
