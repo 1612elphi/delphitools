@@ -89,6 +89,17 @@ await clickText('.dt-nav-drill .canon-sidebar-row-title', 'Colour');
 await sleep(400);
 s = await state();
 check('drill into Colour', s.back, s.drilled && s.back === 'Colour');
+const onScreen = await page.evaluate(() => ({
+	scrollLeft: document.querySelector('.dt-nav-slide').scrollLeft,
+	backX: Math.round(
+		document.querySelector('.dt-nav-back').getBoundingClientRect().x,
+	),
+}));
+check(
+	'the tools pane stays on screen after the drill',
+	JSON.stringify(onScreen),
+	onScreen.scrollLeft === 0 && onScreen.backX === 0,
+);
 await page.screenshot({ path: '/tmp/dt-sidebar-colour.png' });
 
 await clickText('.dt-nav-pane .canon-sidebar-row-title', 'Contrast Checker');

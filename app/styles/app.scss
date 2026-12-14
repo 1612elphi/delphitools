@@ -1298,7 +1298,8 @@ $pride-rainbow: linear-gradient(
 }
 
 .dt-nav-slide {
-	overflow: hidden;
+	// hidden still scrolls when focus moves into the off-screen pane
+	overflow: clip;
 }
 
 .dt-nav-track {
