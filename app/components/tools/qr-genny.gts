@@ -277,6 +277,7 @@ const SECURITY_TITLES = SECURITY_TYPES.map((type) => type.label);
 
 const CHECKING_URL = 'Checking URL...';
 const TOOL_ID = 'qr-genny';
+const STORE_DELAY_MS = 300;
 const VALID_URL = 'Valid URL format';
 const INVALID_URL = 'Invalid URL format';
 const EMPTY_WIFI = 'Enter network details to generate QR code';
@@ -457,6 +458,7 @@ export default class QrGennyTool extends Component {
 	});
 
 	#urlTimer?: number;
+	#storeTimer?: number;
 	#timers: number[] = [];
 	#destroyed = false;
 	#undo: Snapshot[] = [];
@@ -469,7 +471,18 @@ export default class QrGennyTool extends Component {
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
 		this.#launch(new URLSearchParams(window.location.search));
+		window.addEventListener('pagehide', this.#flushStore);
+		document.addEventListener('visibilitychange', this.#flushStore);
 		registerDestructor(this, () => {
+			this.#flushStore();
+			window.removeEventListener(
+				'pagehide',
+				this.#flushStore,
+			);
+			document.removeEventListener(
+				'visibilitychange',
+				this.#flushStore,
+			);
 			this.#destroyed = true;
 			window.clearTimeout(this.#urlTimer);
 			this.#timers.forEach((timer) =>
@@ -543,7 +556,7 @@ export default class QrGennyTool extends Component {
 	#restore(s: Snapshot) {
 		this.mode = s.mode;
 		this.content = s.content;
-		rememberInput(TOOL_ID, s.content);
+		this.#storeNow(s.content);
 		Object.assign(this.wifi, s.wifi);
 		Object.assign(this.vcard, s.vcard);
 		Object.assign(this.event, s.event);
@@ -1025,17 +1038,36 @@ export default class QrGennyTool extends Component {
 		);
 	};
 
+	#storeSoon() {
+		window.clearTimeout(this.#storeTimer);
+		this.#storeTimer = window.setTimeout(
+			this.#flushStore,
+			STORE_DELAY_MS,
+		);
+	}
+
+	#storeNow(value: string) {
+		window.clearTimeout(this.#storeTimer);
+		this.#storeTimer = undefined;
+		rememberInput(TOOL_ID, value);
+	}
+
+	#flushStore = () => {
+		if (this.#storeTimer === undefined) return;
+		this.#storeNow(this.content);
+	};
+
 	setContent = (value: string) => {
 		this.#remember();
 		this.content = value;
-		rememberInput(TOOL_ID, value);
+		this.#storeSoon();
 		this.#queueUrlCheck();
 	};
 
 	usePreset = (preset: { value: string }) => {
 		this.#remember();
 		this.content = preset.value;
-		rememberInput(TOOL_ID, preset.value);
+		this.#storeNow(preset.value);
 		this.#queueUrlCheck();
 	};
 
