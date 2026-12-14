@@ -265,18 +265,26 @@ const pinned = await page.$eval('.dt-hero-art', (img) =>
 	img.getAttribute('src'),
 );
 check('heroArt pins the piece', pinned, pinned === '/heroes/olive.webp');
+check(
+	'header pills shown by default',
+	'',
+	!!(await page.$('.dt-hero-pills .dt-hero-link')),
+);
 await clearSettings();
 
 await withSettings({ 'appearance.hideHeroArt': true }, '/');
 const bare = await page.evaluate(() => ({
 	art: !!document.querySelector('.dt-hero-art'),
 	bar: !!document.querySelector('.dt-omni-artbar'),
+	pills: !!document.querySelector('.dt-hero-pills'),
+	pattern: !!document.querySelector('.dt-hero-pattern'),
+	heading: !!document.querySelector('.dt-hero h1'),
 	omni: !!document.querySelector('.dt-omni'),
 }));
 check(
-	'hideHeroArt drops the art and the artist bar',
+	'hideHeroArt drops the whole header: art, pattern, pills, artist bar',
 	JSON.stringify(bare),
-	!bare.art && !bare.bar && bare.omni,
+	!bare.art && !bare.bar && !bare.pills && !bare.pattern && bare.heading && bare.omni,
 );
 await clearSettings();
 

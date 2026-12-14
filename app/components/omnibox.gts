@@ -329,16 +329,16 @@ export default class Omnibox extends Component<OmniboxSignature> {
 
 	<template>
 		<header class="dt-hero">
-			<div class="dt-hero-pattern" aria-hidden="true">
-				<div style={{this.heroPattern}}></div>
-			</div>
-			<div class="dt-hero-pills">
-				<ChangelogPopup />
-				{{#if this.whatsNewPill}}
-					<WhatsNew />
-				{{/if}}
-			</div>
 			{{#unless this.hideHeroArt}}
+				<div class="dt-hero-pattern" aria-hidden="true">
+					<div style={{this.heroPattern}}></div>
+				</div>
+				<div class="dt-hero-pills">
+					<ChangelogPopup />
+					{{#if this.whatsNewPill}}
+						<WhatsNew />
+					{{/if}}
+				</div>
 				<img
 					src={{this.artSrc}}
 					alt=""
