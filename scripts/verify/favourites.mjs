@@ -102,6 +102,38 @@ await page.click('.dt-bar > .dt-star');
 await sleep(100);
 check('tool-bar star adds the favourite', (await group('Favourites'))?.[0]?.name === 'Contrast Checker');
 
+// where the Favourites heading sits among the first-level rows
+const placement = () =>
+	page.evaluate(() => {
+		const rows = [...document.querySelector('.dt-nav-pane').children];
+		const at = (fn) => rows.findIndex(fn);
+		const text = (el) => el.textContent.trim();
+		const fav = at((el) => el.matches('.canon-heading') && text(el) === 'Favourites');
+		const recent = at((el) => el.matches('.canon-heading') && text(el) === 'Recent');
+		const firstSuite = at((el) => el.matches('.dt-suite-row'));
+		const brand = at((el) => el.matches('.canon-heading') && text(el) === 'delphitools');
+		const lastCategory = rows.slice(0, brand).findLastIndex((el) => el.matches('.dt-nav-drill'));
+		return { fav, recent, firstSuite, lastCategory, brand };
+	});
+const top = await placement();
+check(
+	'top: groups first, above the suite rows',
+	top.fav === 0 && top.recent > top.fav && top.recent < top.firstSuite,
+	JSON.stringify(top),
+);
+await page.evaluate(() => {
+	const s = JSON.parse(localStorage.getItem('dt:settings'));
+	s.values['drawer.favouritesPosition'] = 'bottom';
+	localStorage.setItem('dt:settings', JSON.stringify(s));
+});
+await visit(page, '/');
+const bottom = await placement();
+check(
+	'bottom: groups after the last category row, before the delphitools heading',
+	bottom.fav === bottom.lastCategory + 1 && bottom.recent > bottom.fav && bottom.recent < bottom.brand,
+	JSON.stringify(bottom),
+);
+
 // settings row
 const settingsRow = await page.evaluateHandle(() =>
 	[...document.querySelectorAll('.dt-nav-pane .canon-sidebar-row')].find(

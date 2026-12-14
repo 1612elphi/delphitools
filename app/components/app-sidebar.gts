@@ -215,7 +215,7 @@ const toTools = (ids: string[]) =>
 		return tool ? [tool] : [];
 	});
 
-class PinnedGroups extends Component {
+class PinnedGroups extends Component<{ Args: { top: boolean } }> {
 	get favourites() {
 		return toTools(listFavourites());
 	}
@@ -226,8 +226,12 @@ class PinnedGroups extends Component {
 			: [];
 	}
 
-	get any() {
-		return this.favourites.length > 0 || this.recents.length > 0;
+	// at the bottom the delphitools heading follows
+	get spacer() {
+		return (
+			this.args.top &&
+			(this.favourites.length > 0 || this.recents.length > 0)
+		);
 	}
 
 	<template>
@@ -253,7 +257,7 @@ class PinnedGroups extends Component {
 				<ToolRow @tool={{tool}} />
 			{{/each}}
 		{{/if}}
-		{{#if this.any}}
+		{{#if this.spacer}}
 			<div class="dt-nav-spacer" aria-hidden="true"></div>
 		{{/if}}
 	</template>
@@ -709,6 +713,7 @@ export default class AppSidebar extends Component {
 									this.pinnedAtTop
 								}}
 									<PinnedGroups
+										@top={{true}}
 									/>
 								{{/if}}
 								{{#each
@@ -723,12 +728,6 @@ export default class AppSidebar extends Component {
 									class="dt-nav-spacer"
 									aria-hidden="true"
 								></div>
-								{{#unless
-									this.pinnedAtTop
-								}}
-									<PinnedGroups
-									/>
-								{{/unless}}
 								{{#each
 									this.browseCategories
 									as |category|
@@ -738,6 +737,13 @@ export default class AppSidebar extends Component {
 										@onOpen={{this.openCategory}}
 									/>
 								{{/each}}
+								{{#unless
+									this.pinnedAtTop
+								}}
+									<PinnedGroups
+										@top={{false}}
+									/>
+								{{/unless}}
 								<CanonHeading
 									@text="delphitools"
 								/>
