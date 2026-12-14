@@ -1,3 +1,5 @@
+import { copyFeedback } from 'delphitools-v2/lib/output-prefs';
+
 export type ToastId =
 	| 'canvas-fit'
 	| 'saved'
@@ -28,6 +30,7 @@ function emit(): void {
 }
 
 export function toast(id: ToastId, ms = DEFAULT_MS): void {
+	if (id === 'copied' && !copyFeedback()) return;
 	seq += 1;
 	current = { id, seq };
 	emit();

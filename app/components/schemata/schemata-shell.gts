@@ -28,6 +28,7 @@ import CanonSwitch from 'delphicanon/components/canon-switch';
 import Backdrop from 'delphitools-v2/components/errata/backdrop';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { saveBlob } from 'delphitools-v2/lib/download';
+import { copyFeedback } from 'delphitools-v2/lib/output-prefs';
 import { reducedMotion } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { pinSvgSize } from 'delphitools-v2/lib/svg-size';
@@ -1885,7 +1886,7 @@ export default class SchemataShell extends Component {
 	};
 
 	copyRow = async (text: string) => {
-		if (await this.write(text))
+		if ((await this.write(text)) && copyFeedback())
 			void this.flash('Copied', COPIED_MS);
 	};
 
