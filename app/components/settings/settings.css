@@ -160,6 +160,8 @@
 	min-inline-size: 0;
 }
 
+.dt-set-theme-subtitle,
+.dt-set-sub-count,
 .dt-set-go-subtitle {
 	color: var(--canon-muted-foreground);
 	font-size: var(--canon-text-caption);
@@ -270,7 +272,14 @@
 
 .dt-set-order-name,
 .dt-set-palette-name {
+	display: flex;
 	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.dt-set-order-label {
+	overflow-wrap: anywhere;
 }
 
 .dt-set-palette-chips {
@@ -413,4 +422,9 @@
 
 .dt-set-danger {
 	color: var(--canon-destructive);
+}
+
+/* the theme block gap is for the swatches */
+.dt-set-theme-subtitle {
+	margin-block-start: -6px;
 }

@@ -15,6 +15,10 @@ export default class CategoryOrder extends Component<SubViewSignature> {
 		return ordered.map((c, index) => ({
 			id: c.id,
 			name: c.name,
+			count:
+				c.tools.length === 1
+					? '1 tool'
+					: `${c.tools.length} tools`,
 			first: index === 0,
 			last: index === ordered.length - 1,
 		}));
@@ -32,9 +36,14 @@ export default class CategoryOrder extends Component<SubViewSignature> {
 		<ol class="dt-set-order">
 			{{#each this.categories key="id" as |category|}}
 				<li class="dt-set-order-row">
-					<span
-						class="dt-set-order-name"
-					>{{category.name}}</span>
+					<span class="dt-set-order-name">
+						<span
+							class="dt-set-order-label"
+						>{{category.name}}</span>
+						<span
+							class="dt-set-sub-count"
+						>{{category.count}}</span>
+					</span>
 					<CanonButton
 						@kind="cell"
 						@icon={{component

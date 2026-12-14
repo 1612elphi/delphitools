@@ -54,7 +54,12 @@ const rowSwitch = (title: string) =>
 		.querySelector<HTMLInputElement>('[role="switch"]')!;
 
 const button = (text: string) =>
-	findAll('button').find((b) => b.textContent?.trim() === text)!;
+	findAll('button').find(
+		(b) =>
+			(
+				b.querySelector('.dt-set-go-title') ?? b
+			).textContent?.trim() === text,
+	)!;
 
 const closedSheet = () => waitUntil(() => !find('dialog.dt-set[open]'));
 
@@ -155,7 +160,7 @@ module('Integration | settings | sheet', function (hooks) {
 
 	test('a pushed sub-view goes back to its section', async function (assert) {
 		const names = () =>
-			findAll('.dt-set-order-name').map((n) =>
+			findAll('.dt-set-order-label').map((n) =>
 				n.textContent?.trim(),
 			);
 		await render(<template><SettingsSheet /></template>);

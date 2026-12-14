@@ -14,6 +14,41 @@ import {
 	type SectionSignature,
 } from '../rows';
 
+const SUBTITLES = {
+	// ∑CG: appearance.mode subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says light, dark, or following the system
+	//   sample: "Light, dark, or whatever your system uses"
+	mode: '∑CG',
+	// ∑CG: appearance.theme subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says the theme sets the colours of the whole app
+	//   sample: "Colours for the whole app"
+	theme: '∑CG',
+	// ∑CG: appearance.backdrop subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it is the surface behind the tools
+	//   sample: "The surface behind every tool"
+	backdrop: '∑CG',
+	// ∑CG: appearance.heroArt subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it picks the home page artwork, or shuffles it
+	//   sample: "Artwork on the home page, shuffled or pinned"
+	heroArt: '∑CG',
+	// ∑CG: appearance.hideHeroArt subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it hides the whole home page header
+	//   sample: "Hides the home header and its pills"
+	hideHeroArt: '∑CG',
+	// ∑CG: appearance.monoFont subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it is the font for code and numbers
+	//   sample: "Font for code, numbers and readouts"
+	monoFont: '∑CG',
+	// ∑CG: appearance.density subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it sets how much space rows and controls get
+	//   sample: "How tightly rows and controls pack"
+	density: '∑CG',
+	// ∑CG: appearance.seasonalFlair subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says holiday colours and mastheads appear in season
+	//   sample: "Holiday colours and mastheads in season"
+	seasonalFlair: '∑CG',
+};
+
 const MODES = [
 	{ value: 'system', label: 'System' },
 	{ value: 'light', label: 'Light' },
@@ -74,10 +109,14 @@ export default class AppearanceSection extends Component<SectionSignature> {
 			@draft={{@draft}}
 			@id="appearance.mode"
 			@title="Mode"
+			@subtitle={{SUBTITLES.mode}}
 			@options={{MODES}}
 		/>
 		<div class="dt-set-theme">
 			<span id={{this.themeTitleId}}>Theme</span>
+			<span
+				class="dt-set-theme-subtitle"
+			>{{SUBTITLES.theme}}</span>
 			<div
 				class="dt-set-swatches"
 				role="radiogroup"
@@ -111,35 +150,41 @@ export default class AppearanceSection extends Component<SectionSignature> {
 			@draft={{@draft}}
 			@id="appearance.backdrop"
 			@title="Backdrop"
+			@subtitle={{SUBTITLES.backdrop}}
 			@options={{BACKDROPS}}
 		/>
 		<SelectRow
 			@draft={{@draft}}
 			@id="appearance.heroArt"
 			@title="Hero art"
+			@subtitle={{SUBTITLES.heroArt}}
 			@options={{HERO_ART}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="appearance.hideHeroArt"
 			@title="Hide hero art"
+			@subtitle={{SUBTITLES.hideHeroArt}}
 		/>
 		<SegmentRow
 			@draft={{@draft}}
 			@id="appearance.monoFont"
 			@title="Mono font"
+			@subtitle={{SUBTITLES.monoFont}}
 			@options={{MONO}}
 		/>
 		<SegmentRow
 			@draft={{@draft}}
 			@id="appearance.density"
 			@title="Density"
+			@subtitle={{SUBTITLES.density}}
 			@options={{DENSITY}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
 			@id="appearance.seasonalFlair"
 			@title="Seasonal flair"
+			@subtitle={{SUBTITLES.seasonalFlair}}
 		/>
 	</template>
 }

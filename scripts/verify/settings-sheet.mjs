@@ -125,7 +125,7 @@ try {
 	await clickText(page, '.dt-set-nav-row', 'Colour');
 	await sleep(100);
 	check('section pushes in', (await page.$eval('.dt-set-panel', (p) => p.textContent)).includes('Primary notation'));
-	await clickText(page, '.dt-set-go', 'Saved palettes');
+	await clickText(page, '.dt-set-go-title', 'Saved palettes');
 	await sleep(100);
 	check('sub-view pushes in', !!(await page.$('.dt-set-empty, .dt-set-palette')));
 	await page.click('.dt-set-back');

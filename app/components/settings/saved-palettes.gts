@@ -5,6 +5,9 @@ import CanonButton from 'delphicanon/components/canon-button';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import type { SubViewSignature } from './rows';
 
+const count = (colours: readonly string[]) =>
+	colours.length === 1 ? '1 colour' : `${colours.length} colours`;
+
 const chip = (colour: string) => htmlSafe(`background: ${colour}`);
 
 export default class SavedPalettes extends Component<SubViewSignature> {
@@ -21,9 +24,12 @@ export default class SavedPalettes extends Component<SubViewSignature> {
 	<template>
 		{{#each this.palettes key="name" as |palette|}}
 			<div class="dt-set-palette">
-				<span
-					class="dt-set-palette-name"
-				>{{palette.name}}</span>
+				<span class="dt-set-palette-name">
+					{{palette.name}}
+					<span class="dt-set-sub-count">{{count
+							palette.colours
+						}}</span>
+				</span>
 				<span
 					class="dt-set-palette-chips"
 					aria-hidden="true"
