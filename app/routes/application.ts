@@ -9,17 +9,20 @@ import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { isTextEntry } from 'delphitools-v2/lib/text-entry';
 import { getToolById, suites } from 'delphitools-v2/lib/tools';
 import type MagazineService from 'delphitools-v2/services/magazine';
+import type PanesService from 'delphitools-v2/services/panes';
 import type ThemeService from 'delphitools-v2/services/theme';
 
 export default class ApplicationRoute extends Route {
 	@service declare router: RouterService;
 	@service declare theme: ThemeService;
 	@service declare magazine: MagazineService;
+	@service declare panes: PanesService;
 
 	constructor(owner: Owner) {
 		super(owner);
 		this.router.on('routeDidChange', this.#record);
 		window.addEventListener('keydown', this.#openFavourite);
+		window.addEventListener('keydown', this.#openShortcuts);
 	}
 
 	// runs once, for the first transition only
@@ -38,6 +41,7 @@ export default class ApplicationRoute extends Route {
 		super.willDestroy();
 		this.router.off('routeDidChange', this.#record);
 		window.removeEventListener('keydown', this.#openFavourite);
+		window.removeEventListener('keydown', this.#openShortcuts);
 	}
 
 	#record = (transition: Transition) => {
@@ -76,5 +80,19 @@ export default class ApplicationRoute extends Route {
 		else if (tool.external)
 			window.open(tool.href, '_blank', 'noopener,noreferrer');
 		else void this.router.transitionTo(tool.href);
+	};
+
+	#openShortcuts = (e: KeyboardEvent) => {
+		if (
+			e.key !== '?' ||
+			e.altKey ||
+			e.metaKey ||
+			e.ctrlKey ||
+			e.defaultPrevented ||
+			isTextEntry(e.target)
+		)
+			return;
+		e.preventDefault();
+		this.panes.open('shortcuts');
 	};
 }

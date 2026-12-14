@@ -1,0 +1,83 @@
+.dt-shortcuts {
+	--canon-dialog-width: 420px;
+}
+
+.dt-shortcuts-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 8px 8px 14px;
+	background: var(--canon-background);
+}
+
+.dt-shortcuts-head h2 {
+	margin: 0;
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	font-weight: var(--canon-weight-semibold);
+}
+
+.dt-shortcuts-close {
+	display: flex;
+	padding: 4px;
+	border: 0;
+	background: none;
+	color: var(--canon-muted-foreground);
+	cursor: pointer;
+}
+
+.dt-shortcuts-close svg {
+	inline-size: 14px;
+	block-size: 14px;
+}
+
+.dt-shortcuts-close:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+.dt-shortcuts-group {
+	margin: 0;
+	padding: 10px 14px 4px;
+	background: var(--canon-background);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-caption);
+	font-weight: inherit;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.dt-shortcuts-row,
+.dt-shortcuts-empty {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-block-size: 34px;
+	margin: 0;
+	padding: 0 14px;
+	background: var(--canon-card);
+	font-size: var(--canon-text-subheadline);
+}
+
+.dt-shortcuts-row > :first-child {
+	flex: 1;
+}
+
+.dt-shortcuts-empty {
+	color: var(--canon-muted-foreground);
+}
+
+.dt-shortcuts-keys {
+	display: flex;
+	gap: 4px;
+}
+
+.dt-shortcuts-keys kbd {
+	min-inline-size: 14px;
+	padding: 2px 6px;
+	border: var(--canon-hairline) solid var(--canon-border);
+	background: var(--canon-card);
+	font: inherit;
+	font-size: var(--canon-text-caption);
+	text-align: center;
+}
