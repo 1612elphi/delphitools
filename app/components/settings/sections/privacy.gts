@@ -65,6 +65,49 @@ const COPY = {
 	notSettings: '∑CG',
 };
 
+const SUBTITLES = {
+	// ∑CG: privacy.rememberInputs subtitle
+	//   spec: says tools keep what you typed for the next visit; off deletes it, ≤ 60 chars, sentence case, no period
+	//   sample: "Tools keep what you typed"
+	rememberInputs: '∑CG',
+	// ∑CG: storage used subtitle
+	//   spec: says this is what delphitools keeps in this browser, ≤ 60 chars, sentence case, no period
+	//   sample: "What this browser holds for delphitools"
+	storageUsed: '∑CG',
+	// ∑CG: export settings subtitle
+	//   spec: says settings are saved as a file, ≤ 60 chars, sentence case, no period
+	//   sample: "Save your settings as a file"
+	export: '∑CG',
+	// ∑CG: import settings subtitle
+	//   spec: says settings are loaded from an exported file, ≤ 60 chars, sentence case, no period
+	//   sample: "Load settings from a file"
+	import: '∑CG',
+	// ∑CG: settings QR subtitle
+	//   spec: says a QR code carries the settings to another device, ≤ 60 chars, sentence case, no period
+	//   sample: "Show a code another device can scan"
+	settingsQR: '∑CG',
+	// ∑CG: scan settings subtitle
+	//   spec: says the camera reads a settings QR from another device, ≤ 60 chars, sentence case, no period
+	//   sample: "Copy settings from another device"
+	scan: '∑CG',
+	// ∑CG: clear model caches subtitle
+	//   spec: says downloaded AI models are deleted from this browser, ≤ 60 chars, sentence case, no period
+	//   sample: "Delete downloaded AI models"
+	clearModels: '∑CG',
+	// ∑CG: clear favourites subtitle
+	//   spec: says every starred tool is unstarred, ≤ 60 chars, sentence case, no period
+	//   sample: "Unstar every tool"
+	clearFavourites: '∑CG',
+	// ∑CG: reset settings subtitle
+	//   spec: says every setting returns to its default, ≤ 60 chars, sentence case, no period
+	//   sample: "Put every setting back to default"
+	reset: '∑CG',
+	// ∑CG: clear everything subtitle
+	//   spec: says settings, inputs and documents in this browser are deleted, ≤ 60 chars, sentence case, no period
+	//   sample: "Delete everything stored here"
+	clearEverything: '∑CG',
+};
+
 interface CachedModel {
 	model: string;
 	bytes: number;
@@ -226,8 +269,13 @@ export default class PrivacySection extends Component<SectionSignature> {
 			@draft={{@draft}}
 			@id="privacy.rememberInputs"
 			@title="Remember inputs"
+			@subtitle={{SUBTITLES.rememberInputs}}
 		/>
-		<InfoRow @title="Storage used" @value={{this.total}} />
+		<InfoRow
+			@title="Storage used"
+			@subtitle={{SUBTITLES.storageUsed}}
+			@value={{this.total}}
+		/>
 		{{#each this.areas as |area|}}
 			<div class="dt-set-usage">
 				<span>{{area.name}}</span>
@@ -236,9 +284,14 @@ export default class PrivacySection extends Component<SectionSignature> {
 				>{{area.size}}</span>
 			</div>
 		{{/each}}
-		<ActionRow @title="Export settings" @onClick={{this.export}} />
+		<ActionRow
+			@title="Export settings"
+			@subtitle={{SUBTITLES.export}}
+			@onClick={{this.export}}
+		/>
 		<ActionRow
 			@title="Import settings"
+			@subtitle={{SUBTITLES.import}}
 			@onClick={{this.pickImport}}
 		/>
 		<input
@@ -271,25 +324,37 @@ export default class PrivacySection extends Component<SectionSignature> {
 				{{/if}}
 			</div>
 		{{/if}}
-		<ActionRow @title="Settings QR" @onClick={{this.openQR}} />
-		<ActionRow @title="Scan settings" @onClick={{this.scan}} />
+		<ActionRow
+			@title="Settings QR"
+			@subtitle={{SUBTITLES.settingsQR}}
+			@onClick={{this.openQR}}
+		/>
+		<ActionRow
+			@title="Scan settings"
+			@subtitle={{SUBTITLES.scan}}
+			@onClick={{this.scan}}
+		/>
 		<ActionRow
 			@title="Clear model caches"
+			@subtitle={{SUBTITLES.clearModels}}
 			@onClick={{fn this.ask "models"}}
 		/>
 		<ActionRow
 			@title="Clear favourites"
+			@subtitle={{SUBTITLES.clearFavourites}}
 			@danger={{true}}
 			@disabled={{this.noFavourites}}
 			@onClick={{fn this.ask "favourites"}}
 		/>
 		<ActionRow
 			@title="Reset settings"
+			@subtitle={{SUBTITLES.reset}}
 			@danger={{true}}
 			@onClick={{fn this.ask "reset"}}
 		/>
 		<ActionRow
 			@title="Clear everything"
+			@subtitle={{SUBTITLES.clearEverything}}
 			@danger={{true}}
 			@onClick={{fn this.ask "everything"}}
 		/>
