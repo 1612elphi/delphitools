@@ -36,6 +36,7 @@ import {
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadUrl } from 'delphitools-v2/lib/download';
 import { downloadIcon } from 'delphitools-v2/lib/flow-hooks';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import { readColour } from 'delphitools-v2/components/tools/colour-atlas/atlas';
@@ -55,6 +56,9 @@ const maxEdge = 2048;
 const thumbEdge = 160;
 
 const Trash = <template><IconSvg @name="trash-2" /></template>;
+export const simulationName = (file: string, type: string) =>
+	outputFileName(stem(file), type, 'png');
+
 const Save = <template><IconSvg @name={{(downloadIcon)}} /></template>;
 
 const keepPaste = (event: Event) => event.stopPropagation();
@@ -360,7 +364,7 @@ export default class ColorblindSim extends Component {
 		if (source && result)
 			downloadUrl(
 				result,
-				`${stem(source.name)}-${this.selected}.png`,
+				simulationName(source.name, this.selected),
 			);
 	};
 
