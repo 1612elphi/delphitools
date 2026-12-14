@@ -1,3 +1,9 @@
+import {
+	getSetting,
+	setSetting,
+	subscribeSettings,
+} from 'delphitools-v2/lib/settings/store';
+
 /** persist only after opt-in */
 
 type Listener = () => void;
@@ -34,7 +40,21 @@ export function persistencePref(key: string) {
 	};
 }
 
-const pref = persistencePref('substrata:persist');
+/** persistencePref's shape over a dt:settings boolean */
+export function settingPref(
+	id: 'tools.substrataAutosave' | 'tools.errataAutosave',
+) {
+	return {
+		get: (): boolean => getSetting(id),
+		set: (enabled: boolean): void => setSetting(id, enabled),
+		subscribe: (listener: Listener): (() => void) =>
+			subscribeSettings((ids) => {
+				if (ids.includes(id)) listener();
+			}),
+	};
+}
+
+const pref = settingPref('tools.substrataAutosave');
 
 export const getPersistenceEnabled = pref.get;
 export const setPersistenceEnabled = pref.set;

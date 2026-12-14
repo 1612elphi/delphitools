@@ -221,7 +221,7 @@ await sleep(300);
 const on = await projectCell();
 check(
 	'click turns saving on and the cell opens projects',
-	(await page.evaluate(() => localStorage.getItem('substrata:persist'))) === '1' &&
+	(await page.evaluate(() => JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.['tools.substrataAutosave'])) === true &&
 		!on?.offer &&
 		on?.text === 'Open a project',
 	JSON.stringify(on),

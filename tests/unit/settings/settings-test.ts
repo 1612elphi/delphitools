@@ -21,6 +21,7 @@ import {
 	subscribeSettings,
 	useStorageForTests,
 } from 'delphitools-v2/lib/settings/store';
+import { settingPref } from 'delphitools-v2/lib/substrata/persistence-pref';
 
 class MemoryStorage implements Storage {
 	map = new Map<string, string>();
@@ -161,6 +162,8 @@ module('Unit | settings | migration', function () {
 			'Ruby',
 		],
 		['substrata:forceWasm', '1', 'tools.forceWasm', true],
+		['substrata:persist', '1', 'tools.substrataAutosave', true],
+		['errata:persist', '1', 'tools.errataAutosave', true],
 		[
 			'dt-canon-expanded',
 			'["qr-genny","paper-sizes"]',
@@ -261,6 +264,20 @@ module('Unit | settings | store', function (hooks) {
 		resetSetting('appearance.mode');
 		assert.strictEqual(getSetting('appearance.mode'), 'system');
 		assert.deepEqual(stored(storage)?.values, {});
+	});
+
+	test('autosave opt-in writes dt:settings only', function (assert) {
+		const pref = settingPref('tools.errataAutosave');
+		let calls = 0;
+		const off = pref.subscribe(() => calls++);
+		assert.false(pref.get());
+		pref.set(true);
+		setSetting('appearance.mode', 'dark');
+		off();
+		assert.true(pref.get());
+		assert.strictEqual(calls, 1, 'listener fires for its id');
+		assert.true(stored(storage)?.values['tools.errataAutosave']);
+		assert.strictEqual(storage.getItem('errata:persist'), null);
 	});
 
 	test('set ignores invalid values', function (assert) {

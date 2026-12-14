@@ -276,6 +276,7 @@ export const SCHEMA = {
 			}),
 	),
 	'tools.substrataAutosave': bool(false),
+	'tools.errataAutosave': bool(false),
 	'tools.substrataIntro': bool(true),
 	'tools.panelMemory': bool(true),
 	'tools.qrStyle': def<QrStyle>(

@@ -36,6 +36,15 @@ const LEGACY: Record<string, (raw: string) => [SettingId, unknown]> = {
 		raw ? true : undefined,
 	],
 	'dt-canon-expanded': (raw) => ['ui.canonExpanded', JSON.parse(raw)],
+	// opt-ins stored '1' when on and nothing when off
+	'substrata:persist': (raw) => [
+		'tools.substrataAutosave',
+		raw === '1' ? true : undefined,
+	],
+	'errata:persist': (raw) => [
+		'tools.errataAutosave',
+		raw === '1' ? true : undefined,
+	],
 };
 
 export const LEGACY_KEYS = Object.keys(LEGACY);
@@ -44,7 +53,6 @@ export const LEGACY_KEYS = Object.keys(LEGACY);
 export const DOCUMENT_KEYS = [
 	'errata:signatures',
 	'errata:onboarding-seen',
-	'errata:persist',
 	'delphitools-scratchpad',
 	'delphitools-editor',
 	'dt-recipe-text',
@@ -53,7 +61,6 @@ export const DOCUMENT_KEYS = [
 	'schemata-turbo',
 	'substrata:assets',
 	'substrata:onboarding-seen',
-	'substrata:persist',
 ];
 export const DOCUMENT_PREFIXES = ['substrata:layout:'];
 

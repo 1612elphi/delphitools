@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { newId } from 'delphitools-v2/lib/errata/doc-model';
-import { persistencePref } from 'delphitools-v2/lib/substrata/persistence-pref';
+import { settingPref } from 'delphitools-v2/lib/substrata/persistence-pref';
 import { uniqueName } from 'delphitools-v2/lib/substrata/projects';
 import { openAta, saveAta } from './ata';
 import { ensureDocFonts } from './editor';
@@ -31,7 +31,7 @@ let db: ErrataDB | null = null;
 const table = () => (db ??= new ErrataDB()).documents;
 
 /** written documents stay in this browser only after opt-in */
-export const persist = persistencePref('errata:persist');
+export const persist = settingPref('tools.errataAutosave');
 
 const canPersist = () => typeof indexedDB !== 'undefined' && persist.get();
 
