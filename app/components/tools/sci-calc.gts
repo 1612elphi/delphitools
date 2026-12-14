@@ -96,7 +96,8 @@ export default class SciCalcTool extends Component {
 
 	@tracked expression = '';
 	@tracked phase: Phase = { kind: 'entry' };
-	@tracked angleMode: AngleMode = getSetting('tools.angleUnit');
+	@tracked angleMode: AngleMode =
+		getSetting('tools.angleUnit') === 'rad' ? 'rad' : 'deg';
 	readonly figures = getSetting('tools.calculatorPrecision');
 	@tracked history: TapeEntry[] = [];
 	@tracked lastAnswer = 0;

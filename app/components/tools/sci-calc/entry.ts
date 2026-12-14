@@ -479,16 +479,17 @@ function trig(toRadians: (x: number) => number) {
 	};
 }
 
+/** sin, cos, tan and their inverses in degrees, for a mathjs scope */
+export const degreeTrig = {
+	...trig(degrees),
+	asin: (x: number) => radians(Math.asin(x)),
+	acos: (x: number) => radians(Math.acos(x)),
+	atan: (x: number) => radians(Math.atan(x)),
+};
+
 function scope(mode: AngleMode): Record<string, (...x: number[]) => number> {
-	const base = { log: Math.log10, ln: Math.log, root };
-	if (mode === 'rad') return { ...base, ...trig((x) => x) };
-	return {
-		...base,
-		...trig(degrees),
-		asin: (x) => radians(Math.asin(x)),
-		acos: (x) => radians(Math.acos(x)),
-		atan: (x) => radians(Math.atan(x)),
-	};
+	const angles = mode === 'rad' ? trig((x) => x) : degreeTrig;
+	return { log: Math.log10, ln: Math.log, root, ...angles };
 }
 
 /** An answer as it sits in the expression: shown rounded at `at`, worth `value`. */
