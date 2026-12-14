@@ -16,7 +16,8 @@ const probe = () =>
 			canvas: width('.canvas-container'),
 			area: width('.sub-shell-canvas-area'),
 			barCentre: bar ? Math.round(bar.left + bar.width / 2) : null,
-			wider: [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().width > window.innerWidth + 2).length,
+			// .err-backdrop is oversize by design, clipped by .sub-canvas-wrap
+			wider: document.documentElement.scrollWidth - window.innerWidth,
 		};
 	});
 
