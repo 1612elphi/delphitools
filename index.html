@@ -25,15 +25,26 @@
     <script>
       (function () {
         try {
-          // 31 October only; ?halloween previews it
-          var d = new Date();
-          if ((d.getMonth() === 9 && d.getDate() === 31) || /[?&]halloween\b/.test(location.search))
-            document.documentElement.classList.add('halloween');
           // app/lib/settings/storage.ts; legacy 'theme' until the app migrates it
           var values = {};
           try {
             values = JSON.parse(localStorage.getItem('dt:settings')).values || {};
           } catch (e) {}
+          // 31 October only; ?halloween previews it
+          var d = new Date();
+          if ((values['appearance.seasonalFlair'] !== false && d.getMonth() === 9 && d.getDate() === 31) || /[?&]halloween\b/.test(location.search))
+            document.documentElement.classList.add('halloween');
+          // same mapping as displayAttributes() in app/services/theme.ts
+          var motion = values['appearance.reduceMotion'];
+          var display = {
+            density: values['appearance.density'] === 'comfortable' && 'comfortable',
+            motion: (motion === 'on' || motion === 'off') && motion,
+            focus: values['a11y.focusRing'] === 'always' && 'always',
+            targets: values['a11y.largerTargets'] === true && 'large',
+            links: values['a11y.underlineLinks'] === true && 'underline',
+            ligatures: values['tools.codeLigatures'] === false && 'off'
+          };
+          for (var k in display) if (display[k]) document.documentElement.setAttribute('data-' + k, display[k]);
           var t = values['appearance.mode'] || localStorage.getItem('theme');
           var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches);
           // delphicanon tokens follow prefers-color-scheme unless html.light is set

@@ -1,0 +1,49 @@
+// display settings: attributes from index.html and app/services/theme.ts
+
+html[data-density="comfortable"],
+html[data-targets="large"] {
+	--canon-sidebar-row-compact: var(--canon-control-height);
+}
+
+// 0.01ms keeps transitionend and animationend firing
+html[data-motion="on"] {
+	scroll-behavior: auto;
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+// containers focused by script (tabindex -1) stay unringed
+html[data-focus="always"] :focus:not(:focus-visible, [tabindex="-1"]) {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+html[data-targets="large"] {
+	:is(button, select, [role="button"]),
+	input:not([type="checkbox"], [type="radio"], [type="range"]) {
+		min-block-size: var(--canon-control-height);
+	}
+
+	:is(button, [role="button"]) {
+		min-inline-size: var(--canon-control-height);
+	}
+}
+
+// links with child elements are rows, tiles and cards
+html[data-links="underline"] a[href]:not(:has(*)) {
+	text-decoration-line: underline;
+}
+
+// no bundled font has calt; this reaches system mono fonts with code ligatures
+html[data-ligatures="off"] {
+	font-variant-ligatures: no-contextual;
+}
