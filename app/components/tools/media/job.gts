@@ -10,7 +10,7 @@ import CanonRow from 'delphicanon/components/canon-row';
 import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
-import { notifyJobDone } from 'delphitools-v2/lib/job-notify';
+import { notifyJobEnd, type JobOutcome } from 'delphitools-v2/lib/job-notify';
 import { keepAwake } from 'delphitools-v2/lib/wake-lock';
 
 export interface JobResult {
@@ -41,14 +41,19 @@ const Save = <template><IconSvg @name={{(downloadIcon)}} /></template>;
 
 // rendered exactly while a job runs
 export class JobProgress extends Component<{
-	Args: { progress?: number; onCancel?: () => void };
+	Args: {
+		progress?: number;
+		// read on unmount, after the owner has recorded how the job ended
+		outcome: JobOutcome;
+		onCancel?: () => void;
+	};
 }> {
 	private release = keepAwake();
 
 	willDestroy() {
 		super.willDestroy();
 		this.release();
-		notifyJobDone();
+		notifyJobEnd(this.args.outcome);
 	}
 
 	get share() {
@@ -83,9 +88,16 @@ export class JobProgress extends Component<{
 	</template>
 }
 
+const outcomeOf = (failed: boolean, result?: JobResult | null): JobOutcome =>
+	failed ? 'failed' : result ? 'done' : 'cancelled';
+
 const Job: TOC<JobSignature> = <template>
 	{{#if @busy}}
-		<JobProgress @progress={{@progress}} @onCancel={{@onCancel}} />
+		<JobProgress
+			@progress={{@progress}}
+			@outcome={{outcomeOf @failed @result}}
+			@onCancel={{@onCancel}}
+		/>
 	{{else}}
 		<CanonButton
 			class="media-job-run"

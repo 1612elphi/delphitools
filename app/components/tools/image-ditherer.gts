@@ -36,6 +36,7 @@ import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
 import { stem } from 'delphicanon/lib/files';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
+import type { JobOutcome } from 'delphitools-v2/lib/job-notify';
 import stepKeys from 'delphitools-v2/modifiers/step-keys';
 import type {
 	DitherReply,
@@ -96,6 +97,7 @@ export default class ImageDitherer extends Component {
 	@tracked levels: number;
 	@tracked scale: number;
 	@tracked progress?: number;
+	@tracked batchOutcome: JobOutcome = 'cancelled';
 
 	@tracked busy = false;
 
@@ -387,6 +389,8 @@ export default class ImageDitherer extends Component {
 			if (result) out.push(result);
 			if (this.#cancelled) break;
 		}
+		if (this.#cancelled) this.batchOutcome = 'cancelled';
+		else this.batchOutcome = out.length ? 'done' : 'failed';
 		this.progress = undefined;
 		return this.#cancelled ? [] : out;
 	};
@@ -628,6 +632,7 @@ export default class ImageDitherer extends Component {
 								@files={{this.results}}
 								@zipName="dithered-images.zip"
 								@progress={{this.progress}}
+								@outcome={{this.batchOutcome}}
 								@onCancel={{this.cancel}}
 							/>
 						{{/if}}

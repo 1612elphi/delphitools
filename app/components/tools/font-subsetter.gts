@@ -27,6 +27,7 @@ import {
 } from 'delphitools-v2/components/tools/font-explorer/sfnt';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import Job, { JobProgress } from 'delphitools-v2/components/tools/media/job';
+import type { JobOutcome } from 'delphitools-v2/lib/job-notify';
 import Slot from 'delphitools-v2/components/tools/media/slot';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { downloadBlob } from 'delphitools-v2/lib/download';
@@ -521,6 +522,11 @@ export default class FontSubsetter extends Component {
 		this.#recount();
 	}
 
+	get openOutcome(): JobOutcome {
+		if (this.source) return 'done';
+		return this.error ? 'failed' : 'cancelled';
+	}
+
 	cancel = () => {
 		if (this.opening) this.clear();
 		else this.#selectionChanged();
@@ -618,6 +624,7 @@ export default class FontSubsetter extends Component {
 							@form="flush"
 						/>
 						<JobProgress
+							@outcome={{this.openOutcome}}
 							@onCancel={{this.cancel}}
 						/>
 					</CanonRows>

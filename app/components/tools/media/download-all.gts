@@ -4,6 +4,7 @@ import { isDestroying } from '@ember/destroyable';
 import CanonButton from 'delphicanon/components/canon-button';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { JobProgress } from 'delphitools-v2/components/tools/media/job';
+import type { JobOutcome } from 'delphitools-v2/lib/job-notify';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { zipFiles, type NamedBlob } from 'delphitools-v2/lib/zip-files';
@@ -23,6 +24,7 @@ export interface DownloadAllSignature {
 		kind?: 'primary' | 'secondary';
 		disabled?: boolean;
 		progress?: number;
+		outcome?: JobOutcome;
 		onCancel?: () => void;
 	};
 	Element: HTMLDivElement;
@@ -30,6 +32,10 @@ export interface DownloadAllSignature {
 
 export default class DownloadAll extends Component<DownloadAllSignature> {
 	@tracked busy = false;
+
+	get outcome(): JobOutcome {
+		return this.args.outcome ?? 'done';
+	}
 
 	get off() {
 		return this.args.disabled === true || this.busy;
@@ -85,6 +91,7 @@ export default class DownloadAll extends Component<DownloadAllSignature> {
 		{{#if (isSet @progress)}}
 			<JobProgress
 				@progress={{@progress}}
+				@outcome={{this.outcome}}
 				@onCancel={{@onCancel}}
 			/>
 		{{/if}}

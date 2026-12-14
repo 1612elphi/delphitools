@@ -25,6 +25,7 @@ import { generatePassword, strengthBand } from 'delphitools-v2/lib/password';
 import { generateX25519Identity, identityToRecipient } from 'age-encryption';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { JobProgress } from 'delphitools-v2/components/tools/media/job';
+import type { JobOutcome } from 'delphitools-v2/lib/job-notify';
 import Slot from 'delphitools-v2/components/tools/media/slot';
 import Result from 'delphitools-v2/components/tools/text-tool/result';
 import type {
@@ -153,6 +154,7 @@ export default class FileEncrypter extends Component {
 	@tracked progress?: number;
 	@tracked failure?: Failure;
 	@tracked output: Output | null = null;
+	@tracked outcome: JobOutcome = 'cancelled';
 	@tracked over = false;
 
 	#worker?: Worker;
@@ -431,6 +433,8 @@ export default class FileEncrypter extends Component {
 				this.progress = data.share;
 				return;
 			}
+			this.outcome =
+				data.kind === 'failed' ? 'failed' : 'done';
 			this.busy = false;
 			this.progress = undefined;
 			if (data.kind === 'failed') this.failure = data.failure;
@@ -442,7 +446,9 @@ export default class FileEncrypter extends Component {
 			event.preventDefault();
 			this.cancel();
 			this.failure = 'read';
+			this.outcome = 'failed';
 		};
+		this.outcome = 'cancelled';
 		this.busy = true;
 		const request: AgeRequest = {
 			mode,
@@ -681,6 +687,7 @@ export default class FileEncrypter extends Component {
 					{{#if this.busy}}
 						<JobProgress
 							@progress={{this.progress}}
+							@outcome={{this.outcome}}
 							@onCancel={{this.cancel}}
 						/>
 					{{else}}
