@@ -295,7 +295,8 @@ export const SCHEMA = {
 			QR_PUPILS.includes((v as QrStyle).cornerDotType),
 	),
 	'tools.largeTypeTheme': int(0, 0, 99),
-	'tools.angleUnit': choice(['deg', 'rad'], 'deg'),
+	// 'auto': sci-calc degrees, graph-calc radians
+	'tools.angleUnit': choice(['auto', 'deg', 'rad'], 'auto'),
 	// significant figures
 	'tools.calculatorPrecision': precision(1, 17),
 	'tools.timecodeFps': choice(
