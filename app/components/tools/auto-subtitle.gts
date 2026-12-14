@@ -52,7 +52,13 @@ import {
 	VIDEO_ACCEPT,
 	acceptAttr,
 } from 'delphitools-v2/lib/tools';
-import { MODELS, transcribe, type Mode } from 'delphitools-v2/lib/transcribe';
+import {
+	LANGUAGES,
+	MODELS,
+	transcribe,
+	type Mode,
+} from 'delphitools-v2/lib/transcribe';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { bandHeight } from 'delphitools-v2/components/tools/media/strips';
 import './media/media.css';
 import './auto-subtitle/auto-subtitle.css';
@@ -94,6 +100,11 @@ const MODEL_ROWS = MODES.map((id, index) => ({
 	size: `${MODELS[id].sizeMb[device()]} MB`,
 }));
 
+const startLanguage = () => {
+	const code = getSetting('tools.whisperLanguage');
+	return LANGUAGES.some((language) => language.code === code) ? code : '';
+};
+
 const flag = (query: URLSearchParams, key: string) => {
 	const value = Number(query.get(key));
 	return query.has(key) && Number.isInteger(value) ? value : undefined;
@@ -106,9 +117,9 @@ export default class AutoSubtitleTool extends Component {
 	@tracked peaks: WaveformPeaks | null = null;
 	@tracked duration = 0;
 	@tracked detail = '';
-	@tracked mode: Mode = 'reasonable';
-	@tracked language = '';
-	@tracked target: SubtitleFormat = 'srt';
+	@tracked mode: Mode = getSetting('tools.whisperModel');
+	@tracked language = startLanguage();
+	@tracked target: SubtitleFormat = getSetting('tools.subtitleFormat');
 	@tracked busy = false;
 	@tracked percent = 0;
 	@tracked problem: Failure = '';
@@ -120,7 +131,8 @@ export default class AutoSubtitleTool extends Component {
 
 	#token = 0;
 	#scan = 0;
-	#experimentalOk = false;
+	// choosing it in settings counts as the confirmation
+	#experimentalOk = getSetting('tools.whisperModel') === 'accurate';
 
 	constructor(owner: Owner, args: object) {
 		super(owner, args);
