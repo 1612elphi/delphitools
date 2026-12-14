@@ -1,6 +1,5 @@
 import { isIosWebKit } from 'delphitools-v2/lib/platform';
-
-export const MODEL_ID = 'briaai/RMBG-1.4';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 
 // fp16 preserves edge detail
 const DTYPE = 'fp16';
@@ -53,8 +52,9 @@ export async function loadRemover(
 		}
 	};
 
+	const model = getSetting('tools.bgRemovalModel');
 	const build = async (device: Device) =>
-		(await pipeline('image-segmentation', MODEL_ID, {
+		(await pipeline('image-segmentation', model, {
 			device,
 			dtype: DTYPE,
 			progress_callback,
