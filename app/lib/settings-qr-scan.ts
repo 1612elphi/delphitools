@@ -15,11 +15,35 @@ declare const BarcodeDetector:
 	  }
 	| undefined;
 
+/** bytes of the decoder download so far; total is 0 when the server sends no length */
+export type DecoderProgress = (loaded: number, total: number) => void;
+
 let zxing: Promise<Detect> | undefined;
 let picked: Promise<Detect> | undefined;
+let report: DecoderProgress | undefined;
+let zxingLoaded = false;
+
+async function fetchWasm(url: string): Promise<ArrayBuffer> {
+	const response = await fetch(url);
+	if (!response.ok || !response.body)
+		throw new Error(`decoder ${response.status}`);
+	const total = Number(response.headers.get('content-length')) || 0;
+	const reader = response.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let loaded = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		loaded += value.length;
+		report?.(loaded, total);
+	}
+	return new Blob(chunks as BlobPart[]).arrayBuffer();
+}
 
 /** zxing-wasm reader, loaded on first call; the wasm is served from this origin, never the jsDelivr default */
-export function zxingDecoder(): Promise<Detect> {
+export function zxingDecoder(onProgress?: DecoderProgress): Promise<Detect> {
+	if (onProgress) report = onProgress;
 	zxing ??= Promise.all([
 		import('zxing-wasm/reader'),
 		import('zxing-wasm/reader/zxing_reader.wasm?url'),
@@ -28,8 +52,10 @@ export function zxingDecoder(): Promise<Detect> {
 			{ prepareZXingModule, readBarcodes },
 			{ default: url },
 		]) => {
+			const wasmBinary = await fetchWasm(url);
 			await prepareZXingModule({
 				overrides: {
+					wasmBinary,
 					locateFile: (
 						path: string,
 						prefix: string,
@@ -40,6 +66,7 @@ export function zxingDecoder(): Promise<Detect> {
 				},
 				fireImmediately: true,
 			});
+			zxingLoaded = true;
 			return async (frame: ImageData) =>
 				(
 					await readBarcodes(frame, {
@@ -61,11 +88,26 @@ async function nativeDecoder(): Promise<Detect | undefined> {
 		(await detector.detect(frame)).map((r) => r.rawValue);
 }
 
-/** native BarcodeDetector where it reads QR, else zxing-wasm */
-export function loadDecoder(): Promise<Detect> {
-	picked ??= nativeDecoder().then((native) => native ?? zxingDecoder());
+/** native BarcodeDetector where it reads QR, else zxing-wasm; onProgress only fires for the zxing download */
+export function loadDecoder(onProgress?: DecoderProgress): Promise<Detect> {
+	if (onProgress) report = onProgress;
+	picked ??= nativeDecoder()
+		.then((native) => native ?? zxingDecoder())
+		.catch((error: unknown) => {
+			// a failed download can be retried
+			zxing = picked = undefined;
+			throw error;
+		});
 	return picked;
 }
+
+/** true where BarcodeDetector reads QR, so there is no decoder to download */
+export async function nativeQR(): Promise<boolean> {
+	return (await nativeDecoder()) !== undefined;
+}
+
+/** true once the zxing decoder has finished loading in this page */
+export const zxingReady = (): boolean => zxingLoaded;
 
 async function firstSettings(texts: string[]): Promise<string | null> {
 	for (const text of texts) {
