@@ -18,6 +18,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { startFormat, startQuality } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
 	compressImageData,
@@ -52,6 +53,14 @@ interface Source {
 	bitmap?: ImageBitmap;
 }
 
+const COMPRESS_FORMAT = {
+	png: 'oxipng',
+	jpeg: 'mozjpeg',
+	webp: 'webp',
+	avif: 'avif',
+	jxl: 'jxl',
+} as const satisfies Record<string, CompressFormat>;
+
 function launchFlags() {
 	const query = new URLSearchParams(window.location.search);
 	const label = query.get('compressFormat')?.toLowerCase();
@@ -69,8 +78,8 @@ function launchFlags() {
 	};
 	return {
 		sample: query.has('compressSample'),
-		format: format ?? 'webp',
-		quality: clamp('compressQuality', 1, 100, 75),
+		format: format ?? startFormat(COMPRESS_FORMAT, 'webp'),
+		quality: clamp('compressQuality', 1, 100, startQuality(75)),
 		effort: clamp('compressEffort', 1, 6, 2),
 	};
 }

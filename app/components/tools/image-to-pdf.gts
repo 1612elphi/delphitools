@@ -26,6 +26,12 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import {
+	outputFileName,
+	startFormat,
+	startQuality,
+} from 'delphitools-v2/lib/output-prefs';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { paperSizeFor } from 'delphitools-v2/lib/paper-sizes';
@@ -76,6 +82,7 @@ const MAX_DPI = 300;
 const DPI_STEP = 6;
 const dpiText = (dpi: number) => `${dpi} DPI`;
 const FORMATS: PageFormat[] = ['png', 'jpeg', 'webp'];
+const PAGE_FORMAT = { png: 'png', jpeg: 'jpeg', webp: 'webp' } as const;
 const formatLabels = ['PNG', 'JPEG', 'WebP'];
 const DEFAULT_DPI = 150;
 const DEFAULT_FORMAT: PageFormat = 'jpeg';
@@ -200,7 +207,8 @@ export default class ImageToPdf extends Component {
 	drop = new Drop(ACCEPT, (files) => this.take(files), true);
 
 	@tracked items: Item[] = [];
-	@tracked sizeId = 'a4';
+	@tracked sizeId =
+		paperSizeFor(getSetting('output.paperSize'))?.id ?? 'a4';
 	@tracked orientation: PageOrientation = 'auto';
 	@tracked fit: FitMode = 'contain';
 	@tracked marginMm = 0;
@@ -245,10 +253,17 @@ export default class ImageToPdf extends Component {
 		this.dpi =
 			ranged(query, 'i2pResolution', MIN_DPI, MAX_DPI) ??
 			DEFAULT_DPI;
-		this.format = FORMATS[index(query, 'i2pFormat', 3) ?? 1]!;
+		const format = index(query, 'i2pFormat', 3);
+		this.format =
+			format === undefined
+				? startFormat(PAGE_FORMAT, DEFAULT_FORMAT)
+				: FORMATS[format]!;
 		this.quality =
 			(ranged(query, 'i2pQuality', 10, 100) ??
-				DEFAULT_QUALITY * 100) / 100;
+				Math.max(
+					10,
+					startQuality(DEFAULT_QUALITY * 100),
+				)) / 100;
 		if (query.has('i2pSample'))
 			void drawnSamples().then(async (files) => {
 				await this.add(files, 0);
@@ -694,7 +709,7 @@ export default class ImageToPdf extends Component {
 	}
 
 	get zipName() {
-		return `${this.stem}-pages.zip`;
+		return outputFileName(this.stem, 'pages', 'zip');
 	}
 
 	pageFiles = async () => {

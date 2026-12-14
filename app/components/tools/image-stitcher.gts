@@ -30,6 +30,7 @@ import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { clipboardImages } from 'delphitools-v2/lib/clipboard-images';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName, startFormat } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
@@ -77,6 +78,13 @@ const BLANK_PAGES: CanonPage[] = [{ size: { width: 4, height: 3 } }];
 const aspects = { min: 0.75, max: 1.5, empty: 4 / 3 };
 const modes = ['Individual', 'Batch'];
 const fitLabels = ['Match', 'Cheese', 'Matte'];
+const STITCH_FORMAT = {
+	png: 'png',
+	jpeg: 'jpeg',
+	webp: 'webp',
+	jxl: 'jxl',
+} as const;
+
 const formatLabels = formats.map((f) => f.label);
 const dash = '—';
 
@@ -183,7 +191,12 @@ export default class ImageStitcher extends Component {
 	@tracked selected: string | null = null;
 	@tracked batchIds: string[] = [];
 	@tracked batchColumns: number | null = null;
-	@tracked format: ExportFormat = 'png';
+	@tracked format: ExportFormat = startFormat(
+		jxlAvailable()
+			? STITCH_FORMAT
+			: { ...STITCH_FORMAT, jxl: undefined },
+		'png',
+	);
 	@tracked loads = 0;
 	@tracked exporting = false;
 	@tracked springs = false;
@@ -704,7 +717,10 @@ export default class ImageStitcher extends Component {
 		const blob = await this.#render(format);
 		const meta = formats[this.formatIndex]!;
 		if (blob)
-			downloadBlob(blob, `${this.stem}-stitched.${meta.ext}`);
+			downloadBlob(
+				blob,
+				outputFileName(this.stem, 'stitched', meta.ext),
+			);
 	};
 
 	async #script(files: File[], script: string) {

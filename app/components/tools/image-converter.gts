@@ -34,6 +34,7 @@ import DownloadAll from 'delphitools-v2/components/tools/media/download-all';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import DropMore from 'delphitools-v2/components/tools/media/drop-more';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
+import { startFormat, startQuality } from 'delphitools-v2/lib/output-prefs';
 import Picture from 'delphitools-v2/components/tools/image-converter/picture';
 import Pager from 'delphitools-v2/components/tools/media/pager';
 import {
@@ -61,6 +62,13 @@ const INPUTS = ['Solo', 'Batch'];
 
 const ACCEPT = 'image/*,.jxl';
 const FAILED = 'Conversion failed for this format.';
+
+const SAME_FORMAT = {
+	png: 'png',
+	jpeg: 'jpeg',
+	webp: 'webp',
+	jxl: 'jxl',
+} as const;
 
 const formatLabels = FORMATS.map((f) => f.label);
 const resizeLabels = RESIZE_MODES.map((m) => m.label);
@@ -133,7 +141,13 @@ function divisor(a: number, b: number): number {
 
 function launchFlags() {
 	const query = new URLSearchParams(window.location.search);
-	const settings = { ...DEFAULTS };
+	const settings: Settings = {
+		...DEFAULTS,
+		format: startFormat(SAME_FORMAT, DEFAULTS.format),
+		jpegQuality: startQuality(DEFAULTS.jpegQuality),
+		webpQuality: startQuality(DEFAULTS.webpQuality),
+		jxlQuality: startQuality(DEFAULTS.jxlQuality),
+	};
 	const label = query.get('convFormat')?.toLowerCase();
 	const format = FORMATS.find(
 		(f) => f.label.toLowerCase() === label || f.id === label,
@@ -145,12 +159,12 @@ function launchFlags() {
 			? Math.min(max, Math.max(min, Math.round(value)))
 			: undefined;
 	};
-	const quality = number('convQuality', 1, 100);
-	if (quality !== undefined)
+	const flagQuality = number('convQuality', 1, 100);
+	if (flagQuality !== undefined)
 		settings.jpegQuality =
 			settings.webpQuality =
 			settings.jxlQuality =
-				quality;
+				flagQuality;
 	const resize = number('convResize', 0, 2);
 	if (resize !== undefined) settings.resize = RESIZE_MODES[resize]!.id;
 	settings.percentage = number('convPercent', 1, 1000) ?? 100;

@@ -491,6 +491,20 @@ await page.click('.dt-flow-exit').catch(() => {});
 await sleep(300);
 
 // phone: stacked, the picture before the settings, nothing scrolls sideways
+await page.evaluate(() =>
+	localStorage.setItem(
+		'dt:settings',
+		JSON.stringify({ v: 1, values: { 'output.imageFormat': 'png' } }),
+	),
+);
+await visit(page, '/tools/image-compressor');
+const startsOn = await page.$eval(
+	'.ic-formats [aria-checked="true"]',
+	(el) => el.textContent.trim(),
+);
+check('output.imageFormat png starts on PNG', startsOn === 'PNG', startsOn);
+await page.evaluate(() => localStorage.removeItem('dt:settings'));
+
 await page.setViewport({ width: 390, height: 844 });
 await visit(page, '/tools/image-compressor');
 const phone = await page.evaluate(() => {
