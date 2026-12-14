@@ -69,8 +69,14 @@ export function equationToPolynomial(expression: string): string {
 	return `(${expression.slice(0, split)}) - (${expression.slice(split + 1)})`;
 }
 
-/** The roots of a polynomial equation, each to ten significant figures. */
-export function solveRoots(math: MathModule, expression: string): string[] {
+/** The roots of a polynomial equation, each to ten significant figures or to `figures`. */
+export function solveRoots(
+	math: MathModule,
+	expression: string,
+	figures: number | 'auto' = 'auto',
+): string[] {
+	const precision =
+		figures === 'auto' ? ROOT_PRECISION : Math.max(1, figures);
 	const { coefficients } = math.rationalize(
 		equationToPolynomial(expression),
 		{},
@@ -83,9 +89,7 @@ export function solveRoots(math: MathModule, expression: string): string[] {
 		math.polynomialRoot as (...args: unknown[]) => unknown[]
 	)(...coefficients.slice(low));
 	if (low && coefficients[low] !== 0) roots.push(0);
-	return roots.map((root) =>
-		math.format(root, { precision: ROOT_PRECISION }),
-	);
+	return roots.map((root) => math.format(root, { precision }));
 }
 
 export function compute(

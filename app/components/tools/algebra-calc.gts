@@ -43,6 +43,7 @@ import Picture, {
 	pictureHeight,
 	type PictureLine,
 } from 'delphitools-v2/components/tools/algebra-calc/picture';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import './algebra-calc/algebra-calc.css';
 
 const CopyIcon = <template><IconSvg @name="copy" /></template>;
@@ -79,6 +80,7 @@ export default class AlgebraCalcTool extends Component {
 	@tracked expression = '';
 	@tracked variableText = 'x';
 	@tracked operation: Operation = 'simplify';
+	readonly figures = getSetting('tools.calculatorPrecision');
 	@tracked engines?: Engines;
 	@tracked promoted = 0;
 	handle = new CanonMathFieldHandle();
@@ -113,6 +115,7 @@ export default class AlgebraCalcTool extends Component {
 					roots: solveRoots(
 						engines.math,
 						expression,
+						this.figures,
 					),
 				};
 			return {

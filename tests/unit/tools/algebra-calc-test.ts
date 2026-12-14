@@ -33,6 +33,14 @@ module('Unit | Tool | algebra-calc', function () {
 		const engines = await loadEngines();
 		const { math } = engines;
 		assert.deepEqual(solveRoots(math, 'x^2 - 4 = 0'), ['2', '-2']);
+		assert.deepEqual(solveRoots(math, 'x^2 - 2 = 0', 3), [
+			'1.41',
+			'-1.41',
+		]);
+		assert.deepEqual(solveRoots(math, 'x^2 - 2 = 0'), [
+			'1.414213562',
+			'-1.414213562',
+		]);
 		assert.strictEqual(
 			compute(engines, 'solve', 'x^2 - 4 = 0', 'x'),
 			'[2,-2]',

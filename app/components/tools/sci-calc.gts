@@ -46,6 +46,7 @@ import Tape, {
 	type TapeEntry,
 } from 'delphitools-v2/components/tools/sci-calc/tape';
 import { MATH_CONSTANTS } from 'delphitools-v2/lib/math-constants';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import './sci-calc/sci-calc.css';
 
 type MathModule = typeof import('mathjs');
@@ -95,7 +96,8 @@ export default class SciCalcTool extends Component {
 
 	@tracked expression = '';
 	@tracked phase: Phase = { kind: 'entry' };
-	@tracked angleMode: AngleMode = 'deg';
+	@tracked angleMode: AngleMode = getSetting('tools.angleUnit');
+	readonly figures = getSetting('tools.calculatorPrecision');
 	@tracked history: TapeEntry[] = [];
 	@tracked lastAnswer = 0;
 	#carried: Carried[] = [];
@@ -197,7 +199,7 @@ export default class SciCalcTool extends Component {
 			this.angleMode,
 		);
 		return typeof value === 'number' && Number.isFinite(value)
-			? formatNumber(value)
+			? formatNumber(value, this.figures)
 			: undefined;
 	}
 
@@ -246,7 +248,9 @@ export default class SciCalcTool extends Component {
 			return;
 		}
 		const result =
-			typeof value === 'number' ? formatNumber(value) : value;
+			typeof value === 'number'
+				? formatNumber(value, this.figures)
+				: value;
 		this.lastAnswer = typeof value === 'number' ? value : 0;
 		this.history = [
 			{
@@ -307,7 +311,10 @@ export default class SciCalcTool extends Component {
 				break;
 			}
 			case 'Ans': {
-				const shown = formatNumber(this.lastAnswer);
+				const shown = formatNumber(
+					this.lastAnswer,
+					this.figures,
+				);
 				this.insert(shown, 'factor');
 				this.#carried = [
 					...this.#carried,

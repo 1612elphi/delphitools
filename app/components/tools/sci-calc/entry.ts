@@ -178,9 +178,13 @@ export function printfG(value: number, precision: number): string {
 	return trimmed(value.toFixed(precision - 1 - exponent));
 }
 
-/** The view model's formatNumber: ten figures, an exponent past 1e15 or under 1e-10. */
-export function formatNumber(value: number): string {
+/** The view model's formatNumber: ten figures, an exponent past 1e15 or under 1e-10. A number of `figures` replaces both; 0 counts as 1, as in `%g`. */
+export function formatNumber(
+	value: number,
+	figures: number | 'auto' = 'auto',
+): string {
 	if (value === 0) return '0';
+	if (figures !== 'auto') return printfG(value, Math.max(1, figures));
 	const size = Math.abs(value);
 	return size >= 1e15 || size < 1e-10
 		? printfG(value, 6)

@@ -95,6 +95,19 @@ module('Unit | Tool | sci-calc', function () {
 		assert.strictEqual(formatNumber(0), '0');
 	});
 
+	test('a figure count replaces both auto counts', function (assert) {
+		assert.strictEqual(formatNumber(Math.PI, 4), '3.142');
+		assert.strictEqual(
+			formatNumber(Math.PI, 17),
+			'3.1415926535897931',
+		);
+		assert.strictEqual(
+			formatNumber(1234567891234567, 3),
+			'1.23e+15',
+		);
+		assert.strictEqual(formatNumber(Math.PI, 0), '3');
+	});
+
 	test('the display splits the exponent and groups thousands', function (assert) {
 		assert.deepEqual(parts('1.234567891e+15'), {
 			mantissa: '1.234567891',
