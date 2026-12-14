@@ -114,6 +114,8 @@ module('Unit | settings | drawer', function (hooks) {
 			'no-such-tool',
 		])
 			recordRecent(id);
+		assert.deepEqual(listRecents(), [], 'off by default');
+		setSetting('drawer.recentsCount', 5);
 		assert.deepEqual(listRecents(), ['qr-genny', 'regex-tester']);
 
 		setSetting('drawer.recentsCount', 1);

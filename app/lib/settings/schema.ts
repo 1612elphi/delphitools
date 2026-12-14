@@ -186,7 +186,7 @@ export const SCHEMA = {
 	'drawer.favouritesPosition': choice(['top', 'bottom'], 'top'),
 	'drawer.showRecents': bool(true),
 	'drawer.recents': list(50),
-	'drawer.recentsCount': int(5, 0, 10),
+	'drawer.recentsCount': int(0, 0, 10),
 	'drawer.remember': bool(true),
 	'drawer.rememberCategory': bool(false),
 	'drawer.lastCategory': def<string | null>(

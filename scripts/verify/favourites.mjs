@@ -10,7 +10,13 @@ await page.evaluateOnNewDocument(() => {
 	}
 });
 await page.goto(BASE);
-await page.evaluate(() => localStorage.removeItem('dt:settings'));
+// recents are off by default
+await page.evaluate(() =>
+	localStorage.setItem(
+		'dt:settings',
+		JSON.stringify({ v: 1, values: { 'drawer.recentsCount': 5 } }),
+	),
+);
 
 // tool names of a first-level group, by heading text
 const group = (title) =>
