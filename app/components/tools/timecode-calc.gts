@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { on } from '@ember/modifier';
 import { service } from '@ember/service';
 import type Owner from '@ember/owner';
 import type CanonToastService from 'delphicanon/services/canon-toast';
@@ -13,6 +14,7 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTiles from 'delphicanon/components/canon-tiles';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
 import TimecodeField from 'delphitools-v2/components/tools/timecode-calc/field';
@@ -179,16 +181,29 @@ export default class TimecodeCalc extends Component {
 	typeA = (text: string) => (this.a = text);
 	typeB = (text: string) => (this.b = text);
 
-	pickRate = (index: number) => (this.rateIndex = index);
+	pickRate = (index: number) => {
+		this.rateIndex = index;
+		this.committed();
+	};
 
-	pickOperation = (index: number) => (this.subtracts = index === 1);
+	pickOperation = (index: number) => {
+		this.subtracts = index === 1;
+		this.committed();
+	};
+
+	committed = () => {
+		if (this.result) void autoCopy(this.result);
+	};
 
 	copyResult = () => {
 		if (this.result) void this.toast.copy(this.result);
 	};
 
 	<template>
-		<CanonSplit class="timecode-calc">
+		<CanonSplit
+			class="timecode-calc"
+			{{on "change" this.committed}}
+		>
 			<:banner>
 				<CanonCanvas @fitting={{true}}>
 					<Picture

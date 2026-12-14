@@ -16,6 +16,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonValueLine from 'delphicanon/components/canon-value-line';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import {
 	clampCount,
@@ -152,23 +153,31 @@ export default class UuidGenny extends Component {
 								),
 						),
 					];
+		this.#copied();
 	};
 
 	setUppercase = (on: boolean) => {
 		this.uppercase = on;
 		this.fades = false;
+		this.#copied();
 	};
 
 	setStripHyphens = (on: boolean) => {
 		this.stripHyphens = on;
 		this.fades = false;
+		this.#copied();
 	};
 
 	regenerate = () => {
 		this.ids = generateIdentifiers(this.kind, this.count);
 		this.fades = true;
 		this.scrambleKey += 1;
+		this.#copied();
 	};
+
+	#copied() {
+		void autoCopy(this.joined);
+	}
 
 	select = (index: number) => {
 		this.fades = false;

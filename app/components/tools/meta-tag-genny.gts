@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { service } from '@ember/service';
 import type Owner from '@ember/owner';
@@ -14,6 +15,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonTextArea from 'delphicanon/components/canon-text-area';
 import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Board, {
 	Result,
@@ -128,16 +130,24 @@ export default class MetaTagGennyTool extends Component {
 
 	setOgType = (index: number) => {
 		this.ogType = index;
+		this.committed();
 	};
 
 	setCard = (index: number) => {
 		this.twitterCard = index;
+		this.committed();
 	};
+
+	committed = () => void autoCopy(this.tags);
 
 	copy = () => void this.toast.copy(this.tags);
 
 	<template>
-		<CanonSplit class="meta-tag-genny" @halves={{true}}>
+		<CanonSplit
+			class="meta-tag-genny"
+			@halves={{true}}
+			{{on "change" this.committed}}
+		>
 			<:banner>
 				<CanonCanvas
 					@fitting={{true}}

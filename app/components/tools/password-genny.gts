@@ -17,6 +17,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import CanonValueLine from 'delphicanon/components/canon-value-line';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadText } from 'delphitools-v2/lib/download';
 import { getSetting } from 'delphitools-v2/lib/settings/store';
@@ -139,7 +140,7 @@ export default class PasswordGennyTool extends Component {
 		this.selected = Number(query.get('pwSelect')) || 0;
 		if (query.get('pwPhrase')) this.phrase = true;
 		if (this.phrase) {
-			queueMicrotask(() => void this.#ensureWordlist());
+			queueMicrotask(() => void this.#ensureWordlist(false));
 		} else this.#fill();
 	}
 
@@ -267,10 +268,15 @@ export default class PasswordGennyTool extends Component {
 	}
 
 	regenerate = () => {
+		this.#refresh();
+		if (this.list.length) void autoCopy(this.list.join('\n'));
+	};
+
+	#refresh() {
 		this.fades = true;
 		this.scrambleKey += 1;
 		this.#fill();
-	};
+	}
 
 	#fill() {
 		if (this.phrase) {
@@ -302,7 +308,7 @@ export default class PasswordGennyTool extends Component {
 
 	retry = () => void this.#ensureWordlist();
 
-	async #ensureWordlist() {
+	async #ensureWordlist(copies = true) {
 		if (this.wordStatus === 'loading') return;
 		this.wordStatus = 'loading';
 		try {
@@ -317,7 +323,9 @@ export default class PasswordGennyTool extends Component {
 		}
 		if (this.isDestroyed) return;
 		this.wordStatus = 'ready';
-		if (this.phrase) this.regenerate();
+		if (!this.phrase) return;
+		if (copies) this.regenerate();
+		else this.#refresh();
 	}
 
 	setLength = (value: number) => {

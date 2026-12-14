@@ -16,6 +16,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTiles from 'delphicanon/components/canon-tiles';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadText } from 'delphitools-v2/lib/download';
@@ -295,6 +296,16 @@ export default class JsonFormatterTool extends Component {
 		this.fileName = file.name;
 		this.collapsed = new Set();
 		this.#resetFocus();
+		this.#copied();
+	}
+
+	// the hidden file input fires change too; #load copies after reading
+	edited = (event: Event) => {
+		if (event.target instanceof HTMLTextAreaElement) this.#copied();
+	};
+
+	#copied() {
+		if (this.formatted) void autoCopy(this.formatted);
 	}
 
 	drop = (event: DragEvent) => {
@@ -386,6 +397,7 @@ export default class JsonFormatterTool extends Component {
 			{{filePaste this.readFile accept=ACCEPT}}
 			{{on "drop" this.drop}}
 			{{on "dragover" this.dragOver}}
+			{{on "change" this.edited}}
 		>
 			<:sidebar>
 				<CanonCanvas @height={{this.pictureHeight}}>

@@ -15,6 +15,7 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
@@ -170,6 +171,8 @@ export default class Base64ImageEncoder extends Component {
 				: [...this.images, image];
 			this.selected = image.id;
 		}
+		if (!this.isBatch && this.shown)
+			void autoCopy(this.shown.dataUri);
 	};
 
 	allowDrop = (event: DragEvent) => {

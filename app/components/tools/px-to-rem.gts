@@ -17,6 +17,7 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import press from 'delphicanon/modifiers/canon-press';
 import { clamp, parseInteger } from 'delphicanon/lib/number';
 import type CanonToastService from 'delphicanon/services/canon-toast';
+import { autoCopy } from 'delphitools-v2/lib/output-prefs';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import {
 	baseRange,
@@ -122,12 +123,14 @@ export default class PxToRem extends Component {
 
 	typed = (text: string) => (this.text = text);
 
-	nudge = (direction: -1 | 1) =>
-		(this.text = nudged(
+	nudge = (direction: -1 | 1) => {
+		this.text = nudged(
 			parse(this.text, this.inputUnit),
 			direction,
 			this.remToPixel,
-		));
+		);
+		this.committed();
+	};
 
 	selectAll = (event: FocusEvent) => {
 		const field = event.target;
@@ -139,21 +142,36 @@ export default class PxToRem extends Component {
 		const { result } = this;
 		this.remToPixel = index === 1;
 		if (result !== undefined) this.text = format(result);
+		this.committed();
 	};
 
-	pickBase = (base: number) => (this.base = base);
+	pickBase = (base: number) => {
+		this.base = base;
+		this.committed();
+	};
 
-	use = (px: number) =>
-		(this.text = format(this.remToPixel ? px / this.base : px));
+	use = (px: number) => {
+		this.text = format(this.remToPixel ? px / this.base : px);
+		this.committed();
+	};
+
+	get copyText() {
+		const { result } = this;
+		return result === undefined
+			? undefined
+			: `${format(result)}${this.outputUnit}`;
+	}
+
+	committed = () => {
+		if (this.copyText) void autoCopy(this.copyText);
+	};
 
 	copy = () => {
-		const { result } = this;
-		if (result === undefined) return;
-		void this.toast.copy(`${format(result)}${this.outputUnit}`);
+		if (this.copyText) void this.toast.copy(this.copyText);
 	};
 
 	<template>
-		<CanonSplit class="px-to-rem">
+		<CanonSplit class="px-to-rem" {{on "change" this.committed}}>
 			<:banner>
 				<CanonCanvas @height={{200}}>
 					<Specimen
