@@ -48,6 +48,7 @@ import {
 import { pastedHtml } from 'delphitools-v2/lib/pasted-html';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import './doc-converter/doc-converter.css';
+import { lsGet } from 'delphitools-v2/lib/local-storage';
 
 const SCRATCHPAD_KEY = 'delphitools-scratchpad';
 const PANDOC_VERSION = '3.9';
@@ -424,12 +425,7 @@ export default class DocConverterTool extends Component {
 	};
 
 	loadScratchpad = () => {
-		let saved: string | null = null;
-		try {
-			saved = localStorage.getItem(SCRATCHPAD_KEY);
-		} catch {
-			saved = null;
-		}
+		const saved = lsGet(SCRATCHPAD_KEY);
 		if (saved?.trim()) this.#loadText(saved, null);
 		else
 			this.notice =

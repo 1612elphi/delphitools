@@ -3,23 +3,20 @@
 import { getSnapshot } from './doc-store';
 import { editorUi } from './editor-ui';
 import { closeModal } from './modal';
+import { lsGet, lsSet } from 'delphitools-v2/lib/local-storage';
 
 const SEEN_KEY = 'substrata:onboarding-seen';
 
+// without storage the card shows once per visit
+let seenThisVisit = false;
+
 export function isOnboardingSeen(): boolean {
-	try {
-		return !!localStorage.getItem(SEEN_KEY);
-	} catch {
-		return false;
-	}
+	return seenThisVisit || !!lsGet(SEEN_KEY);
 }
 
 function markOnboardingSeen(): void {
-	try {
-		localStorage.setItem(SEEN_KEY, '1');
-	} catch {
-		// ignore storage errors
-	}
+	seenThisVisit = true;
+	lsSet(SEEN_KEY, '1');
 }
 
 /** a blank start gets the New card */

@@ -1,5 +1,8 @@
 import { module, test } from 'qunit';
-import { setupRenderingTest } from 'delphitools-v2/tests/helpers';
+import {
+	allowLocalStorage,
+	setupRenderingTest,
+} from 'delphitools-v2/tests/helpers';
 import { fillIn, render } from '@ember/test-helpers';
 import {
 	setSetting,
@@ -15,6 +18,7 @@ const content = () =>
 
 module('Integration | Tool | qr-genny remembers content', function (hooks) {
 	setupRenderingTest(hooks);
+	allowLocalStorage(hooks);
 
 	let href: string;
 

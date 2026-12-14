@@ -7,6 +7,7 @@ import { getActiveLayerId } from './selection';
 import { photoWords } from './photo-words';
 import { isFrame, replaceFrameImage } from './strata';
 import { toast } from './toast';
+import { lsGet, lsSet } from 'delphitools-v2/lib/local-storage';
 
 export type AssetKind = 'photos' | 'icons';
 
@@ -36,19 +37,12 @@ export class AssetError extends Error {
 const CONSENT_KEY = 'substrata:assets';
 
 export function assetsAllowed(): boolean {
-	try {
-		return localStorage.getItem(CONSENT_KEY) === '1';
-	} catch {
-		return false;
-	}
+	return lsGet(CONSENT_KEY) === '1';
 }
 
+/** without storage the consent lasts the panel's lifetime */
 export function allowAssets(): void {
-	try {
-		localStorage.setItem(CONSENT_KEY, '1');
-	} catch {
-		// session-only consent
-	}
+	lsSet(CONSENT_KEY, '1');
 }
 
 const TIMEOUT = 20_000;

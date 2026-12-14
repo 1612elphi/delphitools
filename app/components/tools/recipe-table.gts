@@ -25,6 +25,7 @@ import MarkedEditor from 'delphitools-v2/components/tools/media/marked-editor';
 import Picture from 'delphitools-v2/components/tools/recipe-table/picture';
 import { syntaxLines } from 'delphitools-v2/components/tools/recipe-table/syntax';
 import './recipe-table/recipe-table.css';
+import { lsGet, lsSet } from 'delphitools-v2/lib/local-storage';
 
 const SAMPLE = `title: Aglio e olio
 serves: 2
@@ -65,21 +66,8 @@ const CopyIcon = <template><IconSvg @name="copy" /></template>;
 const AlertIcon = <template><IconSvg @name="triangle-alert" /></template>;
 const PrintIcon = <template><IconSvg @name="printer" /></template>;
 
-function load(): string {
-	try {
-		return localStorage.getItem(STORAGE_KEY) ?? SAMPLE;
-	} catch {
-		return SAMPLE;
-	}
-}
-
-function save(text: string) {
-	try {
-		localStorage.setItem(STORAGE_KEY, text);
-	} catch {
-		// private mode: visit only
-	}
-}
+const load = () => lsGet(STORAGE_KEY) ?? SAMPLE;
+const save = (text: string) => lsSet(STORAGE_KEY, text);
 
 export default class RecipeTableTool extends Component {
 	@service('canon-toast') declare toast: CanonToastService;

@@ -55,6 +55,7 @@ import {
 	type ExtractKind,
 } from 'delphitools-v2/components/tools/markdown-writer/text-ops';
 import './markdown-writer/markdown-writer.css';
+import { lsGet, lsRemove, lsSet } from 'delphitools-v2/lib/local-storage';
 
 const STORAGE_KEY = 'delphitools-scratchpad';
 const ACCEPT = acceptAttr(TEXT_ACCEPT);
@@ -117,21 +118,11 @@ const DownloadIcon = <template><IconSvg @name={{(downloadIcon)}} /></template>;
 
 const count = (n: number) => n.toLocaleString();
 
-function readStore(): string {
-	try {
-		return localStorage.getItem(STORAGE_KEY) ?? '';
-	} catch {
-		return '';
-	}
-}
+const readStore = () => lsGet(STORAGE_KEY) ?? '';
 
 function writeStore(text: string) {
-	try {
-		if (text) localStorage.setItem(STORAGE_KEY, text);
-		else localStorage.removeItem(STORAGE_KEY);
-	} catch {
-		// private mode: the draft stays in memory
-	}
+	if (text) lsSet(STORAGE_KEY, text);
+	else lsRemove(STORAGE_KEY);
 }
 
 export default class MarkdownWriterTool extends Component {

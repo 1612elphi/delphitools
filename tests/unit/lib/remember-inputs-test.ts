@@ -1,4 +1,5 @@
 import { module, test } from 'qunit';
+import { allowLocalStorage } from 'delphitools-v2/tests/helpers';
 import {
 	INPUT_CAP,
 	forgetInputs,
@@ -11,6 +12,7 @@ import {
 } from 'delphitools-v2/lib/settings/store';
 
 module('Unit | lib | remember-inputs', function (hooks) {
+	allowLocalStorage(hooks);
 	hooks.beforeEach(function () {
 		useStorageForTests(null);
 		forgetInputs();
@@ -37,6 +39,15 @@ module('Unit | lib | remember-inputs', function (hooks) {
 		assert.strictEqual(recallInput('a'), null, 'not read');
 		rememberInput('a', 'new');
 		setSetting('privacy.rememberInputs', true);
+		assert.strictEqual(recallInput('a'), 'kept', 'not written');
+	});
+
+	test('nothing stored or read until storage is allowed', function (assert) {
+		rememberInput('a', 'kept');
+		localStorage.removeItem('ls-allowed');
+		assert.strictEqual(recallInput('a'), null, 'not read');
+		rememberInput('a', 'new');
+		localStorage.setItem('ls-allowed', 'true');
 		assert.strictEqual(recallInput('a'), 'kept', 'not written');
 	});
 

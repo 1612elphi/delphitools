@@ -1,5 +1,6 @@
 import type Dexie from 'dexie';
 import type { Table } from 'dexie';
+import { lsGet, lsRemove, lsSet } from 'delphitools-v2/lib/local-storage';
 
 // flow files use indexeddb
 
@@ -36,22 +37,18 @@ function getDB(): Promise<FlowDB> {
 
 export const hasFlowStore = () => typeof indexedDB !== 'undefined';
 
+// rows written this visit while the flag cannot be stored
+let bagThisVisit = false;
+
 export function hasBag(): boolean {
-	try {
-		return localStorage.getItem(BAG_FLAG) !== null;
-	} catch {
-		return false;
-	}
+	return bagThisVisit || lsGet(BAG_FLAG) !== null;
 }
 
 async function syncFlag(database: FlowDB): Promise<void> {
 	const rows = await database.files.count();
-	try {
-		if (rows > 0) localStorage.setItem(BAG_FLAG, '1');
-		else localStorage.removeItem(BAG_FLAG);
-	} catch {
-		// missing flag opens database
-	}
+	bagThisVisit = rows > 0;
+	if (rows > 0) lsSet(BAG_FLAG, '1');
+	else lsRemove(BAG_FLAG);
 }
 
 export async function addFlowFile(

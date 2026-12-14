@@ -1,3 +1,5 @@
+import { lsRemove } from 'delphitools-v2/lib/local-storage';
+
 // session settings only
 export interface EditorSettings {
 	highlightSentence: boolean;
@@ -23,7 +25,5 @@ export const DEFAULT_SETTINGS: EditorSettings = {
 
 // remove legacy storage
 export function clearStoredSettings(): void {
-	try {
-		localStorage.removeItem('delphitools-editor-settings');
-	} catch {}
+	lsRemove('delphitools-editor-settings');
 }

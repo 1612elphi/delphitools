@@ -3,7 +3,7 @@ import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { waitUntil } from '@ember/test-helpers';
 import { destroy } from '@ember/destroyable';
-import { setupTest } from 'delphitools-v2/tests/helpers';
+import { allowLocalStorage, setupTest } from 'delphitools-v2/tests/helpers';
 import { clearFlowFiles } from 'delphitools-v2/lib/flow-store';
 import { flowHooks } from 'delphitools-v2/lib/flow-hooks';
 import { customWorkflow, getWorkflowById } from 'delphitools-v2/lib/workflows';
@@ -45,6 +45,7 @@ const onPage = (flow: FlowService, id: string) => {
 
 module('Unit | Service | flow', function (hooks) {
 	setupTest(hooks);
+	allowLocalStorage(hooks);
 
 	hooks.beforeEach(async function () {
 		transitions.length = 0;

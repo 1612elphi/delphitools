@@ -1,11 +1,12 @@
 import { channel } from 'delphitools-v2/lib/channel';
+import { lsGet, lsSet } from 'delphitools-v2/lib/local-storage';
 
 const KEY = 'errata:signatures';
 const LIMIT = 6;
 
 function read(): string[] {
 	try {
-		const raw = localStorage.getItem(KEY);
+		const raw = lsGet(KEY);
 		const parsed: unknown = raw ? JSON.parse(raw) : [];
 		return Array.isArray(parsed)
 			? parsed.filter(
@@ -22,11 +23,7 @@ export const signatures = channel(read());
 
 function write(next: string[]): void {
 	signatures.set(next);
-	try {
-		localStorage.setItem(KEY, JSON.stringify(next));
-	} catch {
-		// quota or private mode: keep the in-memory list
-	}
+	lsSet(KEY, JSON.stringify(next));
 }
 
 export function addSignature(dataUrl: string): void {

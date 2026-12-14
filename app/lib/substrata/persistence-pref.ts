@@ -3,6 +3,7 @@ import {
 	setSetting,
 	subscribeSettings,
 } from 'delphitools-v2/lib/settings/store';
+import { lsGet, lsRemove, lsSet } from 'delphitools-v2/lib/local-storage';
 
 /** persist only after opt-in */
 
@@ -10,25 +11,14 @@ type Listener = () => void;
 
 export function persistencePref(key: string) {
 	const listeners = new Set<Listener>();
+	// lasts the visit when storage is not allowed
+	let memory: boolean | undefined;
 	return {
-		get: (): boolean => {
-			if (typeof localStorage === 'undefined') return false;
-			try {
-				return localStorage.getItem(key) === '1';
-			} catch {
-				return false;
-			}
-		},
+		get: (): boolean => memory ?? lsGet(key) === '1',
 		set: (enabled: boolean): void => {
-			if (typeof localStorage !== 'undefined') {
-				try {
-					if (enabled)
-						localStorage.setItem(key, '1');
-					else localStorage.removeItem(key);
-				} catch {
-					// ignore storage errors
-				}
-			}
+			memory = enabled;
+			if (enabled) lsSet(key, '1');
+			else lsRemove(key);
 			for (const l of listeners) l();
 		},
 		subscribe: (listener: Listener): (() => void) => {
