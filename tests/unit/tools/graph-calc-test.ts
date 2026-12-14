@@ -553,4 +553,25 @@ module('Unit | Tool | graph-calc', function (hooks) {
 			),
 		);
 	});
+
+	test('degree mode reads and returns angles in degrees', async function (assert) {
+		await loadMathjs();
+		const deg = (text: string, x: number) =>
+			createEvaluator(plotted(text)!, 'deg')!(x);
+		assert.strictEqual(deg('sin(x)', 30), 0.5);
+		assert.strictEqual(deg('cos(x)', 90), 0);
+		assert.strictEqual(deg('tan(x)', 45), 1);
+		assert.true(same(deg('sec(x)', 60), 2));
+		assert.true(same(deg('csc(x)', 30), 2));
+		assert.true(same(deg('cot(x)', 45), 1));
+		assert.true(same(deg('asin(x)', 0.5), 30));
+		assert.true(same(deg('acos(x)', 0.5), 60));
+		assert.true(same(deg('atan(x)', 1), 45));
+		assert.true(same(deg('asec(x)', 2), 60));
+		assert.true(same(deg('acsc(x)', 2), 30));
+		assert.true(same(deg('acot(x)', 1), 45));
+		assert.true(same(deg('acot(x)', -1), 135));
+		assert.true(same(deg('sinh(x)', 1), Math.sinh(1)));
+		assert.true(same(plot('acot(x)', -1), (3 * Math.PI) / 4));
+	});
 });

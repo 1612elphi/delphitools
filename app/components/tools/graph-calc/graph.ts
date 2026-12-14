@@ -1,6 +1,10 @@
 import { parse, type Node } from 'delphicanon/lib/math/node';
 import { Expression } from 'delphicanon/lib/math/expression';
 import { parseHex, takesBlackInk } from 'delphicanon/lib/colour';
+import {
+	degreeTrig,
+	type AngleMode,
+} from 'delphitools-v2/components/tools/sci-calc/entry';
 
 export interface Plane {
 	xMin: number;
@@ -204,6 +208,7 @@ const unary = new Set([
 	'acos',
 	'atan',
 	'asec',
+	'acot',
 	'acsc',
 	'sinh',
 	'cosh',
@@ -227,9 +232,8 @@ const binary: Record<string, string> = {
 	log: 'log',
 };
 
-// mathjs differs from iOS MathExpression: its acot is atan(1/x), its mod floors
+// mathjs differs from iOS MathExpression: its acot is atan(1/x) (scope below), its mod floors
 const rewrites: Record<string, (args: string[]) => string | undefined> = {
-	acot: ([a, more]) => (more ? undefined : `(pi/2-atan(${a}))`),
 	mod: ([a, b, more]) =>
 		b && !more ? `(${a}-${b}*fix(${a}/${b}))` : undefined,
 };
@@ -331,16 +335,38 @@ export function loadMathjs(): Promise<void> {
 	return mathjsLoad;
 }
 
+const radianScope = {
+	acot: (v: number) => Math.PI / 2 - Math.atan(v),
+};
+
+const { sin, cos, tan, asin, acos, atan } = degreeTrig;
+const degreeScope = {
+	...degreeTrig,
+	sec: (v: number) => 1 / cos(v),
+	csc: (v: number) => 1 / sin(v),
+	cot: (v: number) => 1 / tan(v),
+	asec: (v: number) => acos(1 / v),
+	acsc: (v: number) => asin(1 / v),
+	acot: (v: number) => 90 - atan(v),
+};
+
 /** A compiled curve; null before mathjs loads or for text that does not compile. */
-export function createEvaluator(expression: string): Evaluator | null {
+export function createEvaluator(
+	expression: string,
+	mode: AngleMode = 'rad',
+): Evaluator | null {
 	if (!compileExpression || !expression.trim()) return null;
+	const scope = {
+		...(mode === 'deg' ? degreeScope : radianScope),
+		x: 0,
+	};
 	try {
 		const compiled = compileExpression(expression);
 		return (x: number) => {
+			scope.x = x;
 			try {
-				const result: unknown = compiled.evaluate({
-					x,
-				});
+				const result: unknown =
+					compiled.evaluate(scope);
 				return typeof result === 'number'
 					? result
 					: NaN;

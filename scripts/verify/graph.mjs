@@ -175,6 +175,17 @@ await sleep(800);
 const typedRange = await ranges();
 check('a typed range sets the window', typedRange[0] === '−1' && typedRange[1] === '6.28', typedRange.join());
 
+const plotD = () =>
+	page.$$eval('.graph-curve', (paths) => paths.map((p) => p.getAttribute('d')).join('|'));
+const angle = () =>
+	page.$eval('.graph-angles .canon-button--filled', (el) => el.textContent.trim());
+check('the angle switch starts on RAD (auto)', (await angle()) === 'RAD', await angle());
+const radians = await plotD();
+await clickText('.graph-angles .canon-button', 'DEG');
+check('DEG redraws trig curves', (await angle()) === 'DEG' && (await plotD()) !== radians);
+await clickText('.graph-angles .canon-button', 'RAD');
+check('RAD draws the radian curves again', (await plotD()) === radians);
+
 await page.click('.canon-switch');
 await sleep(200);
 const grid = await page.$eval('.graph-grid-major', (el) => el.getAttribute('d'));

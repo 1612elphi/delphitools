@@ -6,6 +6,7 @@ import {
 	useStorageForTests,
 } from 'delphitools-v2/lib/settings/store';
 import { SCHEMA } from 'delphitools-v2/lib/settings/schema';
+import GraphCalc from 'delphitools-v2/components/tools/graph-calc';
 import AutoSubtitle from 'delphitools-v2/components/tools/auto-subtitle';
 import JsonFormatter from 'delphitools-v2/components/tools/json-formatter';
 import LargeType from 'delphitools-v2/components/tools/large-type';
@@ -114,9 +115,32 @@ module('Integration | Tool | starts from settings', function (hooks) {
 				?.textContent?.trim();
 		await render(<template><SciCalc /></template>);
 		assert.strictEqual(mode(), 'DEG');
+		setSetting('tools.angleUnit', 'auto');
+		await render(<template><SciCalc /></template>);
+		assert.strictEqual(mode(), 'DEG');
 		setSetting('tools.angleUnit', 'rad');
 		await render(<template><SciCalc /></template>);
 		assert.strictEqual(mode(), 'RAD');
+	});
+
+	test('graph-calc angle unit', async function (assert) {
+		const mode = () =>
+			document
+				.querySelector(
+					'.graph-angles .canon-button--filled',
+				)
+				?.textContent?.trim();
+		await render(<template><GraphCalc /></template>);
+		assert.strictEqual(mode(), 'RAD');
+		setSetting('tools.angleUnit', 'auto');
+		await render(<template><GraphCalc /></template>);
+		assert.strictEqual(mode(), 'RAD');
+		setSetting('tools.angleUnit', 'rad');
+		await render(<template><GraphCalc /></template>);
+		assert.strictEqual(mode(), 'RAD');
+		setSetting('tools.angleUnit', 'deg');
+		await render(<template><GraphCalc /></template>);
+		assert.strictEqual(mode(), 'DEG');
 	});
 
 	test('qr-genny style', async function (assert) {

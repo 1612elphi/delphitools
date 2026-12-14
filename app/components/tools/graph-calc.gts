@@ -25,6 +25,8 @@ import GraphTable, {
 	type Slide,
 } from 'delphitools-v2/components/tools/graph-calc/table';
 import { GraphView } from 'delphitools-v2/components/tools/graph-calc/view';
+import type { AngleMode } from 'delphitools-v2/components/tools/sci-calc/entry';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import {
 	createEvaluator,
 	curveName,
@@ -61,6 +63,11 @@ const presets: {
 	{ title: 'Square', plane: (view) => view.squaredPlane },
 ];
 
+const angles = [
+	{ text: 'DEG', mode: 'deg' },
+	{ text: 'RAD', mode: 'rad' },
+] as const;
+
 const toggles = ['Grid', 'Axes', 'Numbers'] as const;
 type Toggle = (typeof toggles)[number];
 
@@ -79,6 +86,8 @@ export default class GraphCalcTool extends Component {
 	@tracked step = 1;
 	@tracked slide: Slide = { id: 0, by: 0 };
 	@tracked mathReady = false;
+	@tracked angleMode: AngleMode =
+		getSetting('tools.angleUnit') === 'deg' ? 'deg' : 'rad';
 	@tracked shows: Record<Toggle, boolean> = {
 		Grid: true,
 		Axes: true,
@@ -125,7 +134,10 @@ export default class GraphCalcTool extends Component {
 			const source = plotted(curve.text);
 			const evaluate =
 				ready && source
-					? createEvaluator(source)
+					? createEvaluator(
+							source,
+							this.angleMode,
+						)
 					: null;
 			const empty = !curve.text.trim();
 			return {
@@ -372,6 +384,17 @@ export default class GraphCalcTool extends Component {
 		this.rangeDrafts = {};
 		const plane = presets[index]!.plane(this.view);
 		if (plane) this.view.setWindow(plane, true);
+	};
+
+	get angleItems() {
+		return angles.map((item) => ({
+			...item,
+			selected: item.mode === this.angleMode,
+		}));
+	}
+
+	setAngle = (mode: AngleMode) => {
+		this.angleMode = mode;
 	};
 
 	toggle = (name: Toggle, on: boolean) => {
@@ -645,6 +668,25 @@ export default class GraphCalcTool extends Component {
 								@onClick={{fn
 									this.preset
 									index
+								}}
+							/>
+						{{/each}}
+					</CanonGrid>
+					<CanonGrid
+						@columns={{2}}
+						class="graph-angles"
+					>
+						{{#each
+							this.angleItems
+							as |item|
+						}}
+							<CanonButton
+								@kind="segment"
+								@text={{item.text}}
+								@selected={{item.selected}}
+								@onClick={{fn
+									this.setAngle
+									item.mode
 								}}
 							/>
 						{{/each}}
