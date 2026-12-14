@@ -11,6 +11,7 @@ import AppSidebar from 'delphitools-v2/components/app-sidebar';
 import AppTab from 'delphitools-v2/components/app-tab';
 import BandTape, { TapeShuffle } from 'delphitools-v2/components/band-tape';
 import ColourNotationSelector from 'delphitools-v2/components/colour-notation-selector';
+import FavouriteStar from 'delphitools-v2/components/favourite-star';
 import FlowState from 'delphitools-v2/components/flow-state';
 import type MagazineService from 'delphitools-v2/services/magazine';
 import type PanesService from 'delphitools-v2/services/panes';
@@ -80,6 +81,10 @@ export default class ApplicationTemplate extends Component {
 		);
 	}
 
+	get tool() {
+		return this.toolId ? getToolById(this.toolId) : undefined;
+	}
+
 	get showsNotation() {
 		const id = this.toolId;
 		return (
@@ -135,6 +140,12 @@ export default class ApplicationTemplate extends Component {
 						</span>
 						{{#if this.showsNotation}}
 							<ColourNotationSelector
+							/>
+						{{/if}}
+						{{#if this.tool}}
+							<FavouriteStar
+								class="dt-bar-pref"
+								@tool={{this.tool}}
 							/>
 						{{/if}}
 						<CanonButton
