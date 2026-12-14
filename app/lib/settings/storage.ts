@@ -62,7 +62,9 @@ export const DOCUMENT_KEYS = [
 	'substrata:assets',
 	'substrata:onboarding-seen',
 ];
-export const DOCUMENT_PREFIXES = ['substrata:layout:'];
+/** remember-inputs.ts: one key per tool id */
+export const INPUT_PREFIX = 'dt:input:';
+export const DOCUMENT_PREFIXES = ['substrata:layout:', INPUT_PREFIX];
 
 /** dexie database names: flow-store.ts, errata/write/library.ts, substrata/db.ts */
 export const DATABASES = ['flow', 'errata', 'substrata'];
