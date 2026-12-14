@@ -81,6 +81,7 @@ import iGroup from '../icons/group.svg?raw';
 import iHardDrive from '../icons/hard-drive.svg?raw';
 import iHash from '../icons/hash.svg?raw';
 import iHighlighter from '../icons/highlighter.svg?raw';
+import iHistory from '../icons/history.svg?raw';
 import iHome from '../icons/home.svg?raw';
 import iImage from '../icons/image.svg?raw';
 import iImagePlus from '../icons/image-plus.svg?raw';
@@ -249,6 +250,7 @@ export const icons: Record<string, string> = {
 	'hard-drive': iHardDrive,
 	hash: iHash,
 	highlighter: iHighlighter,
+	history: iHistory,
 	home: iHome,
 	image: iImage,
 	'image-plus': iImagePlus,

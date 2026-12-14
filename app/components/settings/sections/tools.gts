@@ -7,7 +7,6 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import { themes as largeTypeThemes } from 'delphitools-v2/components/tools/large-type/themes';
 import { rates } from 'delphitools-v2/components/tools/timecode-calc/smpte';
 import {
 	removeSignature,
@@ -22,6 +21,14 @@ import {
 import type { SettingValue } from 'delphitools-v2/lib/settings/schema';
 import { TrackedExternal } from 'delphitools-v2/lib/tracked-external';
 import { LANGUAGES } from 'delphitools-v2/lib/transcribe';
+import {
+	QR_CHOICES,
+	QrStylePicker,
+	qrStyleName,
+	LARGE_TYPE_CHOICES,
+	LargeTypePicker,
+	labelOf,
+} from '../pickers';
 import {
 	GoRow,
 	SetRow,
@@ -64,61 +71,6 @@ const GPU = [
 ];
 
 // qr-genny's quick styles that differ in shape; key order matches the schema default
-const QR_STYLES = [
-	{
-		label: 'Classic',
-		value: {
-			dotType: 'square',
-			cornerSquareType: 'square',
-			cornerDotType: 'square',
-		},
-	},
-	{
-		label: 'Rounded',
-		value: {
-			dotType: 'rounded',
-			cornerSquareType: 'extra-rounded',
-			cornerDotType: 'dot',
-		},
-	},
-	{
-		label: 'Dots',
-		value: {
-			dotType: 'dots',
-			cornerSquareType: 'dot',
-			cornerDotType: 'dot',
-		},
-	},
-	{
-		label: 'Classy',
-		value: {
-			dotType: 'classy-rounded',
-			cornerSquareType: 'extra-rounded',
-			cornerDotType: 'dot',
-		},
-	},
-	{
-		label: 'Blobby',
-		value: {
-			dotType: 'extra-rounded',
-			cornerSquareType: 'extra-rounded',
-			cornerDotType: 'dot',
-		},
-	},
-	{
-		label: 'Calligraph',
-		value: {
-			dotType: 'classy',
-			cornerSquareType: 'square',
-			cornerDotType: 'square',
-		},
-	},
-];
-
-const LARGE_TYPE_THEMES = largeTypeThemes.map((t, i) => ({
-	value: i,
-	label: t.name,
-}));
 
 const ANGLE_UNITS = [
 	{ value: 'auto', label: 'Auto' },
@@ -466,6 +418,42 @@ export default class ToolsSection extends Component<SectionSignature> {
 			component: SavedSignaturesView,
 		});
 
+	get qrStyleName(): string {
+		return (
+			labelOf(
+				QR_CHOICES,
+				qrStyleName(
+					this.args.draft.get('tools.qrStyle'),
+				) ?? '',
+			) ?? ''
+		);
+	}
+
+	qrStylePicker = () =>
+		this.args.push?.({
+			title: 'QR style',
+			component: QrStylePicker,
+		});
+
+	get largeTypeName(): string {
+		return (
+			labelOf(
+				LARGE_TYPE_CHOICES,
+				String(
+					this.args.draft.get(
+						'tools.largeTypeTheme',
+					),
+				),
+			) ?? ''
+		);
+	}
+
+	largeTypePicker = () =>
+		this.args.push?.({
+			title: 'Large Type theme',
+			component: LargeTypePicker,
+		});
+
 	<template>
 		<SegmentRow
 			@draft={{@draft}}
@@ -562,21 +550,19 @@ export default class ToolsSection extends Component<SectionSignature> {
 			@title="Errata autosave"
 			@subtitle={{SUBTITLES.errataAutosave}}
 		/>
-		<SelectRow
-			@draft={{@draft}}
-			@id="tools.qrStyle"
+		<GoRow
 			@tool="qr-genny"
 			@title="QR style"
 			@subtitle={{SUBTITLES.qrStyle}}
-			@options={{QR_STYLES}}
+			@detail={{this.qrStyleName}}
+			@onClick={{this.qrStylePicker}}
 		/>
-		<SelectRow
-			@draft={{@draft}}
-			@id="tools.largeTypeTheme"
+		<GoRow
 			@tool="large-type"
 			@title="Large Type theme"
 			@subtitle={{SUBTITLES.largeTypeTheme}}
-			@options={{LARGE_TYPE_THEMES}}
+			@detail={{this.largeTypeName}}
+			@onClick={{this.largeTypePicker}}
 		/>
 		<SegmentRow
 			@draft={{@draft}}

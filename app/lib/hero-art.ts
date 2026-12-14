@@ -5,7 +5,7 @@ export interface HeroArt {
 	url?: string;
 }
 
-const ART: HeroArt[] = [
+export const ART: HeroArt[] = [
 	{
 		src: '/heroes/delphi.webp',
 		artist: 'delphi',

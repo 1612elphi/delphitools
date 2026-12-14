@@ -400,15 +400,31 @@
 	margin-block-start: -6px;
 }
 
-.dt-set-tapes {
+.dt-set-picker {
+	--dt-set-pick-min: 96px;
+	--dt-set-pick-art: 72px;
+
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+	grid-template-columns: repeat(
+		auto-fill,
+		minmax(var(--dt-set-pick-min), 1fr)
+	);
 	gap: 4px;
 	padding: 12px 16px;
 	background: var(--canon-card);
 }
 
-.dt-set-tape {
+.dt-set-picker.is-tall {
+	--dt-set-pick-min: 64px;
+	--dt-set-pick-art: 120px;
+}
+
+.dt-set-picker.is-wide {
+	--dt-set-pick-min: 180px;
+	--dt-set-pick-art: 48px;
+}
+
+.dt-set-pick {
 	position: relative;
 	display: flex;
 	flex-direction: column;
@@ -416,7 +432,7 @@
 }
 
 /* the button covers the whole cell; the art above shows through */
-.dt-set-tape-pick {
+.dt-set-pick-btn {
 	position: absolute;
 	inset: 0;
 	display: flex;
@@ -434,39 +450,82 @@
 	cursor: pointer;
 }
 
-.dt-set-tape-pick[aria-checked="true"] {
+.dt-set-pick-btn:hover {
+	border-color: var(--canon-border);
+}
+
+.dt-set-pick-btn[aria-checked="true"] {
 	border-color: var(--canon-primary);
 	color: var(--canon-foreground);
 }
 
-.dt-set-tape-pick:focus-visible {
+.dt-set-pick-btn:focus-visible {
 	outline: 2px solid var(--canon-primary);
 	outline-offset: -2px;
 }
 
-.dt-set-tape-art {
+.dt-set-pick-art {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
 	inline-size: 100%;
-	block-size: 120px;
+	block-size: var(--dt-set-pick-art);
 	margin-block-end: 22px;
+	overflow: hidden;
 	object-fit: cover;
 	object-position: top;
 	background: var(--canon-muted);
 	color: var(--canon-foreground);
 }
 
-.dt-set-tape-art.is-flag {
+.dt-set-pick-art.is-flag {
 	background-position: top;
 	background-repeat: repeat-y;
 	background-size: 100% auto;
 }
 
-.dt-set-tape-art svg {
+.dt-set-pick-art svg {
 	inline-size: 24px;
 	block-size: 24px;
+}
+
+.dt-set-pick-art canvas {
+	inline-size: 48px;
+	block-size: 48px;
+}
+
+.dt-set-pick-art.is-large-type {
+	gap: 4px;
+	font-family: var(--canon-mono-font);
+	font-size: 28px;
+	font-weight: var(--canon-weight-bold);
+}
+
+.dt-set-pick-art.is-large-type b {
+	color: var(--dt-set-lt-digit, inherit);
+}
+
+.dt-set-pick-art.is-large-type i {
+	font-style: normal;
+	color: var(--dt-set-lt-special, inherit);
+}
+
+.dt-set-pick-art.is-notation {
+	justify-content: flex-start;
+	gap: 8px;
+	padding-inline: 8px;
+	font-family: var(--canon-mono-font);
+	font-size: var(--canon-text-footnote);
+	white-space: nowrap;
+}
+
+/* the colour every example in colour-notation.ts formats */
+.dt-set-pick-art.is-notation i {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	background: #3b82f6;
 }
 
 .dt-set-loud {

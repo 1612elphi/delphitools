@@ -1,10 +1,15 @@
 import Component from '@glimmer/component';
-import { COLOUR_NOTATIONS } from 'delphitools-v2/lib/colour-notation';
 import SavedPalettes from '../saved-palettes';
+import {
+	NOTATION_CHOICES,
+	NotationPicker,
+	SECONDARY_CHOICES,
+	SecondaryNotationPicker,
+	labelOf,
+} from '../pickers';
 import {
 	GoRow,
 	SegmentRow,
-	SelectRow,
 	SliderRow,
 	SwitchRow,
 	type SectionSignature,
@@ -20,13 +25,6 @@ const SUBTITLES = {
 	contrastMethod: 'Select which standard to use for contrast hazards',
 	savedPalettes: 'List saved colour palettes',
 };
-
-const NOTATIONS = COLOUR_NOTATIONS.map((n) => ({
-	value: n.id,
-	label: n.label,
-}));
-
-const SECONDARY = [{ value: 'none', label: 'None' }, ...NOTATIONS];
 
 const HEX_CASE = [
 	{ value: 'auto', label: 'Auto' },
@@ -46,20 +44,48 @@ export default class ColourSection extends Component<SectionSignature> {
 			component: SavedPalettes,
 		});
 
+	get notationName(): string {
+		return (
+			labelOf(
+				NOTATION_CHOICES,
+				this.args.draft.get('colour.notation'),
+			) ?? ''
+		);
+	}
+
+	notationPicker = () =>
+		this.args.push?.({
+			title: 'Primary notation',
+			component: NotationPicker,
+		});
+
+	get secondaryName(): string {
+		return (
+			labelOf(
+				SECONDARY_CHOICES,
+				this.args.draft.get('colour.secondaryNotation'),
+			) ?? ''
+		);
+	}
+
+	secondaryPicker = () =>
+		this.args.push?.({
+			title: 'Secondary notation',
+			component: SecondaryNotationPicker,
+		});
+
 	<template>
-		<SelectRow
-			@draft={{@draft}}
-			@id="colour.notation"
+		<GoRow
 			@title="Primary notation"
 			@subtitle={{SUBTITLES.notation}}
-			@options={{NOTATIONS}}
+			@detail={{this.notationName}}
+			@onClick={{this.notationPicker}}
 		/>
-		<SelectRow
-			@draft={{@draft}}
-			@id="colour.secondaryNotation"
+		<GoRow
 			@title="Secondary notation"
 			@subtitle={{SUBTITLES.secondaryNotation}}
-			@options={{SECONDARY}}
+			@detail={{this.secondaryName}}
+			@onClick={{this.secondaryPicker}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}

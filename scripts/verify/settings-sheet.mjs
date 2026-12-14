@@ -206,6 +206,77 @@ try {
 	await clickText(page, '.dt-set-foot button', 'Cancel');
 	await closed(page);
 
+	// visual pickers: a row pushes a grid; a pick writes at once
+	const pushPicker = (title) =>
+		page.evaluate((title) => {
+			const row = [...document.querySelectorAll('.dt-set-go-title')].find((t) => t.textContent.trim() === title);
+			const start = performance.now();
+			row?.click();
+			return new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve(row ? performance.now() - start : -1))),
+			);
+		}, title);
+	const pickedLabel = () => page.$eval('.dt-set-pick-btn[aria-checked="true"]', (b) => b.textContent.trim());
+	const settingOf = (id) => page.evaluate((id) => JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.[id], id);
+	await openSheet(page);
+	let pushMs = await pushPicker('Hero art');
+	check('hero art picker opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	const heroCells = await page.$$eval('.dt-set-pick-btn', (bs) => bs.map((b) => b.textContent.trim()));
+	check('hero art grid: Shuffle plus every artwork', heroCells[0] === 'Shuffle' && heroCells.length === 14, `${heroCells.length} cells`);
+	check('hero art cells are named by artist', heroCells.includes('Valkyrie') && heroCells.includes('Katrina Wold Art'));
+	check('hero art thumbnails load lazily', await page.$$eval('img.dt-set-pick-art', (imgs) => imgs.length === 13 && imgs.every((i) => i.loading === 'lazy')));
+	check('Shuffle is the hero art pick', (await pickedLabel()) === 'Shuffle');
+	await clickText(page, '.dt-set-pick-btn', 'osukguri');
+	check('a hero art pick writes at once', (await settingOf('appearance.heroArt')) === 'osukguri');
+	await page.focus('.dt-set-pick-btn[aria-checked="true"]');
+	await page.keyboard.press('Home');
+	check('Home picks the first cell', (await pickedLabel()) === 'Shuffle');
+	await page.keyboard.press('ArrowRight');
+	check('arrow key moves the hero art pick', (await pickedLabel()) === 'delphi');
+	await page.click('.dt-set-back');
+	await sleep(100);
+	check('Hero art row shows the pick', await page.$$eval('.dt-set-go', (gs) => gs.some((g) => g.textContent.includes('Hero art') && g.querySelector('.dt-set-go-detail')?.textContent.trim() === 'delphi')));
+
+	await clickText(page, '[role="tab"]', 'Tools');
+	await sleep(150);
+	pushMs = await pushPicker('QR style');
+	check('QR style picker opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	check(
+		'every QR style preview is drawn',
+		await page.$$eval('.dt-set-pick-art canvas', (cs) =>
+			cs.length === 6 &&
+			cs.every((c) => {
+				const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+				for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+				return false;
+			}),
+		),
+	);
+	await clickText(page, '.dt-set-pick-btn', 'Dots');
+	check('a QR style pick writes at once', (await settingOf('tools.qrStyle'))?.dotType === 'dots');
+	await page.click('.dt-set-back');
+	await sleep(100);
+	pushMs = await pushPicker('Large Type theme');
+	check('Large Type picker opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	check('Large Type picker lists every theme', (await page.$$('.dt-set-pick-art.is-large-type')).length >= 5);
+	await page.click('.dt-set-back');
+	await sleep(100);
+
+	await clickText(page, '[role="tab"]', 'Colour');
+	await sleep(150);
+	pushMs = await pushPicker('Primary notation');
+	check('notation picker opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	check('notation cells show their example', await page.$$eval('.dt-set-pick-art.is-notation', (as) => as.length === 9 && as.some((a) => a.textContent.includes('oklch('))));
+	await page.click('.dt-set-back');
+	await sleep(100);
+	await clickText(page, '[role="tab"]', 'Drawer & home');
+	await sleep(150);
+	pushMs = await pushPicker('Start page');
+	check('start page picker opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	check('start page cells show tool icons', await page.$$eval('.dt-set-pick-art.is-icon svg', (ss) => ss.length > 50));
+	await clickText(page, '.dt-set-foot button', 'Cancel');
+	await closed(page);
+	check('Cancel restores the hero art and QR style', ((await settingOf('appearance.heroArt')) ?? 'random') === 'random' && ((await settingOf('tools.qrStyle'))?.dotType ?? 'square') === 'square');
 	// tape: shuffle by default, a pinned tape shows after OK
 	const band = () =>
 		page.$eval('.dt-tape-art', (el) => el.getAttribute('src') ?? el.style.backgroundImage);
@@ -221,7 +292,7 @@ try {
 	check('Shuffle leaves the setting', (await stored()) === undefined);
 
 	await openSheet(page);
-	const pushMs = await page.evaluate(() => {
+	pushMs = await page.evaluate(() => {
 		const row = [...document.querySelectorAll('.dt-set-go-title')].find(
 			(t) => t.textContent.trim() === 'Tape',
 		);
@@ -234,19 +305,19 @@ try {
 		);
 	});
 	check('tape sub-view opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
-	check('tape grid lists Shuffle and every tape', (await page.$$('.dt-set-tape-pick')).length === 50);
+	check('tape grid lists Shuffle and every tape', (await page.$$('.dt-set-pick-btn')).length === 50);
 	const chosen = () =>
-		page.$eval('.dt-set-tape-pick[aria-checked="true"]', (b) => b.textContent.trim());
+		page.$eval('.dt-set-pick-btn[aria-checked="true"]', (b) => b.textContent.trim());
 	check('Shuffle is chosen', (await chosen()) === 'Shuffle');
 	check(
 		'thumbnails load lazily',
 		await page.$$eval(
-			'img.dt-set-tape-art',
+			'img.dt-set-pick-art',
 			(imgs) => imgs.length > 0 && imgs.every((i) => i.loading === 'lazy'),
 		),
 	);
-	await clickText(page, '.dt-set-tape-pick', 'benedict');
-	await page.focus('.dt-set-tape-pick[aria-checked="true"]');
+	await clickText(page, '.dt-set-pick-btn', 'benedict');
+	await page.focus('.dt-set-pick-btn[aria-checked="true"]');
 	await page.keyboard.press('ArrowRight');
 	check('arrow key moves the choice', (await chosen()) === 'tilcayo');
 	await page.keyboard.press('ArrowLeft');

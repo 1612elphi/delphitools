@@ -1,11 +1,10 @@
 import Component from '@glimmer/component';
-import { allTools } from 'delphitools-v2/lib/tools';
 import CategoryOrder from '../category-order';
+import { START_CHOICES, StartPagePicker, labelOf } from '../pickers';
 import {
 	ActionRow,
 	GoRow,
 	SegmentRow,
-	SelectRow,
 	NumberRow,
 	SwitchRow,
 	type SectionSignature,
@@ -31,15 +30,6 @@ const SUBTITLES = {
 const POSITIONS = [
 	{ value: 'top', label: 'Top' },
 	{ value: 'bottom', label: 'Below suites' },
-];
-
-const START_PAGES = [
-	{ value: 'home', label: 'Home' },
-	{ value: 'last', label: 'Last tool' },
-	...allTools
-		.filter((t) => !t.external && !t.magazine)
-		.map((t) => ({ value: t.id, label: t.name }))
-		.sort((a, b) => a.label.localeCompare(b.label)),
 ];
 
 const isMac =
@@ -68,6 +58,21 @@ export default class DrawerSection extends Component<SectionSignature> {
 		this.args.push?.({
 			title: 'Category order',
 			component: CategoryOrder,
+		});
+
+	get startPageName(): string {
+		return (
+			labelOf(
+				START_CHOICES,
+				this.args.draft.get('drawer.startPage'),
+			) ?? ''
+		);
+	}
+
+	startPagePicker = () =>
+		this.args.push?.({
+			title: 'Start page',
+			component: StartPagePicker,
 		});
 
 	<template>
@@ -115,12 +120,11 @@ export default class DrawerSection extends Component<SectionSignature> {
 			@title="Show experiments"
 			@subtitle={{SUBTITLES.showExperiments}}
 		/>
-		<SelectRow
-			@draft={{@draft}}
-			@id="drawer.startPage"
+		<GoRow
 			@title="Start page"
 			@subtitle={{SUBTITLES.startPage}}
-			@options={{START_PAGES}}
+			@detail={{this.startPageName}}
+			@onClick={{this.startPagePicker}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}

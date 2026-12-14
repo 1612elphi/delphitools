@@ -4,17 +4,10 @@ import { on } from '@ember/modifier';
 import { service } from '@ember/service';
 import { htmlSafe } from '@ember/template';
 import { guidFor } from '@ember/object/internals';
-import { HERO_ART_IDS } from 'delphitools-v2/lib/hero-art';
 import { THEMES, type ThemeId } from 'delphitools-v2/lib/themes';
 import type ThemeService from 'delphitools-v2/services/theme';
-import TapePicker from '../tape-picker';
-import {
-	GoRow,
-	SegmentRow,
-	SelectRow,
-	SwitchRow,
-	type SectionSignature,
-} from '../rows';
+import { HERO_CHOICES, HeroArtPicker, TapePicker, labelOf } from '../pickers';
+import { GoRow, SegmentRow, SwitchRow, type SectionSignature } from '../rows';
 
 const SUBTITLES = {
 	mode: 'Set display mode to light, dark or follow the system style',
@@ -40,11 +33,6 @@ const BACKDROPS = [
 	{ value: 'none', label: 'Paper' },
 	{ value: 'sage', label: 'Sage' },
 	{ value: 'tape', label: 'Tape' },
-];
-
-const HERO_ART = [
-	{ value: 'random', label: 'Shuffle' },
-	...HERO_ART_IDS.map((id) => ({ value: id, label: id })),
 ];
 
 const MONO = [
@@ -91,6 +79,21 @@ export default class AppearanceSection extends Component<SectionSignature> {
 
 	pickTheme = (id: ThemeId) =>
 		this.args.draft.set('appearance.theme', id);
+
+	get heroArtName(): string {
+		return (
+			labelOf(
+				HERO_CHOICES,
+				this.args.draft.get('appearance.heroArt'),
+			) ?? ''
+		);
+	}
+
+	heroArtPicker = () =>
+		this.args.push?.({
+			title: 'Hero art',
+			component: HeroArtPicker,
+		});
 
 	<template>
 		<SegmentRow
@@ -147,12 +150,11 @@ export default class AppearanceSection extends Component<SectionSignature> {
 			@detail={{this.tapeName}}
 			@onClick={{this.tapes}}
 		/>
-		<SelectRow
-			@draft={{@draft}}
-			@id="appearance.heroArt"
+		<GoRow
 			@title="Hero art"
 			@subtitle={{SUBTITLES.heroArt}}
-			@options={{HERO_ART}}
+			@detail={{this.heroArtName}}
+			@onClick={{this.heroArtPicker}}
 		/>
 		<SwitchRow
 			@draft={{@draft}}
