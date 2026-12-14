@@ -1,5 +1,11 @@
 import type { ColourNotation } from 'delphitools-v2/lib/colour-notation';
 import type { GuidesPref } from 'delphitools-v2/lib/substrata/guides-pref';
+import type {
+	CornerDotType,
+	CornerSquareType,
+	DotType,
+} from 'delphitools-v2/components/tools/qr-genny/qr';
+import { LANGUAGES } from 'delphitools-v2/lib/transcribe';
 import {
 	DEFAULT_THEME,
 	isThemeId,
@@ -61,8 +67,8 @@ const list = (max = 500) =>
 	);
 
 // 'auto' keeps each notation's own decimal count
-const precision = (max: number) =>
-	def<'auto' | number>('auto', (v) => v === 'auto' || isInt(v, 0, max));
+const precision = (min: number, max: number) =>
+	def<'auto' | number>('auto', (v) => v === 'auto' || isInt(v, min, max));
 
 export const COLOUR_NOTATION_IDS = [
 	'hex',
@@ -83,6 +89,44 @@ export interface SavedPalette {
 	name: string;
 	colours: string[];
 }
+
+// qr.ts has the unions only; a missing member fails the type check
+const allOf =
+	<U extends string>() =>
+	<const L extends readonly U[]>(
+		list: L &
+			([Exclude<U, L[number]>] extends [never]
+				? unknown
+				: never),
+	): readonly string[] =>
+		list;
+
+const QR_DOTS = allOf<DotType>()([
+	'square',
+	'rounded',
+	'dots',
+	'classy',
+	'classy-rounded',
+	'extra-rounded',
+	'diamond',
+	'cushion',
+]);
+const QR_EYES = allOf<CornerSquareType>()([
+	'square',
+	'dot',
+	'extra-rounded',
+	'leaf',
+	'shield',
+	'diamond',
+]);
+const QR_PUPILS = allOf<CornerDotType>()([
+	'square',
+	'dot',
+	'rounded',
+	'diamond',
+	'leaf',
+	'cushion',
+]);
 
 export interface QrStyle {
 	dotType: string;
@@ -160,7 +204,7 @@ export const SCHEMA = {
 	'colour.names': bool(true),
 	'colour.hexCase': choice(['lower', 'upper'], 'lower'),
 	'colour.hexHash': bool(true),
-	'colour.precision': precision(6),
+	'colour.precision': precision(0, 6),
 	'colour.savedPalettes': def<readonly SavedPalette[]>(
 		[],
 		(v) =>
@@ -206,9 +250,19 @@ export const SCHEMA = {
 		'reasonable',
 	),
 	// '' detects the language
-	'tools.whisperLanguage': text('', 16),
+	'tools.whisperLanguage': def<string>(
+		'',
+		(v) => v === '' || LANGUAGES.some((l) => l.code === v),
+	),
 	'tools.subtitleFormat': choice(['srt', 'vtt'], 'srt'),
-	'tools.bgRemovalModel': text('briaai/RMBG-1.4', 100),
+	// birefnet buffer limit
+	'tools.bgRemovalModel': def<string>(
+		'briaai/RMBG-1.4',
+		(v) =>
+			typeof v === 'string' &&
+			v.length <= 100 &&
+			/^[\w.-]+\/[\w.-]+$/.test(v),
+	),
 	'tools.forceWasm': bool(false),
 	'tools.commentAuthor': text(''),
 	'tools.substrataGuides': def<GuidesPref>(
@@ -235,11 +289,15 @@ export const SCHEMA = {
 				dotType: 'string',
 				cornerSquareType: 'string',
 				cornerDotType: 'string',
-			}),
+			}) &&
+			QR_DOTS.includes((v as QrStyle).dotType) &&
+			QR_EYES.includes((v as QrStyle).cornerSquareType) &&
+			QR_PUPILS.includes((v as QrStyle).cornerDotType),
 	),
 	'tools.largeTypeTheme': int(0, 0, 99),
 	'tools.angleUnit': choice(['deg', 'rad'], 'deg'),
-	'tools.calculatorPrecision': precision(17),
+	// significant figures
+	'tools.calculatorPrecision': precision(1, 17),
 	'tools.timecodeFps': choice(
 		[
 			'23.976',

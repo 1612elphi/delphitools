@@ -104,6 +104,43 @@ module('Unit | settings | schema', function () {
 		);
 	});
 
+	test('tool settings reject values the tools cannot use', function (assert) {
+		const calc = SCHEMA['tools.calculatorPrecision'];
+		assert.true(calc.valid('auto'));
+		assert.true(calc.valid(1));
+		assert.true(calc.valid(17));
+		assert.false(calc.valid(0));
+		assert.false(calc.valid(18));
+		assert.true(SCHEMA['colour.precision'].valid(0));
+
+		const model = SCHEMA['tools.bgRemovalModel'];
+		assert.true(model.valid('briaai/RMBG-1.4'));
+		assert.true(model.valid('onnx-community/BiRefNet_lite'));
+		assert.false(model.valid(''));
+		assert.false(model.valid('RMBG-1.4'));
+		assert.false(model.valid('a/b/c'));
+		assert.false(model.valid('https://x.test/a'));
+
+		const qr = SCHEMA['tools.qrStyle'];
+		const style = {
+			dotType: 'classy-rounded',
+			cornerSquareType: 'shield',
+			cornerDotType: 'cushion',
+		};
+		assert.true(qr.valid(style));
+		assert.false(qr.valid({ ...style, dotType: 'nonsense' }));
+		assert.false(
+			qr.valid({ ...style, cornerSquareType: 'cushion' }),
+		);
+		assert.false(qr.valid({ ...style, cornerDotType: 'shield' }));
+
+		const language = SCHEMA['tools.whisperLanguage'];
+		assert.true(language.valid(''));
+		assert.true(language.valid('de'));
+		assert.false(language.valid('xx'));
+		assert.false(language.valid(3));
+	});
+
 	test('non-objects validate to nothing', function (assert) {
 		assert.deepEqual(validate(null).values, {});
 		assert.deepEqual(validate(['appearance.mode']).values, {});
