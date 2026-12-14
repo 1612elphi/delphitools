@@ -18,3 +18,16 @@ function setupTest(hooks: NestedHooks, options?: SetupTestOptions) {
 }
 
 export { setupApplicationTest, setupRenderingTest, setupTest };
+
+/** sets ls-allowed for the real localStorage; the prior value comes back after */
+export function allowLocalStorage(hooks: NestedHooks) {
+	let prior: string | null = null;
+	hooks.beforeEach(() => {
+		prior = localStorage.getItem('ls-allowed');
+		localStorage.setItem('ls-allowed', 'true');
+	});
+	hooks.afterEach(() => {
+		if (prior === null) localStorage.removeItem('ls-allowed');
+		else localStorage.setItem('ls-allowed', prior);
+	});
+}

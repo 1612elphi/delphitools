@@ -10,13 +10,17 @@ import {
 	parseImport,
 	storageUsage,
 } from 'delphitools-v2/lib/settings/storage';
+import { ALLOWED_KEY } from 'delphitools-v2/lib/local-storage';
 import {
+	disableStorage,
+	enableStorage,
 	exportSettings,
 	getSetting,
 	importSettings,
 	onStorage,
 	resetSetting,
 	setSetting,
+	settingsAllowed,
 	settingsAvailable,
 	subscribeSettings,
 	useStorageForTests,
@@ -43,6 +47,12 @@ class MemoryStorage implements Storage {
 	clear() {
 		this.map.clear();
 	}
+}
+
+function allowedStorage(): MemoryStorage {
+	const storage = new MemoryStorage();
+	storage.setItem(ALLOWED_KEY, 'true');
+	return storage;
 }
 
 const stored = (storage: Storage) =>
@@ -258,7 +268,7 @@ module('Unit | settings | store', function (hooks) {
 	let storage: MemoryStorage;
 
 	hooks.beforeEach(function () {
-		storage = new MemoryStorage();
+		storage = allowedStorage();
 		useStorageForTests(storage);
 	});
 	hooks.afterEach(function () {
@@ -386,15 +396,19 @@ module('Unit | settings | store', function (hooks) {
 		assert.deepEqual(seen, []);
 	});
 
-	test('a storage clear in another tab resets to defaults', function (assert) {
+	test('a storage clear in another tab stops writes, keeps this visit', function (assert) {
 		setSetting('appearance.mode', 'dark');
+		storage.clear();
 		onStorage(
 			new StorageEvent('storage', {
 				key: null,
 				newValue: null,
 			}),
 		);
-		assert.strictEqual(getSetting('appearance.mode'), 'system');
+		assert.false(settingsAllowed());
+		assert.strictEqual(getSetting('appearance.mode'), 'dark');
+		setSetting('appearance.mode', 'light');
+		assert.strictEqual(storage.length, 0);
 	});
 
 	test('autotracking is per id', function (assert) {
@@ -415,13 +429,157 @@ module('Unit | settings | store', function (hooks) {
 	test('unavailable storage: in-memory values, available is false', function (assert) {
 		useStorageForTests(null);
 		assert.false(settingsAvailable());
+		assert.false(settingsAllowed());
+		assert.false(enableStorage());
 		setSetting('appearance.mode', 'light');
 		assert.strictEqual(getSetting('appearance.mode'), 'light');
-		assert.strictEqual(storage.length, 0);
+		assert.strictEqual(storage.getItem(STORAGE_KEY), null);
 	});
 
 	test('available with a working storage', function (assert) {
 		assert.true(settingsAvailable());
+	});
+});
+
+module('Unit | settings | storage gate', function (hooks) {
+	let storage: MemoryStorage;
+	const snapshot = () => Object.fromEntries(storage.map);
+
+	hooks.beforeEach(function () {
+		storage = new MemoryStorage();
+		storage.setItem(
+			STORAGE_KEY,
+			JSON.stringify({
+				v: 1,
+				values: { 'appearance.mode': 'dark' },
+			}),
+		);
+		storage.setItem('paperSizeUnit', '2');
+	});
+	hooks.afterEach(function () {
+		useStorageForTests(undefined);
+	});
+
+	for (const flag of [null, 'false', 'TRUE']) {
+		test(`ls-allowed ${flag}: nothing read, written or migrated`, function (assert) {
+			if (flag !== null) storage.setItem(ALLOWED_KEY, flag);
+			const before = snapshot();
+			useStorageForTests(storage);
+			assert.true(settingsAvailable());
+			assert.false(settingsAllowed());
+			assert.strictEqual(
+				getSetting('appearance.mode'),
+				'system',
+			);
+			assert.strictEqual(getSetting('output.units'), 'mm');
+			setSetting('colour.notation', 'rgb');
+			resetSetting('appearance.mode');
+			assert.strictEqual(
+				getSetting('colour.notation'),
+				'rgb',
+			);
+			assert.deepEqual(snapshot(), before);
+		});
+	}
+
+	test('enable merges this visit over stored values and migrates legacy keys', function (assert) {
+		useStorageForTests(storage);
+		setSetting('colour.notation', 'rgb');
+		setSetting('appearance.mode', 'light');
+		const seen: string[][] = [];
+		const off = subscribeSettings((ids) => seen.push(ids));
+		assert.true(enableStorage());
+		off();
+		assert.true(settingsAllowed());
+		assert.strictEqual(storage.getItem(ALLOWED_KEY), 'true');
+		assert.deepEqual(stored(storage)?.values, {
+			'appearance.mode': 'light',
+			'colour.notation': 'rgb',
+			'output.units': 'eighths',
+		});
+		assert.strictEqual(storage.getItem('paperSizeUnit'), null);
+		assert.deepEqual(seen, [['output.units']]);
+		setSetting('colour.notation', 'hsl');
+		assert.strictEqual(
+			stored(storage)?.values['colour.notation'],
+			'hsl',
+		);
+	});
+
+	test('disable stops writes and keeps stored data', function (assert) {
+		storage.setItem(ALLOWED_KEY, 'true');
+		useStorageForTests(storage);
+		assert.strictEqual(getSetting('appearance.mode'), 'dark');
+		disableStorage();
+		assert.false(settingsAllowed());
+		assert.strictEqual(storage.getItem(ALLOWED_KEY), 'false');
+		setSetting('appearance.mode', 'light');
+		assert.strictEqual(getSetting('appearance.mode'), 'light');
+		assert.strictEqual(
+			stored(storage)?.values['appearance.mode'],
+			'dark',
+		);
+	});
+
+	test('a refused write: enable reports false', function (assert) {
+		useStorageForTests(storage);
+		storage.setItem = () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		};
+		assert.false(enableStorage());
+		assert.false(settingsAllowed());
+	});
+
+	test('enabling in another tab takes effect here', function (assert) {
+		useStorageForTests(storage);
+		setSetting('colour.notation', 'rgb');
+		const next = JSON.stringify({
+			v: 1,
+			values: { 'colour.notation': 'lab' },
+		});
+		onStorage(
+			new StorageEvent('storage', {
+				key: STORAGE_KEY,
+				newValue: next,
+			}),
+		);
+		assert.strictEqual(
+			getSetting('colour.notation'),
+			'rgb',
+			'dt:settings events ignored while not allowed',
+		);
+		storage.setItem(ALLOWED_KEY, 'true');
+		onStorage(
+			new StorageEvent('storage', {
+				key: ALLOWED_KEY,
+				newValue: 'true',
+			}),
+		);
+		assert.true(settingsAllowed());
+		assert.strictEqual(getSetting('appearance.mode'), 'dark');
+		assert.strictEqual(getSetting('output.units'), 'eighths');
+		assert.strictEqual(
+			stored(storage)?.values['colour.notation'],
+			'rgb',
+		);
+		storage.setItem(ALLOWED_KEY, 'false');
+		onStorage(
+			new StorageEvent('storage', {
+				key: ALLOWED_KEY,
+				newValue: 'false',
+			}),
+		);
+		assert.false(settingsAllowed());
+	});
+
+	test('allowed is autotracked', function (assert) {
+		useStorageForTests(storage);
+		const cache = createCache(() => settingsAllowed());
+		assert.false(getValue(cache));
+		enableStorage();
+		assert.true(getValue(cache));
+		disableStorage();
+		assert.false(getValue(cache));
 	});
 });
 
@@ -462,7 +620,7 @@ module('Unit | Service | settings', function (hooks) {
 	setupTest(hooks);
 
 	hooks.beforeEach(function () {
-		useStorageForTests(new MemoryStorage());
+		useStorageForTests(allowedStorage());
 	});
 	hooks.afterEach(function () {
 		useStorageForTests(undefined);
@@ -475,6 +633,10 @@ module('Unit | Service | settings', function (hooks) {
 			}
 		).owner.lookup('service:settings');
 		assert.true(settings.available);
+		assert.true(settings.allowed);
+		settings.disable();
+		assert.false(settings.allowed);
+		assert.true(settings.enable());
 		settings.set('output.units', 'px');
 		const units: 'mm' | 'in' | 'eighths' | 'pt' | 'px' =
 			settings.get('output.units');

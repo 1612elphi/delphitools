@@ -69,20 +69,6 @@ export const DOCUMENT_PREFIXES = ['substrata:layout:', INPUT_PREFIX];
 /** dexie database names: flow-store.ts, errata/write/library.ts, substrata/db.ts */
 export const DATABASES = ['flow', 'errata', 'substrata'];
 
-/** null when localStorage is missing, disabled or throws (Safari private mode) */
-export function probeStorage(): Storage | null {
-	try {
-		const storage = globalThis.localStorage;
-		if (!storage) return null;
-		const probe = `${STORAGE_KEY}:probe`;
-		storage.setItem(probe, '1');
-		storage.removeItem(probe);
-		return storage;
-	} catch {
-		return null;
-	}
-}
-
 export function parseStored(text: string | null): SettingValues {
 	if (!text) return {};
 	try {

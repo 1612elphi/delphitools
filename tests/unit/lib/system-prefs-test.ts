@@ -1,3 +1,4 @@
+import { ALLOWED_KEY } from 'delphitools-v2/lib/local-storage';
 import { module, test } from 'qunit';
 import {
 	setSetting,
@@ -32,7 +33,9 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 
 module('Unit | lib | system prefs', function (hooks) {
 	hooks.beforeEach(function () {
-		useStorageForTests(new MemoryStorage());
+		const storage = new MemoryStorage();
+		storage.setItem(ALLOWED_KEY, 'true');
+		useStorageForTests(storage);
 	});
 	hooks.afterEach(function () {
 		useStorageForTests(undefined);

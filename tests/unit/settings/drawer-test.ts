@@ -1,3 +1,4 @@
+import { ALLOWED_KEY } from 'delphitools-v2/lib/local-storage';
 import { module, test } from 'qunit';
 import {
 	addFavourite,
@@ -46,7 +47,9 @@ class MemoryStorage implements Storage {
 
 module('Unit | settings | drawer', function (hooks) {
 	hooks.beforeEach(function () {
-		useStorageForTests(new MemoryStorage());
+		const storage = new MemoryStorage();
+		storage.setItem(ALLOWED_KEY, 'true');
+		useStorageForTests(storage);
 	});
 	hooks.afterEach(function () {
 		useStorageForTests(undefined);

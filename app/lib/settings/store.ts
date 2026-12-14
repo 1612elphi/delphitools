@@ -1,4 +1,9 @@
-import { TrackedMap } from 'tracked-built-ins';
+import { TrackedMap, TrackedObject } from 'tracked-built-ins';
+import {
+	ALLOWED_KEY,
+	browserStorage,
+	storageAllowed,
+} from 'delphitools-v2/lib/local-storage';
 import {
 	SCHEMA,
 	SETTING_IDS,
@@ -12,7 +17,6 @@ import {
 	migrateLegacy,
 	parseImport,
 	parseStored,
-	probeStorage,
 	serialise,
 	storageUsage,
 	writeValues,
@@ -23,19 +27,25 @@ type Listener = (ids: SettingId[]) => void;
 
 let storage: Storage | null = null;
 let values: SettingValues | null = null;
+const gate = new TrackedObject({ allowed: false });
 const versions = new TrackedMap<SettingId, number>();
 const listeners = new Set<Listener>();
 let listening = false;
 
+function open(next: Storage | null): SettingValues {
+	storage = next;
+	gate.allowed = storageAllowed(next);
+	values = gate.allowed && next ? migrateLegacy(next) : {};
+	return values;
+}
+
 function load(): SettingValues {
 	if (values) return values;
-	storage = probeStorage();
-	values = storage ? migrateLegacy(storage) : {};
 	if (!listening && typeof window !== 'undefined') {
 		listening = true;
 		window.addEventListener('storage', onStorage);
 	}
-	return values;
+	return open(browserStorage());
 }
 
 function changed(ids: SettingId[]): void {
@@ -53,16 +63,35 @@ function diff(prev: SettingValues, next: SettingValues): SettingId[] {
 function replace(next: SettingValues): void {
 	const prev = load();
 	values = next;
-	if (storage) writeValues(storage, next);
+	if (storage && gate.allowed) writeValues(storage, next);
 	changed(diff(prev, next));
 }
 
-/** another tab wrote dt:settings, or cleared storage (key null) */
+/** stored values with legacy keys migrated, overridden by this visit's */
+function adopt(memory: SettingValues): void {
+	gate.allowed = true;
+	replace({ ...migrateLegacy(storage!), ...memory });
+}
+
+/** another tab wrote dt:settings or ls-allowed, or cleared storage (key null) */
 export function onStorage(event: StorageEvent): void {
-	if (event.key !== null && event.key !== STORAGE_KEY) return;
+	if (
+		event.key !== null &&
+		event.key !== STORAGE_KEY &&
+		event.key !== ALLOWED_KEY
+	)
+		return;
 	if (event.storageArea && storage && event.storageArea !== storage)
 		return;
 	const prev = load();
+	if (event.key !== STORAGE_KEY) {
+		const allowed = event.newValue === 'true';
+		if (allowed === gate.allowed || !storage) return;
+		if (allowed) adopt(prev);
+		else gate.allowed = false;
+		return;
+	}
+	if (!gate.allowed) return;
 	values = parseStored(event.newValue);
 	changed(diff(prev, values));
 }
@@ -99,9 +128,41 @@ export function subscribeSettings(listener: Listener): () => void {
 	};
 }
 
+/** the browser lets the app use localStorage */
 export function settingsAvailable(): boolean {
 	load();
 	return storage !== null;
+}
+
+/** autotracked; false until the person enables storage */
+export function settingsAllowed(): boolean {
+	load();
+	return gate.allowed;
+}
+
+/** false when the browser refuses the write */
+export function enableStorage(): boolean {
+	const memory = load();
+	if (!storage) return false;
+	if (gate.allowed) return true;
+	try {
+		storage.setItem(ALLOWED_KEY, 'true');
+	} catch {
+		return false;
+	}
+	adopt(memory);
+	return true;
+}
+
+/** stored data stays; nothing is read or written until enabled again */
+export function disableStorage(): void {
+	load();
+	gate.allowed = false;
+	try {
+		storage?.setItem(ALLOWED_KEY, 'false');
+	} catch {
+		// the key stays as it was; this visit still stops writing
+	}
 }
 
 export function exportSettings(): string {
@@ -120,22 +181,19 @@ export function importSettings(text: string): {
 
 export async function clearEverything(): Promise<void> {
 	const prev = load();
-	await clearStored(storage);
+	await clearStored(gate.allowed ? storage : null);
 	values = {};
 	changed(diff(prev, values));
 }
 
 export function settingsUsage(): Promise<StorageUsage> {
 	load();
-	return storageUsage(storage);
+	return storageUsage(gate.allowed ? storage : null);
 }
 
 /** tests: swap the backing storage (null = unavailable) and drop the cache */
 export function useStorageForTests(next: Storage | null | undefined): void {
 	values = null;
 	load();
-	if (next !== undefined) {
-		storage = next;
-		values = next ? migrateLegacy(next) : {};
-	}
+	if (next !== undefined) open(next);
 }
