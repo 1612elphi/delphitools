@@ -1,3 +1,4 @@
+import type { SettingValue } from 'delphitools-v2/lib/settings/schema';
 import type { Rect, Size } from 'delphicanon/lib/dimension-line';
 
 /** Red, green and blue, 0 to 255. */
@@ -204,6 +205,14 @@ export function average(image: Picture): Bytes {
 	];
 }
 
-export function fileName(stem: string, width: number, height: number) {
-	return `${stem}-matte-${width}x${height}.png`;
+// a runtime import of output-prefs pulls the settings store into matte-worker
+export function fileName(
+	stem: string,
+	width: number,
+	height: number,
+	mode: SettingValue<'output.fileNames'> = 'suffix',
+) {
+	return mode === 'original'
+		? `${stem}.png`
+		: `${stem}-matte-${width}x${height}.png`;
 }

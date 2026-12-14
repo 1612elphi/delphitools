@@ -17,6 +17,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Source from 'delphitools-v2/components/tools/text-tool/source';
 import { downloadText } from 'delphitools-v2/lib/download';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import type { Config } from 'svgo/browser';
@@ -277,9 +278,14 @@ export default class SvgOptimiserTool extends Component {
 	};
 
 	download = () => {
-		const filename = this.fileName
-			? this.fileName.replace('.svg', '-optimised.svg')
-			: 'optimised.svg';
+		const filename = !this.fileName
+			? 'optimised.svg'
+			: getSetting('output.fileNames') === 'original'
+				? this.fileName
+				: this.fileName.replace(
+						'.svg',
+						'-optimised.svg',
+					);
 		downloadText(this.output, filename, 'image/svg+xml');
 	};
 

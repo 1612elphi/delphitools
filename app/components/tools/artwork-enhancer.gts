@@ -21,6 +21,7 @@ import { stem } from 'delphicanon/lib/files';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Slot from 'delphitools-v2/components/tools/media/slot';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
@@ -445,7 +446,11 @@ export default class ArtworkEnhancer extends Component {
 		if (this.result)
 			downloadBlob(
 				this.result,
-				`${this.fileName || 'artwork'}-enhanced.png`,
+				outputFileName(
+					this.fileName || 'artwork',
+					'enhanced',
+					'png',
+				),
 			);
 	};
 

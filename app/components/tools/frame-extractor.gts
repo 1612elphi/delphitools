@@ -16,6 +16,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { formatFps } from 'delphitools-v2/lib/media-probe';
 import { formatTimestamp } from 'delphitools-v2/lib/subtitles';
@@ -174,7 +175,7 @@ export default class FrameExtractor extends Component {
 	}
 
 	get sheetName() {
-		return `${this.baseName}-contact-sheet.png`;
+		return outputFileName(this.baseName, 'contact-sheet', 'png');
 	}
 
 	get sheetRow() {
@@ -280,7 +281,7 @@ export default class FrameExtractor extends Component {
 		}));
 
 	get zipName() {
-		return `${this.baseName}-frames.zip`;
+		return outputFileName(this.baseName, 'frames', 'zip');
 	}
 
 	setSheetCount = (value: number) => {

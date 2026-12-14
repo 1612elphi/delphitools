@@ -24,6 +24,7 @@ import { stem } from 'delphicanon/lib/files';
 import { springEasing } from 'delphicanon/lib/motion';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import {
@@ -313,6 +314,7 @@ export default class MatteGenny extends Component {
 						this.source.stem,
 						this.width,
 						this.height,
+						getSetting('output.fileNames'),
 					),
 				);
 			return;

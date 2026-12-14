@@ -21,6 +21,7 @@ import Fresh from 'delphitools-v2/components/substrata/panels/inspector/fresh';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { MM_TO_POINTS } from 'delphitools-v2/lib/imposition';
 import { paperSizeFor } from 'delphitools-v2/lib/paper-sizes';
@@ -585,7 +586,11 @@ export default class PdfRotateCrop extends Component {
 				blob: new Blob([new Uint8Array(saved)], {
 					type: 'application/pdf',
 				}),
-				name: `${this.baseName}-rotate-crop.pdf`,
+				name: outputFileName(
+					this.baseName,
+					'rotate-crop',
+					'pdf',
+				),
 			};
 		} catch {
 			if (token === this.#token) this.failed = true;

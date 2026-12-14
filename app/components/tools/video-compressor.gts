@@ -15,6 +15,7 @@ import CanonTiles from 'delphicanon/components/canon-tiles';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { VideoIntake } from 'delphitools-v2/lib/video';
 import { VIDEO_ACCEPT, acceptAttr } from 'delphitools-v2/lib/tools';
 import { type VideoProbe } from 'delphitools-v2/lib/media-probe';
@@ -420,7 +421,11 @@ export default class VideoCompressor extends Component {
 	get fileName() {
 		return this.outcome?.kept
 			? this.intake.fileName
-			: `${this.intake.baseName || 'video'}-compressed.mp4`;
+			: outputFileName(
+					this.intake.baseName || 'video',
+					'compressed',
+					'mp4',
+				);
 	}
 
 	get resultRow() {

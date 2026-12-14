@@ -15,6 +15,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { VideoIntake } from 'delphitools-v2/lib/video';
 import { VIDEO_ACCEPT, acceptAttr } from 'delphitools-v2/lib/tools';
@@ -212,7 +213,11 @@ export default class VideoTrimmer extends Component {
 	get fileName() {
 		const r = this.result;
 		if (!r) return '';
-		return `${this.baseName}-${tc(r.start).replace(/[:.]/g, '-')}.${r.ext}`;
+		return outputFileName(
+			this.baseName,
+			tc(r.start).replace(/[:.]/g, '-'),
+			r.ext,
+		);
 	}
 
 	get resultRow() {

@@ -22,6 +22,7 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import Drop from 'delphitools-v2/components/tools/media/drop';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import {
@@ -360,7 +361,11 @@ export default class ImageDiff extends Component {
 		if (blob)
 			downloadBlob(
 				blob,
-				`${this.a?.stem ?? 'image'}-diff.png`,
+				outputFileName(
+					this.a?.stem ?? 'image',
+					'diff',
+					'png',
+				),
 			);
 	};
 

@@ -23,6 +23,7 @@ import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { whole } from 'delphitools-v2/lib/crop-rect';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import Drop from 'delphitools-v2/components/tools/media/drop';
@@ -333,7 +334,11 @@ export default class ImageClipper extends Component {
 			if (blob)
 				downloadBlob(
 					blob,
-					`${source.stem}-clipped.png`,
+					outputFileName(
+						source.stem,
+						'clipped',
+						'png',
+					),
 				);
 			else this.failure = ENCODE_FAILED;
 		} finally {

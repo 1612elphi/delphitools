@@ -20,9 +20,11 @@ import CanonSplit from 'delphicanon/components/canon-split';
 import CanonStatus from 'delphicanon/components/canon-status';
 import CanonTiles from 'delphicanon/components/canon-tiles';
 import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
+import { stem } from 'delphicanon/lib/files';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
 	alphaMask,
@@ -561,7 +563,13 @@ export default class BackgroundRemover extends Component {
 
 	download = async () => {
 		const blob = await this.#export();
-		if (blob) downloadBlob(blob, 'background-removed.png');
+		if (!blob) return;
+		downloadBlob(
+			blob,
+			getSetting('output.fileNames') === 'original'
+				? `${stem(this.sourceName)}.png`
+				: 'background-removed.png',
+		);
 	};
 
 	<template>

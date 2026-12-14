@@ -21,6 +21,7 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import {
 	MAX_SIZES,
 	compressPdf,
@@ -103,7 +104,11 @@ export default class PdfCompressor extends Component {
 	}
 
 	get fileName() {
-		return `${(this.file?.name ?? '').replace(/\.pdf$/i, '')}-small.pdf`;
+		return outputFileName(
+			(this.file?.name ?? '').replace(/\.pdf$/i, ''),
+			'small',
+			'pdf',
+		);
 	}
 
 	get resultRow() {

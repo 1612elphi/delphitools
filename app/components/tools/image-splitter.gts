@@ -24,6 +24,7 @@ import { springEasing } from 'delphicanon/lib/motion';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import {
 	downloadIcon,
 	passAlong,
@@ -154,7 +155,11 @@ export default class ImageSplitter extends Component {
 	}
 
 	get zipName() {
-		return `${this.source?.stem ?? 'image'}-tiles.zip`;
+		return outputFileName(
+			this.source?.stem ?? 'image',
+			'tiles',
+			'zip',
+		);
 	}
 
 	keepInput = modifier((input: HTMLInputElement) => {

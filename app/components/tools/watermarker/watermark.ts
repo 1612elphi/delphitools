@@ -1,3 +1,5 @@
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
+
 export type Position =
 	'tl' | 'tc' | 'tr' | 'ml' | 'mc' | 'mr' | 'bl' | 'bc' | 'br' | 'random';
 
@@ -214,4 +216,5 @@ export function marks(spec: WatermarkSpec) {
 }
 
 /** `<stem>-watermarked.png`, the web tool's name. */
-export const fileName = (stem: string) => `${stem || 'image'}-watermarked.png`;
+export const fileName = (stem: string) =>
+	outputFileName(stem || 'image', 'watermarked', 'png');

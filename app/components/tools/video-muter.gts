@@ -13,6 +13,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { VideoIntake } from 'delphitools-v2/lib/video';
 import { VIDEO_ACCEPT, acceptAttr } from 'delphitools-v2/lib/tools';
@@ -174,7 +175,11 @@ export default class VideoMuter extends Component {
 
 	get fileName() {
 		return this.result
-			? `${this.baseName}-muted.${this.result.ext}`
+			? outputFileName(
+					this.baseName,
+					'muted',
+					this.result.ext,
+				)
 			: '';
 	}
 

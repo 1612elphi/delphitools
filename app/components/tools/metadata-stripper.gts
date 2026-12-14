@@ -16,6 +16,7 @@ import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import {
 	parseMetadata,
 	stripMetadata,
@@ -159,7 +160,7 @@ export default class MetadataStripper extends Component {
 					: dot > 0
 						? this.fileName.slice(dot + 1)
 						: 'png';
-		return `${base || 'image'}-cleaned.${ext}`;
+		return outputFileName(base || 'image', 'cleaned', ext);
 	}
 
 	readFile = (file: File) => void this.#load(file);

@@ -15,6 +15,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import {
 	applyFades,
@@ -217,7 +218,11 @@ export default class AudioTrimmer extends Component {
 	}
 
 	get fileName() {
-		return `${this.intake.baseName || 'audio'}-trimmed.wav`;
+		return outputFileName(
+			this.intake.baseName || 'audio',
+			'trimmed',
+			'wav',
+		);
 	}
 
 	get resultRow() {

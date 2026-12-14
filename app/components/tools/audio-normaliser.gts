@@ -15,6 +15,7 @@ import CanonTiles from 'delphicanon/components/canon-tiles';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import {
 	AudioIntake,
@@ -161,7 +162,7 @@ export default class AudioNormaliser extends Component {
 	}
 
 	get fileName() {
-		return `${this.baseName}-normalised.wav`;
+		return outputFileName(this.baseName, 'normalised', 'wav');
 	}
 
 	get resultRow() {

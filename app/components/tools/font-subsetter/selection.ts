@@ -1,3 +1,5 @@
+import type { SettingValue } from 'delphitools-v2/lib/settings/schema';
+
 export type Range = [number, number];
 
 export const LAST_CODE = 0x10ffff;
@@ -136,8 +138,16 @@ export function blockedFormats(cff: boolean): number[] {
 	return cff ? [2] : [];
 }
 
-export function subsetName(fileName: string, format: Format): string {
-	return `${fileName.replace(/\.(ttf|otf|woff2?)$/i, '')}-subset.${format.ext}`;
+// a runtime import of output-prefs pulls the settings store into subset.worker
+export function subsetName(
+	fileName: string,
+	format: Format,
+	mode: SettingValue<'output.fileNames'> = 'suffix',
+): string {
+	const stem = fileName.replace(/\.(ttf|otf|woff2?)$/i, '');
+	return mode === 'original'
+		? `${stem}.${format.ext}`
+		: `${stem}-subset.${format.ext}`;
 }
 
 export function fontFaceCss(face: {

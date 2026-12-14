@@ -20,6 +20,7 @@ import { springEasing } from 'delphicanon/lib/motion';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import {
 	ASPECTS,
@@ -304,7 +305,11 @@ export default class ImageDeskewer extends Component {
 			if (blob)
 				downloadBlob(
 					blob,
-					`${source.stem}-deskewed.png`,
+					outputFileName(
+						source.stem,
+						'deskewed',
+						'png',
+					),
 				);
 		} finally {
 			this.exporting = false;

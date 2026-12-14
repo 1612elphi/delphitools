@@ -34,6 +34,7 @@ import Slot from 'delphitools-v2/components/tools/media/slot';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import type { DitherAlgorithm } from 'delphitools-v2/lib/dither';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
@@ -250,7 +251,7 @@ export default class RisoSeparator extends Component {
 				new Blob([data.zip], {
 					type: 'application/zip',
 				}),
-				`${this.source.stem}-riso.zip`,
+				outputFileName(this.source.stem, 'riso', 'zip'),
 			);
 		} else if (data.type === 'previews') {
 			// a newer run brings its own

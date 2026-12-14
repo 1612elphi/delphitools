@@ -1,3 +1,5 @@
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
+
 export interface Size {
 	width: number;
 	height: number;
@@ -178,4 +180,4 @@ export const fileName = (
 	stem: string,
 	platform: CropPlatform,
 	ratio: CropRatio,
-) => `${stem}-${platform.id}-${ratio.label}.png`;
+) => outputFileName(stem, `${platform.id}-${ratio.label}`, 'png');

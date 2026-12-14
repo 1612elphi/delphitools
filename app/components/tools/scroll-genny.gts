@@ -27,6 +27,7 @@ import { springEasing } from 'delphicanon/lib/motion';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import type { NamedBlob } from 'delphitools-v2/lib/zip-files';
 import { passAlong } from 'delphitools-v2/lib/flow-hooks';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
@@ -189,7 +190,11 @@ export default class ScrollGenny extends Component {
 	}
 
 	get zipName() {
-		return `${this.source?.stem ?? 'image'}-scroll.zip`;
+		return outputFileName(
+			this.source?.stem ?? 'image',
+			'scroll',
+			'zip',
+		);
 	}
 
 	get exportDisabled() {

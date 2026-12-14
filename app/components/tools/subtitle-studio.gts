@@ -48,6 +48,7 @@ import {
 import Picture from 'delphitools-v2/components/tools/subtitle-studio/picture';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import { downloadUrl } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import {
 	analyzeMedia,
@@ -371,7 +372,11 @@ export default class SubtitleStudioTool extends Component {
 	}
 
 	get fileName() {
-		return `${this.baseName}-subtitled.${this.resultExt}`;
+		return outputFileName(
+			this.baseName,
+			'subtitled',
+			this.resultExt,
+		);
 	}
 
 	get resultRow() {

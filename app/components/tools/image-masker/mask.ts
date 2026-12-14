@@ -1,3 +1,4 @@
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { fitPlacement } from 'delphitools-v2/lib/pdf-pages';
 import { keptRect } from 'delphitools-v2/components/tools/image-clipper/engine';
 import {
@@ -204,4 +205,4 @@ export function inFamily(shape: MaskShape, index: number): MaskShape {
 }
 
 export const fileName = (stem: string | undefined, cut: string) =>
-	`${stem || 'mask'}-${cut}.png`;
+	outputFileName(stem || 'mask', cut, 'png');

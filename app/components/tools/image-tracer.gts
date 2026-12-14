@@ -28,6 +28,7 @@ import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadText } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
 import { formatBytes } from 'delphitools-v2/lib/image-compress';
 import filePaste from 'delphitools-v2/modifiers/file-paste';
@@ -569,7 +570,7 @@ export default class ImageTracer extends Component {
 		if (!this.trace || !this.source) return;
 		downloadText(
 			this.trace.svg,
-			`${this.source.stem}-traced.svg`,
+			outputFileName(this.source.stem, 'traced', 'svg'),
 			'image/svg+xml',
 		);
 	};

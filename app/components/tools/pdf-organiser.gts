@@ -24,6 +24,7 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import stripWheel from 'delphitools-v2/modifiers/strip-wheel';
 import { downloadBlob } from 'delphitools-v2/lib/download';
+import { outputFileName } from 'delphitools-v2/lib/output-prefs';
 import { formatBytes } from 'delphitools-v2/lib/pdf-compress';
 import {
 	everyPageAlone,
@@ -545,7 +546,11 @@ export default class PdfOrganiser extends Component {
 			if (job !== this.#job) return;
 			this.merged = {
 				blob: pdfBlob(bytes),
-				name: `${this.baseName}-merged.pdf`,
+				name: outputFileName(
+					this.baseName,
+					'merged',
+					'pdf',
+				),
 				pages: entries.length,
 			};
 		} catch {
@@ -597,7 +602,10 @@ export default class PdfOrganiser extends Component {
 				zip.file(output.name, output.bytes);
 			const blob = await zip.generateAsync({ type: 'blob' });
 			if (!this.isDestroyed)
-				downloadBlob(blob, `${base}-split.zip`);
+				downloadBlob(
+					blob,
+					outputFileName(base, 'split', 'zip'),
+				);
 		} catch {
 			this.splitFailed = true;
 		} finally {
