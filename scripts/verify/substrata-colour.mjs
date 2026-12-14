@@ -223,17 +223,19 @@ await sleep(300);
 const undone = await sampleAt(inShape);
 check('one undo restores the fill', undone.join() === shapeBefore.join(), undone.join());
 
-// a click on a swatch picks it
-await openRing();
-const h2 = await hub();
-let picked = false;
+// a click on a swatch picks it; the coast leaves the ring at a timing-dependent
+// rotation, so the swatch under an angle can be the working colour: move on
 const k0 = await keyColour();
-for (let a = 40; a <= 60 && !picked; a += 2) {
-	await click(polar(h2, 216 + 17, a));
+let picked = false;
+let changed = false;
+for (let a = 40; a <= 80 && !(picked && changed); a += 2) {
+	if (!(await ringShown())) await openRing();
+	await click(polar(await hub(), 216 + 17, a));
 	await sleep(600);
 	picked = !(await ringShown());
+	changed = (await keyColour()) !== k0;
 }
-check('a click on a swatch picks and closes', picked && (await keyColour()) !== k0);
+check('a click on a swatch picks and closes', picked && changed, `${k0} -> ${await keyColour()}`);
 
 // the hub, a click outside and Esc close
 await openRing();
