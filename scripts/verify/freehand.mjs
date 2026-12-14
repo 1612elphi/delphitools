@@ -85,7 +85,8 @@ await page.evaluate(() => {
 await stroke([[500, 300], [700, 300], [900, 300]]);
 ls = await layers();
 check("pencil: layer named Pencil", ls[0]?.name, ls.length === 1 && ls[0].name === "Pencil");
-px = await sample(700, 300);
+// samplePixel rounds y 201.6 to row 202, the stroke's anti-aliased edge
+px = [await sample(700, 300), await sample(700, 299)].find((p) => near(p, [204, 0, 204])) ?? await sample(700, 300);
 check("pencil: filled on the stroke", px, near(px, [204, 0, 204]));
 px = await sample(700, 315);
 check("pencil: thin — clean 15px off-line", px, near(px, WHITE));
