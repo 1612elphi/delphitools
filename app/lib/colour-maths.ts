@@ -271,6 +271,54 @@ export function contrastRatio(one: string, two: string): number | null {
 	);
 }
 
+// APCA-W3 0.0.98G-4g constants (Myndex SAPC-APCA, apca-w3 package)
+const APCA = {
+	mainTRC: 2.4,
+	rCo: 0.2126729,
+	gCo: 0.7151522,
+	bCo: 0.072175,
+	normBG: 0.56,
+	normTXT: 0.57,
+	revTXT: 0.62,
+	revBG: 0.65,
+	blkThrs: 0.022,
+	blkClmp: 1.414,
+	scale: 1.14,
+	loOffset: 0.027,
+	loClip: 0.1,
+	deltaYmin: 0.0005,
+};
+
+function apcaY(r: number, g: number, b: number): number {
+	const y =
+		APCA.rCo * Math.pow(r / 255, APCA.mainTRC) +
+		APCA.gCo * Math.pow(g / 255, APCA.mainTRC) +
+		APCA.bCo * Math.pow(b / 255, APCA.mainTRC);
+	return y > APCA.blkThrs
+		? y
+		: y + Math.pow(APCA.blkThrs - y, APCA.blkClmp);
+}
+
+type Channels = readonly [number, number, number];
+
+/** APCA lightness contrast Lc, about -108..106; positive is dark text on a light background. Channels 0..255. */
+export function apcaContrast(text: Channels, background: Channels): number {
+	const txt = apcaY(...text);
+	const bg = apcaY(...background);
+	if (Math.abs(bg - txt) < APCA.deltaYmin) return 0;
+	if (bg > txt) {
+		const sapc =
+			(Math.pow(bg, APCA.normBG) -
+				Math.pow(txt, APCA.normTXT)) *
+			APCA.scale;
+		return sapc < APCA.loClip ? 0 : (sapc - APCA.loOffset) * 100;
+	}
+	const sapc =
+		(Math.pow(bg, APCA.revBG) - Math.pow(txt, APCA.revTXT)) *
+		APCA.scale;
+	return sapc > -APCA.loClip ? 0 : (sapc + APCA.loOffset) * 100;
+}
+
 export function contrastText(hex: string): string {
 	const rgb = hexToRgb(hex);
 	if (!rgb) return '#000000';
