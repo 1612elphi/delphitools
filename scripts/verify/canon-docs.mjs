@@ -73,9 +73,8 @@ const settle = (text) =>
 await visit(page, '/tools/px-to-rem');
 let seen = await drawer();
 check('the app drawer lists the tools', seen.label === 'Main' && seen.tools && !seen.back);
-const row = await page.$('.dt-sidebar a[href="/canon"]');
-check('the drawer row links to /canon', !!row && !(await row.evaluate((el) => el.target)));
-await row?.click();
+// the Canon kit drawer row opens the magazine since ab0f10f7
+await navClick('/canon');
 await page.waitForSelector('.cd-docs', { timeout: 10000 }).catch(() => {});
 await sleep(300);
 check('and routes there in the app', where() === '/canon' && !!(await page.$('.cd-docs')));
@@ -280,7 +279,7 @@ check('and clearing it shows the nav again', (await drawer()).rows.join() === na
 
 // the back row stays put and goes back to the app
 await visit(page, '/tools/px-to-rem');
-await page.click('.dt-sidebar a[href="/canon"]');
+await navClick('/canon');
 await page.waitForSelector('.dt-docs-back', { timeout: 10000 }).catch(() => {});
 await navClick('/canon/components/slider');
 await sleep(300);
