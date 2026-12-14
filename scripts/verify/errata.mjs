@@ -433,7 +433,8 @@ const panelBox = () => page.$eval('.err-mode.is-open', (e) => {
 });
 const wide = await panelBox();
 const wideColumns = await fieldColumns();
-check('numbers panel columns', wide.h < 180 && wideColumns >= 2, JSON.stringify({ ...wide, wideColumns }));
+// canon position grid is 124 px; stacked fields measure over 300
+check('numbers panel columns', wide.h < 200 && wideColumns >= 2, JSON.stringify({ ...wide, wideColumns }));
 const anchorCells = (sel = '.err-mode.is-open') => page.$$eval(`${sel} .err-anchor-cell`, (cs) => cs.map((c) => `${c.dataset.anchor}:${c.getAttribute('aria-checked')}`));
 const numberCells = await anchorCells();
 check('numbers position picker', numberCells.length === 9 && numberCells.filter((c) => c.endsWith(':true')).join() === 'bottom-center:true', JSON.stringify(numberCells));
