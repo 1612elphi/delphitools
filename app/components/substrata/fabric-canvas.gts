@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { untrack } from '@glimmer/validator';
 import { modifier } from 'ember-modifier';
 import {
 	ActiveSelection,
@@ -311,7 +312,12 @@ interface FabricInternals {
 export default class FabricCanvas extends Component {
 	paste = (file: File) => void importImageFile(file);
 
-	mount = modifier((wrap: HTMLDivElement) => {
+	// settings reads are autotracked; a re-run rebuilds the canvas
+	mount = modifier((wrap: HTMLDivElement) =>
+		untrack(() => this.install(wrap)),
+	);
+
+	install = (wrap: HTMLDivElement) => {
 		const el = wrap.querySelector('canvas');
 		const dropHint = wrap.querySelector<HTMLDivElement>(
 			'.sub-canvas-drop-hint',
@@ -3665,7 +3671,7 @@ export default class FabricCanvas extends Component {
 			wrap.removeEventListener('drop', onDrop);
 			void canvas.dispose();
 		};
-	});
+	};
 
 	<template>
 		<div
