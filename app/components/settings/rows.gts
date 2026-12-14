@@ -24,6 +24,8 @@ interface RowArgs {
 	draft: SettingsDraft;
 	id: SettingId;
 	title: string;
+	/** muted line under the title */
+	subtitle?: string;
 }
 
 const same = (a: unknown, b: unknown) =>
@@ -52,7 +54,7 @@ export class SegmentRow extends Component<{
 		);
 
 	<template>
-		<CanonRow @title={{@title}} as |titleId|>
+		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
 			<CanonSegmented
 				aria-labelledby={{titleId}}
 				@items={{this.labels}}
@@ -93,7 +95,7 @@ export class SwitchRow extends Component<{
 	};
 
 	<template>
-		<CanonRow @title={{@title}} as |titleId|>
+		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
 			<CanonSwitch
 				aria-labelledby={{titleId}}
 				@on={{this.on}}
@@ -118,7 +120,7 @@ export class SelectRow extends Component<{
 	};
 
 	<template>
-		<CanonRow @title={{@title}} as |titleId|>
+		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
 			<select
 				class="dt-set-select"
 				aria-labelledby={{titleId}}
@@ -165,7 +167,7 @@ export class StepperRow extends Component<{
 	};
 
 	<template>
-		<CanonRow @title={{@title}} as |titleId|>
+		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
 			<CanonStepper
 				class="dt-set-stepper"
 				@onStep={{this.step}}
@@ -180,10 +182,22 @@ export class StepperRow extends Component<{
 }
 
 export const GoRow: TOC<{
-	Args: { title: string; detail?: string; onClick: () => void };
+	Args: {
+		title: string;
+		subtitle?: string;
+		detail?: string;
+		onClick: () => void;
+	};
 }> = <template>
 	<button type="button" class="dt-set-go" {{on "click" @onClick}}>
-		<span class="dt-set-go-title">{{@title}}</span>
+		<span class="dt-set-go-text">
+			<span class="dt-set-go-title">{{@title}}</span>
+			{{#if @subtitle}}
+				<span
+					class="dt-set-go-subtitle"
+				>{{@subtitle}}</span>
+			{{/if}}
+		</span>
 		{{#if @detail}}
 			<span class="dt-set-go-detail">{{@detail}}</span>
 		{{/if}}
@@ -191,23 +205,25 @@ export const GoRow: TOC<{
 	</button>
 </template>;
 
-export const InfoRow: TOC<{ Args: { title: string; value: string } }> =
-	<template>
-		<CanonRow @title={{@title}}>
-			<span class="dt-set-info">{{@value}}</span>
-		</CanonRow>
-	</template>;
+export const InfoRow: TOC<{
+	Args: { title: string; subtitle?: string; value: string };
+}> = <template>
+	<CanonRow @title={{@title}} @detail={{@subtitle}}>
+		<span class="dt-set-info">{{@value}}</span>
+	</CanonRow>
+</template>;
 
 export const ActionRow: TOC<{
 	Args: {
 		title: string;
+		subtitle?: string;
 		disabled?: boolean;
 		/** destructive: clears or resets data */
 		danger?: boolean;
 		onClick: () => void;
 	};
 }> = <template>
-	<CanonRow @title={{@title}}>
+	<CanonRow @title={{@title}} @detail={{@subtitle}}>
 		<CanonButton
 			class={{if @danger "dt-set-danger"}}
 			@kind="secondary"
@@ -252,7 +268,7 @@ export class TextRow extends Component<{
 		);
 
 	<template>
-		<CanonRow @title={{@title}} as |titleId|>
+		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
 			<input
 				type="text"
 				class="dt-set-text"

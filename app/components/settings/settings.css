@@ -152,6 +152,19 @@
 	cursor: pointer;
 }
 
+.dt-set-go-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.dt-set-go-subtitle {
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-caption);
+}
+
 .dt-set-go-title {
 	flex: 1;
 }
