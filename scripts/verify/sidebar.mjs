@@ -43,6 +43,13 @@ const state = () =>
 				),
 			].map((r) => r.textContent.trim()),
 			rowsHeight: rows?.getBoundingClientRect().height ?? 0,
+			// root content without the drilled pane; Recent grows with visits
+			rootContent: [...(panes[0]?.children ?? [])].reduce(
+				(sum, el) => sum + el.getBoundingClientRect().height,
+				// flex row-gap between children
+				Math.max(0, (panes[0]?.children.length ?? 0) - 1) *
+					(parseFloat(getComputedStyle(panes[0] ?? document.body).rowGap) || 0),
+			),
 			headings: document.querySelectorAll('.canon-sidebar .canon-heading')
 				.length,
 			suites: document.querySelectorAll('.dt-suite-row').length,
@@ -85,8 +92,8 @@ check('root lists 12 drill rows', s.drills.length, s.drills.length === 12);
 check('url unchanged by back', s.path, s.path === '/tools/image-compressor');
 check(
 	'root height is root rows only',
-	`${Math.round(s.rowsHeight)} px`,
-	s.rowsHeight < 21 * 34 + 40,
+	`${Math.round(s.rowsHeight)} px, root content ${Math.round(s.rootContent)} px`,
+	s.rowsHeight < s.rootContent + 40,
 );
 await page.screenshot({ path: '/tmp/dt-sidebar-root.png' });
 
