@@ -13,14 +13,12 @@ import iAlignStartVertical from '../icons/align-start-vertical.svg?raw';
 import iAlignVerticalDistributeCenter from '../icons/align-vertical-distribute-center.svg?raw';
 import iAperture from '../icons/aperture.svg?raw';
 import iArchive from '../icons/archive.svg?raw';
-import iArrowDown from '../icons/arrow-down.svg?raw';
 import iArrowDownLeft from '../icons/arrow-down-left.svg?raw';
 import iArrowDownRight from '../icons/arrow-down-right.svg?raw';
 import iArrowDownToLine from '../icons/arrow-down-to-line.svg?raw';
 import iArrowLeftRight from '../icons/arrow-left-right.svg?raw';
 import iArrowLeftToLine from '../icons/arrow-left-to-line.svg?raw';
 import iArrowRightToLine from '../icons/arrow-right-to-line.svg?raw';
-import iArrowUp from '../icons/arrow-up.svg?raw';
 import iArrowUpDown from '../icons/arrow-up-down.svg?raw';
 import iArrowUpLeft from '../icons/arrow-up-left.svg?raw';
 import iArrowUpRight from '../icons/arrow-up-right.svg?raw';
@@ -56,7 +54,6 @@ import iFrame from '../icons/frame.svg?raw';
 import iGrab from '../icons/grab.svg?raw';
 import iGrid2x2 from '../icons/grid-2x2.svg?raw';
 import iGrid3x3 from '../icons/grid-3x3.svg?raw';
-import iHardDrive from '../icons/hard-drive.svg?raw';
 import iKeyboard from '../icons/keyboard.svg?raw';
 import iLasso from '../icons/lasso.svg?raw';
 import iLayoutTemplate from '../icons/layout-template.svg?raw';
@@ -126,14 +123,12 @@ Object.assign(icons, {
 	'align-vertical-distribute-center': iAlignVerticalDistributeCenter,
 	aperture: iAperture,
 	archive: iArchive,
-	'arrow-down': iArrowDown,
 	'arrow-down-left': iArrowDownLeft,
 	'arrow-down-right': iArrowDownRight,
 	'arrow-down-to-line': iArrowDownToLine,
 	'arrow-left-right': iArrowLeftRight,
 	'arrow-left-to-line': iArrowLeftToLine,
 	'arrow-right-to-line': iArrowRightToLine,
-	'arrow-up': iArrowUp,
 	'arrow-up-down': iArrowUpDown,
 	'arrow-up-left': iArrowUpLeft,
 	'arrow-up-right': iArrowUpRight,
@@ -169,7 +164,6 @@ Object.assign(icons, {
 	grab: iGrab,
 	'grid-2x2': iGrid2x2,
 	'grid-3x3': iGrid3x3,
-	'hard-drive': iHardDrive,
 	keyboard: iKeyboard,
 	lasso: iLasso,
 	'layout-template': iLayoutTemplate,

@@ -1,7 +1,9 @@
 import iAlertCircle from '../icons/alert-circle.svg?raw';
+import iArrowDown from '../icons/arrow-down.svg?raw';
 import iArrowLeft from '../icons/arrow-left.svg?raw';
 import iArrowRight from '../icons/arrow-right.svg?raw';
 import iArrowRightLeft from '../icons/arrow-right-left.svg?raw';
+import iArrowUp from '../icons/arrow-up.svg?raw';
 import iAudioLines from '../icons/audio-lines.svg?raw';
 import iAudioWaveform from '../icons/audio-waveform.svg?raw';
 import iAxis3d from '../icons/axis-3d.svg?raw';
@@ -76,6 +78,7 @@ import iGlobe from '../icons/globe.svg?raw';
 import iGrip from '../icons/grip.svg?raw';
 import iGripVertical from '../icons/grip-vertical.svg?raw';
 import iGroup from '../icons/group.svg?raw';
+import iHardDrive from '../icons/hard-drive.svg?raw';
 import iHash from '../icons/hash.svg?raw';
 import iHighlighter from '../icons/highlighter.svg?raw';
 import iHome from '../icons/home.svg?raw';
@@ -164,9 +167,11 @@ import iX from '../icons/x.svg?raw';
 
 export const icons: Record<string, string> = {
 	'alert-circle': iAlertCircle,
+	'arrow-down': iArrowDown,
 	'arrow-left': iArrowLeft,
 	'arrow-right': iArrowRight,
 	'arrow-right-left': iArrowRightLeft,
+	'arrow-up': iArrowUp,
 	'audio-lines': iAudioLines,
 	'audio-waveform': iAudioWaveform,
 	'axis-3d': iAxis3d,
@@ -241,6 +246,7 @@ export const icons: Record<string, string> = {
 	grip: iGrip,
 	'grip-vertical': iGripVertical,
 	group: iGroup,
+	'hard-drive': iHardDrive,
 	hash: iHash,
 	highlighter: iHighlighter,
 	home: iHome,
