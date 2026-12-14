@@ -143,6 +143,41 @@ module('Integration | Tool | starts from settings', function (hooks) {
 		);
 	});
 
+	test('qr-genny ignores a stored style with any unknown type', async function (assert) {
+		const raw = JSON.stringify({
+			v: 1,
+			values: {
+				'tools.qrStyle': {
+					dotType: 'dots',
+					cornerSquareType: 'dot',
+					cornerDotType: 'nonsense',
+				},
+			},
+		});
+		const map = new Map([['dt:settings', raw]]);
+		useStorageForTests({
+			get length() {
+				return map.size;
+			},
+			key: (i: number) => [...map.keys()][i] ?? null,
+			getItem: (k: string) => map.get(k) ?? null,
+			setItem: (k: string, v: string) => void map.set(k, v),
+			removeItem: (k: string) => void map.delete(k),
+			clear: () => map.clear(),
+		});
+		await render(<template><QrGenny /></template>);
+		assert.deepEqual(
+			['Dots', 'Eyes', 'Pupils'].map((group) =>
+				document
+					.querySelector(
+						`[aria-label="${group}"] [aria-pressed="true"] .qr-swatch-title`,
+					)
+					?.textContent?.trim(),
+			),
+			['Boxy', 'Boxy', 'Square'],
+		);
+	});
+
 	test('auto-subtitle model and format', async function (assert) {
 		await render(<template><AutoSubtitle /></template>);
 		assert.deepEqual(
