@@ -1260,19 +1260,11 @@ $pride-rainbow: linear-gradient(
 // shared with suite-box
 :is(.dt-suite, .dt-suite-row) {
 	&.is-errata {
-		--suite-ink: #b96f08;
-
-		.dark & {
-			--suite-ink: #db9334;
-		}
+		--suite-ink: var(--canon-accent-secondary);
 	}
 
 	&.is-schemata {
-		--suite-ink: #2b6a99;
-
-		.dark & {
-			--suite-ink: #6fabd9;
-		}
+		--suite-ink: var(--canon-accent-tertiary);
 	}
 }
 
