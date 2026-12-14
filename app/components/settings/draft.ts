@@ -1,45 +1,48 @@
-import { TrackedMap } from 'tracked-built-ins';
 import type SettingsService from 'delphitools-v2/services/settings';
 import type {
 	SettingId,
 	SettingValue,
 } from 'delphitools-v2/lib/settings/schema';
 
-/** pending edits in the settings sheet; reads fall back to the live setting */
-export class SettingsDraft {
-	#settings: Pick<SettingsService, 'get' | 'set'>;
-	#changes = new TrackedMap<SettingId, unknown>();
+type Live = Pick<SettingsService, 'get' | 'set'>;
 
-	constructor(settings: Pick<SettingsService, 'get' | 'set'>) {
+/**
+ * The settings sheet's session: changes write through at once, and the
+ * value each id had before its first change is kept so Cancel can put it
+ * back. Ids the session never touched are never rewritten.
+ */
+export class SettingsDraft {
+	#settings: Live;
+	#before = new Map<SettingId, unknown>();
+
+	constructor(settings: Live) {
 		this.#settings = settings;
 	}
 
 	get<K extends SettingId>(id: K): SettingValue<K> {
-		return this.#changes.has(id)
-			? (this.#changes.get(id) as SettingValue<K>)
-			: this.#settings.get(id);
+		return this.#settings.get(id);
 	}
 
 	set<K extends SettingId>(id: K, v: SettingValue<K>): void {
-		if (
-			JSON.stringify(v) ===
-			JSON.stringify(this.#settings.get(id))
-		)
-			this.#changes.delete(id);
-		else this.#changes.set(id, v);
+		if (!this.#before.has(id))
+			this.#before.set(id, this.#settings.get(id));
+		this.#settings.set(id, v);
 	}
 
-	get dirty(): boolean {
-		return this.#changes.size > 0;
+	/** the session changed this id */
+	touched(id: SettingId): boolean {
+		return this.#before.has(id);
 	}
 
-	apply(): void {
-		for (const [id, v] of this.#changes)
-			this.#settings.set(id, v as SettingValue<typeof id>);
-		this.#changes.clear();
-	}
-
+	/** Cancel: every touched id back to its value before the session */
 	discard(): void {
-		this.#changes.clear();
+		for (const [id, v] of this.#before)
+			this.#settings.set(id, v as SettingValue<typeof id>);
+		this.#before.clear();
+	}
+
+	/** OK: keep the changes */
+	keep(): void {
+		this.#before.clear();
 	}
 }

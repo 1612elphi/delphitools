@@ -72,14 +72,20 @@ module('Integration | settings | sections', function (hooks) {
 			await click(confirmButton('Cancel'));
 			await closed();
 			assert.strictEqual(getSetting('tools.jsonIndent'), '4');
-			assert.true(ctx.draft.dirty, 'draft kept on cancel');
+			assert.true(
+				ctx.draft.touched('appearance.mode'),
+				'session kept on cancel',
+			);
 
 			await click(button(action));
 			await click(confirmButton(verb));
 			await closed();
 			await settled();
 			assert.strictEqual(getSetting('tools.jsonIndent'), '2');
-			assert.false(ctx.draft.dirty, 'draft discarded');
+			assert.false(
+				ctx.draft.touched('appearance.mode'),
+				'session ended',
+			);
 		});
 
 	test('Clear favourites asks first', async function (assert) {
@@ -97,7 +103,6 @@ module('Integration | settings | sections', function (hooks) {
 		await click(confirmButton('Clear'));
 		await closed();
 		assert.deepEqual(getSetting('drawer.favourites'), []);
-		assert.false(ctx.draft.dirty);
 	});
 
 	test('Clear model caches lists sizes, then clears', async function (assert) {
@@ -230,36 +235,7 @@ module('Integration | settings | sections', function (hooks) {
 		await closed();
 	});
 
-	test('turning Remember inputs off forgets stored inputs on apply', async function (assert) {
-		const prior = localStorage.getItem('ls-allowed');
-		localStorage.setItem('ls-allowed', 'true');
-		localStorage.setItem('dt:input:test-tool', 'kept until apply');
-		try {
-			await render(
-				<template>
-					<PrivacySection @draft={{ctx.draft}} />
-				</template>,
-			);
-			ctx.draft.set('privacy.rememberInputs', false);
-			assert.notStrictEqual(
-				localStorage.getItem('dt:input:test-tool'),
-				null,
-				'a draft change forgets nothing',
-			);
-			ctx.draft.apply();
-			assert.strictEqual(
-				localStorage.getItem('dt:input:test-tool'),
-				null,
-			);
-		} finally {
-			localStorage.removeItem('dt:input:test-tool');
-			if (prior === null)
-				localStorage.removeItem('ls-allowed');
-			else localStorage.setItem('ls-allowed', prior);
-		}
-	});
-
-	test('tools: a picked model is a draft value, nothing downloads', async function (assert) {
+	test('tools: a picked model writes the setting, nothing downloads', async function (assert) {
 		const fetched: string[] = [];
 		const fetch_ = Object.getOwnPropertyDescriptor(
 			window,
@@ -290,9 +266,8 @@ module('Integration | settings | sections', function (hooks) {
 			);
 			assert.strictEqual(
 				getSetting('tools.whisperModel'),
-				'reasonable',
+				'accurate',
 			);
-			ctx.draft.apply();
 			await settled();
 			assert.deepEqual(
 				fetched.filter((u) =>

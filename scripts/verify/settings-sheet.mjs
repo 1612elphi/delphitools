@@ -61,28 +61,28 @@ try {
 			'Appearance',
 	);
 
-	await page.click('.dt-set-swatch[aria-label="Emma"]');
-	check('draft shows the pick', (await page.$eval('.dt-set-swatch[aria-label="Emma"]', (b) => b.getAttribute('aria-checked'))) === 'true');
-	check('draft leaves the live theme', (await theme(page)) === 'default');
+	check('no Apply button', !(await page.$$eval('.dt-set-foot button', (bs) => bs.some((x) => x.textContent.trim() === 'Apply'))));
+	// click to the second frame after the theme attribute changes
+	const themeMs = await page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				const start = performance.now();
+				document.querySelector('.dt-set-swatch[aria-label="Emma"]').click();
+				requestAnimationFrame(() =>
+					requestAnimationFrame(() =>
+						resolve(document.documentElement.dataset.theme === 'emma' ? performance.now() - start : -1),
+					),
+				);
+			}),
+	);
+	check('a theme pick shows live', themeMs >= 0, `theme ${await theme(page)}`);
+	check('live theme repaints within 400 ms', themeMs >= 0 && themeMs < 400, `${themeMs.toFixed(1)} ms`);
 	await clickText(page, '.dt-set-foot button', 'Cancel');
 	check('Cancel closes', await closed(page));
-	check('Cancel leaves the theme', (await theme(page)) === 'default');
+	check('Cancel restores the theme', (await theme(page)) === 'default');
 
 	await openSheet(page);
-	check(
-		'reopened sheet shows the live theme',
-		(await page.$eval('.dt-set-swatch[aria-label="Delphi"]', (b) => b.getAttribute('aria-checked'))) === 'true',
-	);
 	await page.click('.dt-set-swatch[aria-label="Emma"]');
-	await clickText(page, '.dt-set-foot button', 'Apply');
-	await sleep(100);
-	check('Apply changes the theme', (await theme(page)) === 'emma');
-	check('Apply keeps the sheet open', !!(await page.$(OPEN)));
-	check(
-		'Apply writes localStorage',
-		(await page.evaluate(() => localStorage.getItem('dt:settings') ?? '')).includes('"emma"'),
-	);
-
 	await clickText(page, '[role="tab"]', 'System');
 	check(
 		'back-row tab comes to the front',
@@ -90,14 +90,38 @@ try {
 	);
 	await page.keyboard.press('Escape');
 	check('Escape closes', await closed(page));
-	check('Escape keeps applied changes', (await theme(page)) === 'emma');
+	check('Escape restores the theme', (await theme(page)) === 'default');
 
+	await openSheet(page);
+	await page.click('.dt-set-swatch[aria-label="Emma"]');
+	await clickText(page, '.dt-set-foot button', 'OK');
+	check('OK closes', await closed(page));
+	check('OK keeps the theme', (await theme(page)) === 'emma');
+	await page.reload({ waitUntil: 'networkidle2' });
+	await sleep(300);
+	check('OK keeps the theme after a reload', (await theme(page)) === 'emma');
 	await openSheet(page);
 	await page.click('.dt-set-swatch[aria-label="Delphi"]');
 	await clickText(page, '.dt-set-foot button', 'OK');
-	check('OK closes', await closed(page));
-	check('OK changes the theme', (await theme(page)) === 'default');
+	await closed(page);
 
+	// Remember inputs off waits for OK; Cancel keeps stored inputs
+	await page.evaluate(() => localStorage.setItem('dt:input:harness-tool', 'kept'));
+	await openSheet(page);
+	await clickText(page, '[role="tab"]', 'Privacy & data');
+	await sleep(150);
+	await page.evaluate(() =>
+		[...document.querySelectorAll('.canon-row')]
+			.find((r) => r.querySelector('.canon-row-title')?.textContent.trim() === 'Remember inputs')
+			.querySelector('[role="switch"]')
+			.click(),
+	);
+	const storedInput = () => page.evaluate(() => localStorage.getItem('dt:input:harness-tool'));
+	check('inputs stay while the sheet is open', (await storedInput()) === 'kept');
+	await clickText(page, '.dt-set-foot button', 'Cancel');
+	await closed(page);
+	check('Remember inputs off + Cancel keeps stored inputs', (await storedInput()) === 'kept');
+	await page.evaluate(() => localStorage.removeItem('dt:input:harness-tool'));
 	// kit controls: sliders step by key, menus pick, both paint within 400 ms
 	await openSheet(page);
 	await clickText(page, '[role="tab"]', 'Tools');

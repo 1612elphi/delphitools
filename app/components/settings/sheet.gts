@@ -18,6 +18,7 @@ import type BreakpointService from 'delphitools-v2/services/breakpoint';
 import type PanesService from 'delphitools-v2/services/panes';
 import type SettingsService from 'delphitools-v2/services/settings';
 import { VERSION_LINE } from './rows';
+import { forgetInputs } from 'delphitools-v2/lib/remember-inputs';
 import { SettingsDraft } from './draft';
 import type { SectionSignature, SubView } from './rows';
 import A11y from './sections/a11y';
@@ -97,7 +98,7 @@ const Panel: TOC<{
 				<@sheet.section.component
 					@draft={{@sheet.draft}}
 					@push={{@sheet.push}}
-					@close={{@close}}
+					@close={{fn @sheet.ok @close}}
 				/>
 			</div>
 		{{/if}}
@@ -196,10 +197,6 @@ export default class SettingsSheet extends Component {
 		return !this.settings.allowed;
 	}
 
-	get applyDisabled(): boolean {
-		return !this.draft.dirty;
-	}
-
 	pick = (id: string) => {
 		this.tab = id;
 		this.view = null;
@@ -240,18 +237,32 @@ export default class SettingsSheet extends Component {
 		this.settings.enable();
 	};
 
-	apply = () => this.draft.apply();
+	/** deletions that follow a setting wait for OK, so Cancel can undo the setting */
+	keep() {
+		if (
+			this.draft.touched('privacy.rememberInputs') &&
+			!this.settings.get('privacy.rememberInputs')
+		)
+			forgetInputs();
+		this.draft.keep();
+	}
 
 	ok = (close: CanonDialogClose) => {
-		this.draft.apply();
+		this.keep();
 		close();
 	};
 
-	/** Cancel, Escape and a backdrop click all end here; OK applied already */
+	/** Cancel, Escape and a backdrop click end here; after OK nothing is left to restore */
 	closed = () => {
 		this.draft.discard();
 		this.panes.close('settings');
 	};
+
+	// another pane replacing the sheet (shortcut sheet) is not a Cancel
+	willDestroy() {
+		super.willDestroy();
+		this.keep();
+	}
 
 	<template>
 		{{#if this.phone}}
@@ -422,12 +433,6 @@ export default class SettingsSheet extends Component {
 						@kind="secondary"
 						@text="Cancel"
 						@onClick={{close}}
-					/>
-					<CanonButton
-						@kind="secondary"
-						@text="Apply"
-						@disabled={{this.applyDisabled}}
-						@onClick={{this.apply}}
 					/>
 					<CanonButton
 						@kind="primary"

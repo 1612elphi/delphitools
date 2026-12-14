@@ -15,9 +15,7 @@ import {
 	clearModelCaches,
 	listModelCaches,
 } from 'delphitools-v2/lib/model-caches';
-import { forgetInputs } from 'delphitools-v2/lib/remember-inputs';
 import type { StorageUsage } from 'delphitools-v2/lib/settings/storage';
-import { subscribeSettings } from 'delphitools-v2/lib/settings/store';
 import type PanesService from 'delphitools-v2/services/panes';
 import type SettingsService from 'delphitools-v2/services/settings';
 import { ActionRow, InfoRow, SwitchRow, type SectionSignature } from '../rows';
@@ -79,23 +77,10 @@ export default class PrivacySection extends Component<SectionSignature> {
 	@tracked imported?: { ok: boolean; dropped: string[] };
 
 	fileInput?: HTMLInputElement;
-	#unsubscribe: () => void;
 
 	constructor(owner: Owner, args: SectionSignature['Args']) {
 		super(owner, args);
 		void this.measure();
-		this.#unsubscribe = subscribeSettings((ids) => {
-			if (
-				ids.includes('privacy.rememberInputs') &&
-				!this.settings.get('privacy.rememberInputs')
-			)
-				forgetInputs();
-		});
-	}
-
-	willDestroy() {
-		super.willDestroy();
-		this.#unsubscribe();
 	}
 
 	async measure(): Promise<void> {
@@ -170,7 +155,7 @@ export default class PrivacySection extends Component<SectionSignature> {
 		input.value = '';
 		if (!file) return;
 		this.imported = this.settings.importJSON(await file.text());
-		if (this.imported.ok) this.args.draft.discard();
+		if (this.imported.ok) this.args.draft.keep();
 		void this.measure();
 	};
 
@@ -210,11 +195,11 @@ export default class PrivacySection extends Component<SectionSignature> {
 		}
 		if (what === 'reset') {
 			this.settings.reset();
-			this.args.draft.discard();
+			this.args.draft.keep();
 		}
 		if (what === 'everything') {
 			await this.settings.clearEverything();
-			this.args.draft.discard();
+			this.args.draft.keep();
 		}
 		void this.measure();
 	};

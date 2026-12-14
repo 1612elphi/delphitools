@@ -116,28 +116,65 @@ module('Integration | settings | sheet', function (hooks) {
 		);
 	});
 
-	test('Cancel discards the draft and closes', async function (assert) {
+	test('a change applies at once; Cancel restores it and closes', async function (assert) {
 		await render(<template><SettingsSheet /></template>);
+		assert.notOk(
+			findAll('button').some(
+				(b) => b.textContent?.trim() === 'Apply',
+			),
+			'no Apply button',
+		);
 		await click(rowSwitch('Hide hero art'));
-		assert.dom(rowSwitch('Hide hero art')).isChecked();
+		assert.true(getSetting('appearance.hideHeroArt'), 'live');
 		await click(button('Cancel'));
 		await closedSheet();
 		assert.false(getSetting('appearance.hideHeroArt'));
 		assert.false(panes.settings);
 	});
 
-	test('Apply writes and stays open', async function (assert) {
-		await render(<template><SettingsSheet /></template>);
-		assert.dom(button('Apply')).isDisabled();
-		await click(rowSwitch('Hide hero art'));
-		assert.dom(button('Apply')).isNotDisabled();
-		await click(button('Apply'));
-		assert.true(getSetting('appearance.hideHeroArt'));
-		assert.dom('dialog.dt-set[open]').exists();
-		assert.dom(button('Apply')).isDisabled();
+	test('Remember inputs off forgets stored inputs on OK, not on Cancel', async function (assert) {
+		localStorage.setItem('dt:input:test-tool', 'kept');
+		const prior = localStorage.getItem('ls-allowed');
+		localStorage.setItem('ls-allowed', 'true');
+		try {
+			await render(<template><SettingsSheet /></template>);
+			await click(tab('Privacy & data'));
+			await click(rowSwitch('Remember inputs'));
+			assert.false(getSetting('privacy.rememberInputs'));
+			assert.strictEqual(
+				localStorage.getItem('dt:input:test-tool'),
+				'kept',
+				'not before OK',
+			);
+			await click(button('Cancel'));
+			await closedSheet();
+			assert.true(getSetting('privacy.rememberInputs'));
+			assert.strictEqual(
+				localStorage.getItem('dt:input:test-tool'),
+				'kept',
+				'Cancel keeps them',
+			);
+
+			panes.open('settings');
+			await render(<template><SettingsSheet /></template>);
+			await click(tab('Privacy & data'));
+			await click(rowSwitch('Remember inputs'));
+			await click(button('OK'));
+			await closedSheet();
+			assert.strictEqual(
+				localStorage.getItem('dt:input:test-tool'),
+				null,
+				'OK forgets them',
+			);
+		} finally {
+			localStorage.removeItem('dt:input:test-tool');
+			if (prior === null)
+				localStorage.removeItem('ls-allowed');
+			else localStorage.setItem('ls-allowed', prior);
+		}
 	});
 
-	test('OK writes and closes', async function (assert) {
+	test('OK keeps the change and closes', async function (assert) {
 		await render(<template><SettingsSheet /></template>);
 		await click(tab('Accessibility'));
 		await click(rowSwitch('Focus ring'));
