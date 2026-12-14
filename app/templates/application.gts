@@ -13,6 +13,10 @@ import BandTape, { TapeShuffle } from 'delphitools-v2/components/band-tape';
 import ColourNotationSelector from 'delphitools-v2/components/colour-notation-selector';
 import FlowState from 'delphitools-v2/components/flow-state';
 import type MagazineService from 'delphitools-v2/services/magazine';
+import type PanesService from 'delphitools-v2/services/panes';
+import SettingsSheet from 'delphitools-v2/components/settings/sheet';
+import SettingsScanner from 'delphitools-v2/components/settings-scanner';
+import ShortcutSheet from 'delphitools-v2/components/shortcut-sheet';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import {
 	CANON_KIT_ID,
@@ -33,6 +37,7 @@ export default class ApplicationTemplate extends Component {
 	@service declare sidebar: SidebarService;
 	@service declare theme: ThemeService;
 	@service declare magazine: MagazineService;
+	@service declare panes: PanesService;
 
 	get isBare() {
 		return [
@@ -167,6 +172,15 @@ export default class ApplicationTemplate extends Component {
 					<CanonToast />
 				</div>
 			</div>
+		{{/if}}
+		{{#if this.panes.settings}}
+			<SettingsSheet />
+		{{/if}}
+		{{#if this.panes.scanner}}
+			<SettingsScanner />
+		{{/if}}
+		{{#if this.panes.shortcuts}}
+			<ShortcutSheet />
 		{{/if}}
 		{{#if this.magazine.overlay}}
 			<this.magazine.overlay />
