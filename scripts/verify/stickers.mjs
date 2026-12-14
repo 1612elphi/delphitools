@@ -119,6 +119,13 @@ for (const id of ["stupid-units", "recipe-table"]) {
 	check(`${id} without art shows nothing`, none);
 }
 
+// the drawer lists only the open category's tools
+await page.evaluate(() => {
+	[...document.querySelectorAll("button.canon-sidebar-row")]
+		.find((b) => b.textContent.trim() === "Dev Tools")
+		?.click();
+});
+await sleep(400);
 await page.evaluate(() => {
 	const a = document.querySelector('a[href="/tools/json-formatter"]');
 	a?.click();
