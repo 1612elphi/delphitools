@@ -26,7 +26,9 @@ import Appearance from './sections/appearance';
 import Colour from './sections/colour';
 import Drawer from './sections/drawer';
 import Output from './sections/output';
+import Privacy from './sections/privacy';
 import System from './sections/system';
+import Tools from './sections/tools';
 import './settings.css';
 
 interface Section {
@@ -35,15 +37,6 @@ interface Section {
 	icon: string;
 	component: ComponentLike<SectionSignature>;
 }
-
-// ponytail: scanner-ui's sections load by glob until committed; a missing one renders empty
-const LATER = import.meta.glob<{
-	default: ComponentLike<SectionSignature>;
-}>(['./sections/tools.gts', './sections/privacy.gts'], { eager: true });
-
-const EMPTY: TOC<SectionSignature> = <template></template>;
-
-const later = (id: string) => LATER[`./sections/${id}.gts`]?.default ?? EMPTY;
 
 const sectionOf = (
 	id: string,
@@ -57,13 +50,8 @@ const SECTIONS: Section[] = [
 	sectionOf('drawer', 'Drawer & home', 'star', Drawer),
 	sectionOf('colour', 'Colour', 'palette', Colour),
 	sectionOf('output', 'Output', 'download', Output),
-	sectionOf('tools', 'Tools', 'wrench', later('tools')),
-	sectionOf(
-		'privacy',
-		'Privacy & data',
-		'shield-check',
-		later('privacy'),
-	),
+	sectionOf('tools', 'Tools', 'wrench', Tools),
+	sectionOf('privacy', 'Privacy & data', 'shield-check', Privacy),
 	sectionOf('a11y', 'Accessibility', 'eye', A11y),
 	sectionOf('system', 'System', 'settings', System),
 	sectionOf('about', 'About', 'info', About),
