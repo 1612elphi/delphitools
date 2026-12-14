@@ -7,6 +7,7 @@ import type {
 } from 'delphitools-v2/components/tools/qr-genny/qr';
 import { HERO_ART_IDS } from 'delphitools-v2/lib/hero-art';
 import { LANGUAGES } from 'delphitools-v2/lib/transcribe';
+import { isTapeId } from 'delphitools-v2/lib/tapes';
 import {
 	DEFAULT_THEME,
 	isThemeId,
@@ -166,6 +167,10 @@ export const SCHEMA = {
 		(v) =>
 			v === 'random' ||
 			(typeof v === 'string' && HERO_ART_IDS.includes(v)),
+	),
+	'appearance.tape': def<string>(
+		'shuffle',
+		(v) => v === 'shuffle' || isTapeId(v),
 	),
 	'appearance.hideHeroArt': bool(false),
 	'appearance.monoFont': choice(['iosevka', 'system'], 'iosevka'),

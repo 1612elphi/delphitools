@@ -97,6 +97,63 @@ try {
 	await clickText(page, '.dt-set-foot button', 'OK');
 	check('OK closes', await closed(page));
 	check('OK changes the theme', (await theme(page)) === 'default');
+
+	// tape: shuffle by default, a pinned tape shows after OK
+	const band = () =>
+		page.$eval('.dt-tape-art', (el) => el.getAttribute('src') ?? el.style.backgroundImage);
+	const stored = () =>
+		page.evaluate(
+			() => JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.['appearance.tape'],
+		);
+	check('tape setting unset by default', (await stored()) === undefined);
+	const before = await band();
+	await page.$eval('.dt-bar-shuffle', (b) => b.click());
+	await sleep(100);
+	check('default Shuffle changes the band', (await band()) !== before);
+	check('Shuffle leaves the setting', (await stored()) === undefined);
+
+	await openSheet(page);
+	const pushMs = await page.evaluate(() => {
+		const row = [...document.querySelectorAll('.dt-set-go-title')].find(
+			(t) => t.textContent.trim() === 'Tape',
+		);
+		const start = performance.now();
+		row?.click();
+		return new Promise((resolve) =>
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => resolve(row ? performance.now() - start : -1)),
+			),
+		);
+	});
+	check('tape sub-view opens within 400 ms', pushMs >= 0 && pushMs < 400, `${pushMs.toFixed(1)} ms`);
+	check('tape grid lists Shuffle and every tape', (await page.$$('.dt-set-tape-pick')).length === 50);
+	const chosen = () =>
+		page.$eval('.dt-set-tape-pick[aria-checked="true"]', (b) => b.textContent.trim());
+	check('Shuffle is chosen', (await chosen()) === 'Shuffle');
+	check(
+		'thumbnails load lazily',
+		await page.$$eval(
+			'img.dt-set-tape-art',
+			(imgs) => imgs.length > 0 && imgs.every((i) => i.loading === 'lazy'),
+		),
+	);
+	await clickText(page, '.dt-set-tape-pick', 'benedict');
+	await page.focus('.dt-set-tape-pick[aria-checked="true"]');
+	await page.keyboard.press('ArrowRight');
+	check('arrow key moves the choice', (await chosen()) === 'tilcayo');
+	await page.keyboard.press('ArrowLeft');
+	await clickText(page, '.dt-set-foot button', 'OK');
+	await closed(page);
+	await sleep(100);
+	check('pinned tape shows after OK', (await band()).includes('/backdrops/benedict.webp'));
+	check('pinned tape stored', (await stored()) === 'benedict');
+	await page.$eval('.dt-bar-shuffle', (b) => b.click());
+	await sleep(100);
+	check('Shuffle over a pin changes the band', !(await band()).includes('benedict'));
+	check('Shuffle over a pin keeps the setting', (await stored()) === 'benedict');
+	await page.reload({ waitUntil: 'networkidle2' });
+	await sleep(300);
+	check('pinned tape shows after reload', (await band()).includes('/backdrops/benedict.webp'));
 	await browser.close();
 
 	// no ls-allowed: storage off

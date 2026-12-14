@@ -7,7 +7,9 @@ import { guidFor } from '@ember/object/internals';
 import { HERO_ART_IDS } from 'delphitools-v2/lib/hero-art';
 import { THEMES, type ThemeId } from 'delphitools-v2/lib/themes';
 import type ThemeService from 'delphitools-v2/services/theme';
+import TapePicker from '../tape-picker';
 import {
+	GoRow,
 	SegmentRow,
 	SelectRow,
 	SwitchRow,
@@ -27,6 +29,10 @@ const SUBTITLES = {
 	//   spec: ≤ 60 chars, sentence case, no period, says it is the surface behind the tools
 	//   sample: "The surface behind every tool"
 	backdrop: '∑CG',
+	// ∑CG: appearance.tape subtitle
+	//   spec: ≤ 60 chars, sentence case, no period, says it picks the art strip in the band beside the page, or shuffles it
+	//   sample: "The art strip beside every page"
+	tape: '∑CG',
 	// ∑CG: appearance.heroArt subtitle
 	//   spec: ≤ 60 chars, sentence case, no period, says it picks the home page artwork, or shuffles it
 	//   sample: "Artwork on the home page, shuffled or pinned"
@@ -101,6 +107,14 @@ export default class AppearanceSection extends Component<SectionSignature> {
 		}));
 	}
 
+	get tapeName(): string {
+		const id = this.args.draft.get('appearance.tape');
+		return id === 'shuffle' ? 'Shuffle' : id;
+	}
+
+	tapes = () =>
+		this.args.push?.({ title: 'Tape', component: TapePicker });
+
 	pickTheme = (id: ThemeId) =>
 		this.args.draft.set('appearance.theme', id);
 
@@ -152,6 +166,12 @@ export default class AppearanceSection extends Component<SectionSignature> {
 			@title="Backdrop"
 			@subtitle={{SUBTITLES.backdrop}}
 			@options={{BACKDROPS}}
+		/>
+		<GoRow
+			@title="Tape"
+			@subtitle={{SUBTITLES.tape}}
+			@detail={{this.tapeName}}
+			@onClick={{this.tapes}}
 		/>
 		<SelectRow
 			@draft={{@draft}}

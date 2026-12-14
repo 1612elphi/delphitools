@@ -6,58 +6,8 @@ import type { TOC } from '@ember/component/template-only';
 import CanonButton from 'delphicanon/components/canon-button';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import type SidebarService from 'delphitools-v2/services/sidebar';
-
-const TAPES = [
-	'benedict',
-	'tilcayo',
-	'digital',
-	'flush',
-	'scribble',
-	'lakewood',
-	'barman',
-	'good-sandwich',
-	'bad-sandwich',
-	'newman',
-	'dansom',
-	'seafoam',
-	'gripp',
-	'silkmoth',
-	'zephyr',
-	'wirman',
-	'tapdole',
-	'mariana',
-	'yu',
-	'madeline',
-	'faden',
-	'murtaugh',
-	'lorelei',
-	'yefreitor',
-	'barry',
-	'birch',
-	'cameron',
-	'esquire',
-	'believe',
-	'dahlia',
-	'pfleumer',
-	'pride-rainbow',
-	'pride-transgender',
-	'pride-bisexual',
-	'pride-non-binary',
-	'pride-lesbian',
-	'pride-pansexual',
-	'pride-asexual',
-	'pride-intersex',
-	'pride-genderfluid',
-	'pride-aromantic',
-	'pride-agender',
-	'pride-demisexual',
-	'pride-queer',
-	'pride-polyamory',
-	'pride-demigirl',
-	'pride-demiboy',
-	'pride-transfem',
-	'pride-transmasc',
-];
+import { getSetting } from 'delphitools-v2/lib/settings/store';
+import { TAPES, isFlag, isTapeId, tapeSrc } from 'delphitools-v2/lib/tapes';
 
 const pick = (not = -1) => {
 	const count = not < 0 ? TAPES.length : TAPES.length - 1;
@@ -67,9 +17,25 @@ const pick = (not = -1) => {
 
 class Tape {
 	@tracked index = pick();
+	/** the pinned setting a Shuffle press overrode for this session */
+	@tracked shuffledOver: string | null = null;
+
+	get pinned(): number {
+		const id = getSetting('appearance.tape');
+		return isTapeId(id) ? TAPES.indexOf(id) : -1;
+	}
+
+	get current(): number {
+		const pinned = this.pinned;
+		return pinned < 0 ||
+			this.shuffledOver === getSetting('appearance.tape')
+			? this.index
+			: pinned;
+	}
 
 	shuffle = () => {
-		this.index = pick(this.index);
+		this.index = pick(this.current);
+		this.shuffledOver = getSetting('appearance.tape');
 	};
 }
 
@@ -92,16 +58,16 @@ export const TapeShuffle = <template>
 export default class BandTape extends Component {
 	@service declare sidebar: SidebarService;
 
-	get index() {
-		return tape.index;
+	get id(): string {
+		return TAPES[tape.current]!;
 	}
 
 	get src() {
-		return `/backdrops/${TAPES[this.index]}.webp`;
+		return tapeSrc(this.id);
 	}
 
 	get isFlag() {
-		return TAPES[this.index]?.startsWith('pride-') ?? false;
+		return isFlag(this.id);
 	}
 
 	get flagStyle() {
