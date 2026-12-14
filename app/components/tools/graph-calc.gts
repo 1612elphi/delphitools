@@ -44,6 +44,7 @@ import {
 	stepTrace,
 	steps,
 	trig,
+	trigDegrees,
 	typed,
 	type Plane,
 	type Relation,
@@ -55,10 +56,13 @@ const rangeDelay = 600;
 
 const presets: {
 	title: string;
-	plane: (view: GraphView) => Plane | undefined;
+	plane: (view: GraphView, mode: AngleMode) => Plane | undefined;
 }[] = [
 	{ title: 'Standard', plane: () => standard },
-	{ title: 'Trig', plane: () => trig },
+	{
+		title: 'Trig',
+		plane: (_, mode) => (mode === 'deg' ? trigDegrees : trig),
+	},
 	{ title: 'Decimal', plane: () => decimal },
 	{ title: 'Square', plane: (view) => view.squaredPlane },
 ];
@@ -291,7 +295,7 @@ export default class GraphCalcTool extends Component {
 
 	#commitTrace(ends: boolean) {
 		window.clearTimeout(this.#numberTyping);
-		const x = number(this.traceDraft ?? '');
+		const x = number(this.traceDraft ?? '', this.angleMode);
 		if (x !== undefined && x !== this.view.trace) {
 			this.view.setTrace(x, true);
 			this.slide = { id: this.slide.id + 1, by: 0 };
@@ -301,7 +305,7 @@ export default class GraphCalcTool extends Component {
 
 	#commitStep(ends: boolean) {
 		window.clearTimeout(this.#numberTyping);
-		const value = number(this.stepDraft ?? '');
+		const value = number(this.stepDraft ?? '', this.angleMode);
 		if (value !== undefined && value > 0)
 			this.step = Math.min(
 				Math.max(value, steps.min),
@@ -355,8 +359,14 @@ export default class GraphCalcTool extends Component {
 		const plane = this.view.plane;
 		if (!plane) return;
 		const shown = this.ranges;
-		const a = number(axis === 'x' ? shown.xMin : shown.yMin);
-		const b = number(axis === 'x' ? shown.xMax : shown.yMax);
+		const a = number(
+			axis === 'x' ? shown.xMin : shown.yMin,
+			this.angleMode,
+		);
+		const b = number(
+			axis === 'x' ? shown.xMax : shown.yMax,
+			this.angleMode,
+		);
 		const ok =
 			a !== undefined &&
 			b !== undefined &&
@@ -382,7 +392,7 @@ export default class GraphCalcTool extends Component {
 
 	preset = (index: number) => {
 		this.rangeDrafts = {};
-		const plane = presets[index]!.plane(this.view);
+		const plane = presets[index]!.plane(this.view, this.angleMode);
 		if (plane) this.view.setWindow(plane, true);
 	};
 

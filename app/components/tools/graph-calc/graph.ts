@@ -33,6 +33,7 @@ export const trig: Plane = {
 	yMin: -4,
 	yMax: 4,
 };
+export const trigDegrees: Plane = { xMin: -360, xMax: 360, yMin: -4, yMax: 4 };
 export const decimal: Plane = { xMin: -1, xMax: 1, yMin: -1, yMax: 1 };
 
 export const spanX = (p: Plane) => p.xMax - p.xMin;
@@ -381,8 +382,11 @@ export function createEvaluator(
 
 const plain = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
-/** A typed number: decimal comma accepted, and a constant expression such as `pi/2` or `-2e`. */
-export function number(text: string): number | undefined {
+/** A typed number: decimal comma accepted, and a constant expression such as `pi/2` or `-2e`; trig in it follows `mode`. */
+export function number(
+	text: string,
+	mode: AngleMode = 'rad',
+): number | undefined {
 	const t = text.trim().replaceAll(minus, '-');
 	const comma = t.replace(',', '.');
 	if (plain.test(comma)) return Number(comma);
@@ -390,7 +394,7 @@ export function number(text: string): number | undefined {
 	const node = parse(t);
 	const source = node ? emit(node) : undefined;
 	if (!source || /\bx\b/.test(source)) return undefined;
-	const value = createEvaluator(source)?.(0);
+	const value = createEvaluator(source, mode)?.(0);
 	return value !== undefined && Number.isFinite(value)
 		? value
 		: undefined;

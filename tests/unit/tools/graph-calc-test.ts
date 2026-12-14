@@ -574,4 +574,20 @@ module('Unit | Tool | graph-calc', function (hooks) {
 		assert.true(same(deg('sinh(x)', 1), Math.sinh(1)));
 		assert.true(same(plot('acot(x)', -1), (3 * Math.PI) / 4));
 	});
+
+	test('degree mode: typed field values take trig in degrees', async function (assert) {
+		await loadMathjs();
+		assert.true(same(number('asin(1)', 'deg')!, 90));
+		assert.true(same(number('sin(30)', 'deg')!, 0.5));
+		assert.true(same(number('asin(1)')!, Math.PI / 2));
+		assert.strictEqual(
+			number('90', 'deg'),
+			90,
+			'a plain number is an x position as typed',
+		);
+		assert.true(
+			same(number('pi', 'deg')!, Math.PI),
+			'constants are not angles',
+		);
+	});
 });

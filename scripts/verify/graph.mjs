@@ -186,6 +186,35 @@ check('DEG redraws trig curves', (await angle()) === 'DEG' && (await plotD()) !=
 await clickText('.graph-angles .canon-button', 'RAD');
 check('RAD draws the radian curves again', (await plotD()) === radians);
 
+// DEG: trig in the trace, step and range fields is in degrees too
+await clickText('.graph-angles .canon-button', 'DEG');
+const setField = (label, value) =>
+	page.$eval(
+		`input[aria-label="${label}"]`,
+		(el, v) => {
+			el.focus();
+			el.value = v;
+			el.dispatchEvent(new Event('input', { bubbles: true }));
+			el.blur();
+		},
+		value,
+	);
+const table = () => page.$eval('output[aria-label="Table"]', (el) => el.textContent.trim());
+await setField('Trace', 'atan(1)');
+await sleep(300);
+check('DEG: a typed trace takes trig in degrees', (await table()) === 'x 45, y₂ 1', await table());
+await setField('Step', 'asin(0.5)');
+await sleep(300);
+await page.click('.canon-stepper-plus');
+await sleep(600);
+check('DEG: a typed step is in degrees and the table follows', (await table()) === 'x 60, y₂ 1.7321', await table());
+await clickText('.canon-button', 'Trig');
+await sleep(800);
+check('DEG: Trig spans a turn each way', (await ranges()).join() === '−360,360,−4,4', (await ranges()).join());
+await setField('X minimum', '-asin(1)');
+await sleep(800);
+check('DEG: a typed range takes trig in degrees', (await ranges()).slice(0, 2).join() === '−90,360', (await ranges()).join());
+
 await page.click('.canon-switch');
 await sleep(200);
 const grid = await page.$eval('.graph-grid-major', (el) => el.getAttribute('d'));
