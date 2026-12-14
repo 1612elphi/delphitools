@@ -1,0 +1,10 @@
+.dt-strip-values {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: flex-end;
+}
+
+.dt-strip-values--two {
+	line-height: 1.2;
+}

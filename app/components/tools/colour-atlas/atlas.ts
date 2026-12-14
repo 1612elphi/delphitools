@@ -17,6 +17,7 @@ import { maxOklchChroma } from 'delphitools-v2/lib/colour-maths';
 import {
 	COLOUR_NOTATIONS,
 	formatColour,
+	type ColourFormatOptions,
 	type ColourNotation,
 } from 'delphitools-v2/lib/colour-notation';
 import { detectColour } from 'delphitools-v2/lib/colour-parse';
@@ -48,12 +49,12 @@ export function readColour(text: string): Rgb | undefined {
 }
 
 /** The notations rows of ColourAtlasEngine, in the header selector's formats. */
-export function notationLines(colour: Rgb) {
+export function notationLines(colour: Rgb, options: ColourFormatOptions = {}) {
 	const code = hex(colour);
 	return [
 		...COLOUR_NOTATIONS.map((n) => ({
 			label: n.label,
-			value: formatColour(code, n.id),
+			value: formatColour(code, n.id, options),
 		})),
 		{
 			label: 'Luminance',

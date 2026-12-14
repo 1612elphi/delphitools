@@ -1,4 +1,6 @@
 import { colornames } from 'color-name-list/bestof';
+import { rgbToHex } from 'delphitools-v2/lib/colour-maths';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
 
 interface NamedColour {
 	name: string;
@@ -59,3 +61,19 @@ export function getColourName(hex: string): string {
 
 	return closestName;
 }
+
+/** getColourName while colour.names is on; autotracked */
+export function colourNamer(): typeof getColourName | undefined {
+	return getSetting('colour.names') ? getColourName : undefined;
+}
+
+export const shownColourName = (hex: string) => colourNamer()?.(hex);
+
+/** colourNamer for 0..1 channels (delphicanon Rgb) */
+export function closestNamer():
+	((colour: readonly [number, number, number]) => string) | undefined {
+	return colourNamer() && closestName;
+}
+
+const closestName = ([r, g, b]: readonly [number, number, number]) =>
+	getColourName(rgbToHex(r * 255, g * 255, b * 255));

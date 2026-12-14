@@ -33,6 +33,9 @@ interface SpecimenSignature {
 		foreground: Rgb;
 		background: Rgb;
 		ratio: number;
+		/** replaces the WCAG ratio, e.g. an APCA Lc */
+		figure?: string;
+		unit?: string;
 		animated: boolean;
 	};
 }
@@ -47,8 +50,12 @@ const Specimen: TOC<SpecimenSignature> = <template>
 		<div class="contrast-specimen-columns">
 			<CanonFigure
 				class="contrast-specimen-figure"
-				@text={{contrastFigure @ratio}}
-				@unit=":1"
+				@text={{if
+					@figure
+					@figure
+					(contrastFigure @ratio)
+				}}
+				@unit={{if @figure @unit ":1"}}
 				@size={{56}}
 				@colour={{hex @foreground}}
 				@animated={{@animated}}

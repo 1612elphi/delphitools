@@ -12,7 +12,7 @@ export interface FormatPrefs extends Required<ColourFormatOptions> {
 }
 
 export const DEFAULT_FORMAT_PREFS: FormatPrefs = {
-	hexCase: 'lower',
+	hexCase: 'auto',
 	hexHash: true,
 	colourPrecision: DEFAULT_COLOUR_PRECISION,
 	numberFormat: 'point',

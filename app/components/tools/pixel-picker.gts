@@ -26,7 +26,7 @@ import {
 import { reducedMotion } from 'delphicanon/lib/motion';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import { COLOUR_NOTATIONS } from 'delphitools-v2/lib/colour-notation';
 import { carryColour } from 'delphitools-v2/lib/colour-query';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
@@ -144,6 +144,10 @@ export default class PixelPicker extends Component {
 		return hex(this.sampled);
 	}
 
+	get hexText() {
+		return this.colourNotation.formatIn(this.hex, 'hex');
+	}
+
 	get p3() {
 		const context = this.image?.p3;
 		if (!context) return undefined;
@@ -166,7 +170,7 @@ export default class PixelPicker extends Component {
 	}
 
 	get name() {
-		return getColourName(this.hex);
+		return shownColourName(this.hex);
 	}
 
 	get value() {
@@ -174,7 +178,7 @@ export default class PixelPicker extends Component {
 	}
 
 	get reading() {
-		return `${this.name}, ${this.value}`;
+		return [this.name, this.value].filter(Boolean).join(', ');
 	}
 
 	get notationLabel() {
@@ -228,7 +232,7 @@ export default class PixelPicker extends Component {
 		return this.picks.map((pick, index) => ({
 			pick,
 			index,
-			name: getColourName(pick.hex),
+			name: shownColourName(pick.hex),
 			value: this.colourNotation.format(pick.hex),
 			swatch: htmlSafe(`background: ${pick.hex}`),
 			lit: pick.pixel.x === x && pick.pixel.y === y,
@@ -465,7 +469,7 @@ export default class PixelPicker extends Component {
 							{{#if this.showsHex}}
 								<CanonValueLine
 									@label="HEX"
-									@value={{this.hex}}
+									@value={{this.hexText}}
 								/>
 							{{/if}}
 						</div>

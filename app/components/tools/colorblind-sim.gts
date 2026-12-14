@@ -23,11 +23,11 @@ import CanonRow from 'delphicanon/components/canon-row';
 import CanonRows from 'delphicanon/components/canon-rows';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
-import { hex, parseHex, takesBlackInk, type Rgb } from 'delphicanon/lib/colour';
+import { hex, parseHex, takesBlackInk } from 'delphicanon/lib/colour';
 import { stem } from 'delphicanon/lib/files';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import Slot from 'delphitools-v2/components/tools/media/slot';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { closestNamer } from 'delphitools-v2/lib/colour-names';
 import {
 	MATRICES,
 	simulateHex,
@@ -53,8 +53,6 @@ const modes = ['Colour', 'Image'];
 const views = ['Split', 'Side by side'];
 const maxEdge = 2048;
 const thumbEdge = 160;
-
-const closestName = (colour: Rgb) => getColourName(hex(colour));
 
 const Trash = <template><IconSvg @name="trash-2" /></template>;
 const Save = <template><IconSvg @name={{(downloadIcon)}} /></template>;
@@ -452,7 +450,8 @@ export default class ColorblindSim extends Component {
 								@showsWhole={{this.state.showsWhole}}
 								@vision={{this.vision}}
 								@onChange={{this.state.pick}}
-								@closestName={{closestName}}
+								@closestName={{(closestNamer
+								)}}
 							/>
 							<NotationStrip
 								@hex={{this.hex}}

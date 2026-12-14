@@ -5,7 +5,7 @@ import { on } from '@ember/modifier';
 import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
 import CanonFigure from 'delphicanon/components/canon-figure';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import type { GradientModel } from './model';
 import {
 	bearing,
@@ -274,7 +274,7 @@ export default class GradientPicture extends Component<Signature> {
 			return {
 				id,
 				colour,
-				name: getColourName(colour),
+				name: shownColourName(colour) ?? colour,
 				chosen: id === selected,
 				pulled: this.pulled?.id === id,
 				...extra,

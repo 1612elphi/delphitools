@@ -15,7 +15,7 @@ export interface ReelColumn {
 	number: string;
 	hex: string;
 	value: string;
-	name: string;
+	name?: string;
 	locked: boolean;
 	wide: boolean;
 	style: SafeString;

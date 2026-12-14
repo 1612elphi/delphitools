@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
+import { service } from '@ember/service';
 import { htmlSafe } from '@ember/template';
 import CanonButton from 'delphicanon/components/canon-button';
 import CanonDialog from 'delphicanon/components/canon-dialog';
@@ -12,6 +13,7 @@ import {
 	rgbToHex,
 	rgbToHsl,
 } from 'delphitools-v2/lib/colour-maths';
+import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import './colour-palette-dialog.css';
 
 const TOKENS = [
@@ -50,7 +52,10 @@ interface Entry {
 	swatch: ReturnType<typeof htmlSafe>;
 }
 
-function readPalette(nameOf: (hex: string) => string): Entry[] {
+function readPalette(
+	nameOf: (hex: string) => string,
+	hexOf: (hex: string) => string,
+): Entry[] {
 	const styles = getComputedStyle(document.documentElement);
 	const canvas = document.createElement('canvas');
 	canvas.width = 1;
@@ -77,7 +82,7 @@ function readPalette(nameOf: (hex: string) => string): Entry[] {
 		byHex.set(hex, {
 			tokens: [token],
 			name: nameOf(hex),
-			hex: hex.toUpperCase(),
+			hex: hexOf(hex.toUpperCase()),
 			rgb: `${r}, ${g}, ${b}`,
 			hsl: `${Math.round(h)}°, ${Math.round(sat)}%, ${Math.round(l)}%`,
 			cmyk: `${c}, ${m}, ${y}, ${k}`,
@@ -91,6 +96,8 @@ function readPalette(nameOf: (hex: string) => string): Entry[] {
 }
 
 export default class ColourPaletteDialog extends Component {
+	@service declare colourNotation: ColourNotationService;
+
 	@tracked entries: Entry[] = [];
 	@tracked isOpen = false;
 
@@ -107,7 +114,9 @@ export default class ColourPaletteDialog extends Component {
 	load = async () => {
 		const { getColourName } =
 			await import('delphitools-v2/lib/colour-names');
-		this.entries = readPalette(getColourName);
+		this.entries = readPalette(getColourName, (hex) =>
+			this.colourNotation.formatIn(hex, 'hex'),
+		);
 	};
 
 	copy = (value: string) => {

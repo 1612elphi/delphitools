@@ -10,6 +10,7 @@ import {
 } from 'delphicanon/lib/colour-space';
 import { readColour } from 'delphitools-v2/components/tools/colour-atlas/atlas';
 import { fixed, wrapped } from 'delphitools-v2/lib/colour-maths';
+import { wrappedHue } from 'delphitools-v2/lib/colour-notation';
 
 /** Channel symbols, in `channels` order. */
 export const letters: Record<SolidSpace, string[]> = {
@@ -63,8 +64,14 @@ export const valuesOf = (colour: Rgb, space: SolidSpace) =>
 export const colourOf = (values: number[], space: SolidSpace) =>
 	colourAt(space, pointOf(values, space));
 
-export function format(values: number[], space: SolidSpace): string {
+/** `digits` overrides every space's own decimal count. */
+export function format(
+	values: number[],
+	space: SolidSpace,
+	digits?: number,
+): string {
 	const [a = 0, b = 0, c = 0] = values;
+	const d = (own: number) => digits ?? own;
 	switch (space) {
 		case 'rgb': {
 			const rgb = values.map((v) =>
@@ -73,25 +80,25 @@ export function format(values: number[], space: SolidSpace): string {
 			return `rgb(${rgb.join(', ')})`;
 		}
 		case 'hsl':
-			return `hsl(${fixed(a, 1)}, ${fixed(b, 1)}%, ${fixed(c, 1)}%)`;
+			return `hsl(${wrappedHue(a, d(1))}, ${fixed(b, d(1))}%, ${fixed(c, d(1))}%)`;
 		case 'hsb':
-			return `hsb(${fixed(a, 1)}, ${fixed(b, 1)}%, ${fixed(c, 1)}%)`;
+			return `hsb(${wrappedHue(a, d(1))}, ${fixed(b, d(1))}%, ${fixed(c, d(1))}%)`;
 		case 'oklch':
-			return `oklch(${fixed(a, 4)} ${fixed(b, 4)} ${fixed(c, 1)})`;
+			return `oklch(${fixed(a, d(4))} ${fixed(b, d(4))} ${wrappedHue(c, d(1))})`;
 		case 'oklab':
-			return `oklab(${fixed(a, 4)} ${fixed(b, 4)} ${fixed(c, 4)})`;
+			return `oklab(${fixed(a, d(4))} ${fixed(b, d(4))} ${fixed(c, d(4))})`;
 		case 'lch':
-			return `lch(${fixed(a, 2)} ${fixed(b, 2)} ${fixed(c, 1)})`;
+			return `lch(${fixed(a, d(2))} ${fixed(b, d(2))} ${wrappedHue(c, d(1))})`;
 		case 'lab':
-			return `lab(${fixed(a, 2)} ${fixed(b, 2)} ${fixed(c, 2)})`;
+			return `lab(${fixed(a, d(2))} ${fixed(b, d(2))} ${fixed(c, d(2))})`;
 		case 'cmyk':
 			return `cmyk(${values.map((v) => `${fixed(v, 0)}%`).join(', ')})`;
 	}
 }
 
-export function decimalRgb(colour: Rgb): string {
+export function decimalRgb(colour: Rgb, digits = 4): string {
 	const rgb = rgb255(clamped(colour));
-	return `rgb(${rgb.map((v) => fixed(v / 255, 4)).join(', ')})`;
+	return `rgb(${rgb.map((v) => fixed(v / 255, digits)).join(', ')})`;
 }
 
 const functions: Record<string, SolidSpace> = {

@@ -26,10 +26,9 @@ import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { downloadUrl } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import {
 	COLOUR_NOTATIONS,
-	formatColour,
 	type ColourNotation,
 } from 'delphitools-v2/lib/colour-notation';
 import {
@@ -185,7 +184,7 @@ export default class PaletteGenny extends Component {
 				number: String(index + 1).padStart(2, '0'),
 				hex: colour.hex,
 				value: this.format(colour.hex),
-				name: getColourName(colour.hex),
+				name: shownColourName(colour.hex),
 				locked: colour.locked,
 				wide,
 				style: htmlSafe(
@@ -221,7 +220,7 @@ export default class PaletteGenny extends Component {
 											)
 												?.label ??
 											id,
-										value: formatColour(
+										value: this.colourNotation.formatIn(
 											colour.hex,
 											id,
 										),
@@ -259,7 +258,7 @@ export default class PaletteGenny extends Component {
 			colour,
 			index,
 			value: this.format(colour.hex),
-			name: getColourName(colour.hex),
+			name: shownColourName(colour.hex),
 			fill: htmlSafe(`background-color: ${colour.hex}`),
 		}));
 	}

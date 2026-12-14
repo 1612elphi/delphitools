@@ -27,7 +27,7 @@ import Slot from 'delphitools-v2/components/tools/media/slot';
 import { decodeImage } from 'delphitools-v2/lib/decode-image';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import filePaste, { matchesAccept } from 'delphitools-v2/modifiers/file-paste';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import { drawnSample } from 'delphitools-v2/components/tools/image-compressor/sample';
@@ -158,7 +158,7 @@ export default class PaletteExtractor extends Component {
 			return {
 				key: `${this.run}-${i}`,
 				hex: cluster.hex,
-				name: getColourName(cluster.hex),
+				name: shownColourName(cluster.hex),
 				value: this.colourNotation.format(cluster.hex),
 				share,
 				percent: percentText(share),

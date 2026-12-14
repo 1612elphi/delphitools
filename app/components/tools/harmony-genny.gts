@@ -20,7 +20,7 @@ import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import type CanonToastService from 'delphicanon/services/canon-toast';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { wrapped } from 'delphitools-v2/lib/colour-maths';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { colourNamer } from 'delphitools-v2/lib/colour-names';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import {
 	kitFormat,
@@ -211,7 +211,8 @@ export default class HarmonyGenny extends Component {
 						<CanonColourStrip
 							@colour={{this.base}}
 							@palette={{this.colours}}
-							@nameOf={{getColourName}}
+							@nameOf={{(colourNamer
+							)}}
 						/>
 					</div>
 				</CanonCanvas>
@@ -284,7 +285,7 @@ export default class HarmonyGenny extends Component {
 					@title="Harmony"
 					@colours={{this.colours}}
 					@height={{96}}
-					@nameOf={{getColourName}}
+					@nameOf={{(colourNamer)}}
 					@primaryFormat={{this.format}}
 				>
 					<:picker>

@@ -115,7 +115,13 @@ module('Unit | lib | format-prefs', function () {
 	});
 
 	test('default prefs give the pinned output for app-generated hex', function (assert) {
-		for (const hex of ['#000000', '#ffffff', '#3b82f6', '#7f7f80'])
+		for (const hex of [
+			'#000000',
+			'#ffffff',
+			'#3b82f6',
+			'#FF0000',
+			'#7f7f80',
+		])
 			ORDER.forEach((id, i) =>
 				assert.strictEqual(
 					formatColour(
@@ -463,7 +469,7 @@ module('Unit | lib | format-prefs', function () {
 		assert.deepEqual(
 			{ ...DEFAULT_FORMAT_PREFS, colourPrecision: undefined },
 			{
-				hexCase: 'lower',
+				hexCase: 'auto',
 				hexHash: true,
 				colourPrecision: undefined,
 				numberFormat: 'point',

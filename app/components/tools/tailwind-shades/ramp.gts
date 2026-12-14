@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { service } from '@ember/service';
 import { htmlSafe } from '@ember/template';
 import {
 	oklch,
@@ -10,6 +11,7 @@ import {
 	place,
 	type Shade,
 } from 'delphitools-v2/components/tools/tailwind-shades/shades';
+import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 
 interface RampSignature {
 	Args: {
@@ -24,6 +26,8 @@ export const rampHeight = 250;
 const y = (l: number) => `${(1 - Math.min(Math.max(l, 0), 1)) * 100}%`;
 
 export default class Ramp extends Component<RampSignature> {
+	@service declare colourNotation: ColourNotationService;
+
 	get count() {
 		return this.args.shades.length;
 	}
@@ -43,7 +47,10 @@ export default class Ramp extends Component<RampSignature> {
 			const black = takesBlackInk(parseHex(shade.hex)!);
 			return {
 				level: shade.level,
-				hex: shade.hex.toUpperCase(),
+				hex: this.colourNotation.formatIn(
+					shade.hex.toUpperCase(),
+					'hex',
+				),
 				plate: htmlSafe(
 					index === nearest
 						? `background: ${black ? 'black' : 'white'}; color: ${black ? 'white' : 'black'}`
@@ -74,7 +81,7 @@ export default class Ramp extends Component<RampSignature> {
 	}
 
 	get reading() {
-		return `${this.tag}, ${this.args.hex}`;
+		return `${this.tag}, ${this.colourNotation.formatIn(this.args.hex, 'hex')}`;
 	}
 
 	get marker() {

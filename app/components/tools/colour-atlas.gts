@@ -23,7 +23,7 @@ import CanonTiles from 'delphicanon/components/canon-tiles';
 import CanonValueLine from 'delphicanon/components/canon-value-line';
 import { hex, parseHex, type Rgb } from 'delphicanon/lib/colour';
 import OpenIn from 'delphitools-v2/components/tools/media/open-in';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { closestNamer, colourNamer } from 'delphitools-v2/lib/colour-names';
 import { carryColour, colourToQuery } from 'delphitools-v2/lib/colour-query';
 import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import {
@@ -53,8 +53,6 @@ const openIn = [
 	{ id: 'gradient-genny', name: 'Gradient Generator', icon: 'blend' },
 	{ id: 'colorblind-sim', name: 'Blindness Simulator', icon: 'eye' },
 ];
-
-const closestName = (colour: Rgb) => getColourName(hex(colour));
 
 const editable = (target: EventTarget | null) =>
 	target instanceof HTMLElement &&
@@ -111,7 +109,7 @@ export default class ColourAtlas extends Component {
 	}
 
 	get notations() {
-		return notationLines(this.colour);
+		return notationLines(this.colour, this.colourNotation.options);
 	}
 
 	get gamut() {
@@ -228,11 +226,13 @@ export default class ColourAtlas extends Component {
 							@showsWhole={{this.state.showsWhole}}
 							@marks={{this.marks}}
 							@onChange={{this.state.pick}}
-							@closestName={{closestName}}
+							@closestName={{(closestNamer
+							)}}
 						/>
 						<CanonColourStrip
 							@colour={{this.colour}}
-							@nameOf={{getColourName}}
+							@nameOf={{(colourNamer
+							)}}
 							@format={{this.format}}
 						/>
 					</div>
@@ -259,7 +259,7 @@ export default class ColourAtlas extends Component {
 				</CanonRows>
 				<CanonColourCard
 					@colour={{this.colour}}
-					@nameOf={{getColourName}}
+					@nameOf={{(colourNamer)}}
 					@primaryFormat={{this.format}}
 				/>
 				<CanonRows @framed={{true}}>
@@ -289,7 +289,7 @@ export default class ColourAtlas extends Component {
 					@title="Harmonies"
 					@colours={{this.harmony}}
 					@height={{96}}
-					@nameOf={{getColourName}}
+					@nameOf={{(colourNamer)}}
 					@primaryFormat={{this.format}}
 				>
 					<:picker>
@@ -305,14 +305,14 @@ export default class ColourAtlas extends Component {
 					@title="Tints"
 					@colours={{this.tints}}
 					@height={{96}}
-					@nameOf={{getColourName}}
+					@nameOf={{(colourNamer)}}
 					@primaryFormat={{this.format}}
 				/>
 				<CanonPaletteCard
 					@title="Shades"
 					@colours={{this.shades}}
 					@height={{96}}
-					@nameOf={{getColourName}}
+					@nameOf={{(colourNamer)}}
 					@primaryFormat={{this.format}}
 				/>
 				<CanonRows @framed={{true}}>

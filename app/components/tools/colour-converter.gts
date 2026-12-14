@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
+import { service } from '@ember/service';
 import type Owner from '@ember/owner';
 import CanonButton from 'delphicanon/components/canon-button';
 import CanonCanvas from 'delphicanon/components/canon-canvas';
@@ -22,8 +23,14 @@ import {
 	type SolidSpace,
 } from 'delphicanon/lib/colour-space';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import {
+	closestNamer,
+	colourNamer,
+	shownColourName,
+} from 'delphitools-v2/lib/colour-names';
 import { carryColour } from 'delphitools-v2/lib/colour-query';
+import { getSetting } from 'delphitools-v2/lib/settings/store';
+import type ColourNotationService from 'delphitools-v2/services/colour-notation';
 import {
 	colourOf,
 	decimalRgb,
@@ -42,11 +49,11 @@ const startColour = parseHex('3B82F6')!;
 
 const labelWidth = 76;
 
-const closestName = (colour: Rgb) => getColourName(hex(colour));
-
 const Grid = <template><IconSvg @name="layout-grid" /></template>;
 
 export default class ColourConverter extends Component {
+	@service declare colourNotation: ColourNotationService;
+
 	state: CanonColourSolidState;
 	@tracked grid = false;
 
@@ -71,6 +78,15 @@ export default class ColourConverter extends Component {
 		return hex(this.colour);
 	}
 
+	get hexText() {
+		return this.colourNotation.formatIn(this.hex, 'hex');
+	}
+
+	get digits() {
+		const precision = getSetting('colour.precision');
+		return precision === 'auto' ? undefined : precision;
+	}
+
 	get carried() {
 		return this.hex.toLowerCase();
 	}
@@ -82,7 +98,11 @@ export default class ColourConverter extends Component {
 	}
 
 	get text() {
-		return format(this.values(this.state.space), this.state.space);
+		return format(
+			this.values(this.state.space),
+			this.state.space,
+			this.digits,
+		);
 	}
 
 	get placeholder() {
@@ -101,7 +121,7 @@ export default class ColourConverter extends Component {
 			return {
 				space,
 				label: spaceNames[space].toUpperCase(),
-				value: format(values, space),
+				value: format(values, space, this.digits),
 				values,
 				lit:
 					space === this.state.space
@@ -131,11 +151,11 @@ export default class ColourConverter extends Component {
 		this.state.setPoint(pointFor(this.state.space, colour), false);
 
 	get name() {
-		return getColourName(this.hex);
+		return shownColourName(this.hex);
 	}
 
 	get decimal() {
-		return decimalRgb(this.colour);
+		return decimalRgb(this.colour, this.digits);
 	}
 
 	pick = (space: SolidSpace, values: number[], animated: boolean) => {
@@ -200,7 +220,8 @@ export default class ColourConverter extends Component {
 											@point={{cell.point}}
 											@animated={{this.state.animated}}
 											@onChange={{this.pickColour}}
-											@closestName={{closestName}}
+											@closestName={{(closestNamer
+											)}}
 										/>
 										<span
 											class="cc-cell-label"
@@ -219,7 +240,8 @@ export default class ColourConverter extends Component {
 								@isOrtho={{this.state.isOrtho}}
 								@showsWhole={{this.state.showsWhole}}
 								@onChange={{this.state.pick}}
-								@closestName={{closestName}}
+								@closestName={{(closestNamer
+								)}}
 							/>
 						{{/if}}
 						<CanonButton
@@ -237,7 +259,8 @@ export default class ColourConverter extends Component {
 						/>
 						<CanonColourStrip
 							@colour={{this.colour}}
-							@nameOf={{getColourName}}
+							@nameOf={{(colourNamer
+							)}}
 						/>
 					</div>
 				</CanonCanvas>
@@ -258,11 +281,13 @@ export default class ColourConverter extends Component {
 				</CanonRows>
 				<CanonRows @framed={{true}}>
 					<CanonHeading @text="All Formats" />
-					<CanonValueLine
-						@label="Name"
-						@value={{this.name}}
-						@labelWidth={{labelWidth}}
-					/>
+					{{#if this.name}}
+						<CanonValueLine
+							@label="Name"
+							@value={{this.name}}
+							@labelWidth={{labelWidth}}
+						/>
+					{{/if}}
 					{{#each
 						this.spaces key="space"
 						as |line|
@@ -273,7 +298,7 @@ export default class ColourConverter extends Component {
 							/>
 							<CanonValueLine
 								@label="HEX"
-								@value={{this.hex}}
+								@value={{this.hexText}}
 								@labelWidth={{labelWidth}}
 							/>
 						{{else if line.oklch}}

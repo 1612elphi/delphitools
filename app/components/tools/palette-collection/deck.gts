@@ -7,7 +7,7 @@ import { htmlSafe } from '@ember/template';
 import { modifier } from 'ember-modifier';
 import { parseHex, takesBlackInk } from 'delphicanon/lib/colour';
 import type CanonToastService from 'delphicanon/services/canon-toast';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import type { CuratedPalette } from 'delphitools-v2/lib/palette-collection';
 import { fanIn } from './fan';
 
@@ -99,13 +99,13 @@ export default class Deck extends Component<DeckSignature> {
 		return colours.map((code, i) => {
 			const black = takesBlackInk(parseHex(code)!);
 			const value = this.args.format(code);
-			const name = getColourName(code);
+			const name = shownColourName(code);
 			return {
 				key: `${this.key}-${i}`,
 				hex: code.toUpperCase(),
 				value,
 				name,
-				label: `${name} ${value}`,
+				label: name ? `${name} ${value}` : value,
 				style: htmlSafe(
 					`--pc-angle: ${angles[i]}deg; --pc-delay: ${i * 35}ms; z-index: ${colours.length - i}`,
 				),

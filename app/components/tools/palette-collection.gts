@@ -15,7 +15,7 @@ import CanonSegmented from 'delphicanon/components/canon-segmented';
 import CanonSplit from 'delphicanon/components/canon-split';
 import CanonValueLine from 'delphicanon/components/canon-value-line';
 import Icon from 'delphitools-v2/components/icon';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { shownColourName } from 'delphitools-v2/lib/colour-names';
 import {
 	COLLECTION_CATEGORIES,
 	CURATED_PALETTES,
@@ -111,7 +111,7 @@ export default class PaletteCollection extends Component {
 
 	get colours() {
 		return (this.palette?.colors ?? []).map((hex) => ({
-			name: getColourName(hex),
+			name: shownColourName(hex),
 			value: this.colourNotation.format(hex),
 			swatch: htmlSafe(`background: ${hex}`),
 		}));

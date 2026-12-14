@@ -27,7 +27,7 @@ import CanonStatus from 'delphicanon/components/canon-status';
 import { hex, type Rgb } from 'delphicanon/lib/colour';
 import type { SolidPoint } from 'delphicanon/lib/colour-space';
 import { IconSvg } from 'delphitools-v2/components/icon';
-import { getColourName } from 'delphitools-v2/lib/colour-names';
+import { closestNamer, colourNamer } from 'delphitools-v2/lib/colour-names';
 import { colourFromUrl } from 'delphitools-v2/lib/colour-query';
 import { downloadBlob } from 'delphitools-v2/lib/download';
 import { downloadIcon, passAlong } from 'delphitools-v2/lib/flow-hooks';
@@ -69,7 +69,6 @@ const Save = <template><IconSvg @name={{(downloadIcon)}} /></template>;
 const gridTitles = ['2×2', '3×3'];
 const gridSizes: GridSize[] = [2, 3];
 const sizeLabels = sizePresets.map((preset) => preset.label);
-const closestName = (colour: Rgb) => getColourName(hex(colour));
 const readNoise = (value: number) => `${Math.round(value)} %`;
 
 class PickState extends CanonColourSolidState {
@@ -474,11 +473,13 @@ export default class GradientGenny extends Component {
 							@showsWhole={{this.state.showsWhole}}
 							@marks={{this.marks}}
 							@onChange={{this.state.pick}}
-							@closestName={{closestName}}
+							@closestName={{(closestNamer
+							)}}
 						/>
 						<CanonColourStrip
 							@colour={{this.colour}}
-							@nameOf={{getColourName}}
+							@nameOf={{(colourNamer
+							)}}
 							@format={{this.format}}
 						/>
 					</div>

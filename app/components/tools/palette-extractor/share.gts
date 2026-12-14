@@ -10,7 +10,7 @@ import { IconSvg } from 'delphitools-v2/components/icon';
 export interface Swatch {
 	key: string;
 	hex: string;
-	name: string;
+	name?: string;
 	value: string;
 	share: number;
 	percent: string;

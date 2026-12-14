@@ -61,13 +61,14 @@ export const DEFAULT_COLOUR_PRECISION: ColourPrecision = {
 };
 
 export interface ColourFormatOptions {
-	hexCase?: 'upper' | 'lower';
+	/** 'auto' or unset keeps the input's own case. */
+	hexCase?: 'auto' | 'upper' | 'lower';
 	/** Unset keeps the input's own `#` or its absence. */
 	hexHash?: boolean;
 	colourPrecision?: Partial<ColourPrecision>;
 }
 
-function wrappedHue(h: number, digits: number): string {
+export function wrappedHue(h: number, digits: number): string {
 	const text = h.toFixed(digits);
 	return Number(text) >= 360 ? (0).toFixed(digits) : text;
 }
@@ -123,4 +124,29 @@ export function formatColour(
 			return `ycbcr(${y}, ${cb}, ${cr})`;
 		}
 	}
+}
+
+/** The colour settings as formatColour options; 'auto' keeps today's output. */
+export function colourOptions(settings: {
+	hexCase: 'auto' | 'upper' | 'lower';
+	hexHash: boolean;
+	precision: 'auto' | number;
+}): ColourFormatOptions {
+	const { hexCase, hexHash, precision } = settings;
+	return {
+		hexCase,
+		hexHash,
+		colourPrecision:
+			precision === 'auto'
+				? undefined
+				: {
+						'rgb-decimal': precision,
+						hsl: precision,
+						hsv: precision,
+						lab: precision,
+						oklab: precision,
+						oklch: precision,
+						'oklch-hue': precision,
+					},
+	};
 }
