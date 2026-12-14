@@ -235,17 +235,28 @@ module('Unit | lib | format-prefs', function () {
 		);
 	});
 
-	test('hue at 360 is not wrapped', function (assert) {
-		// hue 359.76; wrapping to 0 would change today's output for 2112 colours
+	test('a hue that rounds to 360 prints as 0', function (assert) {
+		// hue 359.76
 		assert.strictEqual(
 			formatColour('#ff0001', 'hsl', {
 				colourPrecision: { hsl: 0 },
 			}),
-			'hsl(360, 100%, 50%)',
+			'hsl(0, 100%, 50%)',
+		);
+		assert.strictEqual(
+			formatColour('#ff0001', 'hsv', {
+				colourPrecision: { hsv: 0 },
+			}),
+			'hsv(0, 100%, 100%)',
 		);
 		assert.strictEqual(
 			formatColour('#ff0001', 'hsl'),
 			'hsl(359.8, 100.0%, 50.0%)',
+		);
+		// oklch hue 359.96
+		assert.strictEqual(
+			formatColour('#26000f', 'oklch'),
+			'oklch(0.1740 0.0705 0.0)',
 		);
 	});
 

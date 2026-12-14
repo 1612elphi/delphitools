@@ -67,6 +67,11 @@ export interface ColourFormatOptions {
 	colourPrecision?: Partial<ColourPrecision>;
 }
 
+function wrappedHue(h: number, digits: number): string {
+	const text = h.toFixed(digits);
+	return Number(text) >= 360 ? (0).toFixed(digits) : text;
+}
+
 export function formatColour(
 	hex: string,
 	notation: ColourNotation,
@@ -95,11 +100,11 @@ export function formatColour(
 		}
 		case 'hsl': {
 			const [h, s, l] = rgbToHsl(...rgb);
-			return `hsl(${h.toFixed(p.hsl)}, ${s.toFixed(p.hsl)}%, ${l.toFixed(p.hsl)}%)`;
+			return `hsl(${wrappedHue(h, p.hsl)}, ${s.toFixed(p.hsl)}%, ${l.toFixed(p.hsl)}%)`;
 		}
 		case 'hsv': {
 			const [h, s, v] = rgbToHsv(...rgb);
-			return `hsv(${h.toFixed(p.hsv)}, ${s.toFixed(p.hsv)}%, ${v.toFixed(p.hsv)}%)`;
+			return `hsv(${wrappedHue(h, p.hsv)}, ${s.toFixed(p.hsv)}%, ${v.toFixed(p.hsv)}%)`;
 		}
 		case 'lab': {
 			const [l, a, b] = xyzToLab(...rgbToXyz(...rgb));
@@ -111,7 +116,7 @@ export function formatColour(
 		}
 		case 'oklch': {
 			const [l, c, h] = rgbToOklch(...rgb);
-			return `oklch(${l.toFixed(p.oklch)} ${c.toFixed(p.oklch)} ${h.toFixed(p['oklch-hue'])})`;
+			return `oklch(${l.toFixed(p.oklch)} ${c.toFixed(p.oklch)} ${wrappedHue(h, p['oklch-hue'])})`;
 		}
 		case 'ycbcr': {
 			const [y, cb, cr] = rgbToYcbcr(...rgb);
