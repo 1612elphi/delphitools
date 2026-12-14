@@ -235,3 +235,32 @@ export interface SectionSignature {
 		close?: () => void;
 	};
 }
+
+/** writes on change (blur or Enter), not per keystroke */
+export class TextRow extends Component<{
+	Args: RowArgs & { maxLength?: number };
+}> {
+	get value(): string {
+		return this.args.draft.get(this.args.id) as string;
+	}
+
+	change = (event: Event) =>
+		write(
+			this.args.draft,
+			this.args.id,
+			(event.target as HTMLInputElement).value,
+		);
+
+	<template>
+		<CanonRow @title={{@title}} as |titleId|>
+			<input
+				type="text"
+				class="dt-set-text"
+				aria-labelledby={{titleId}}
+				maxlength={{@maxLength}}
+				value={{this.value}}
+				{{on "change" this.change}}
+			/>
+		</CanonRow>
+	</template>
+}

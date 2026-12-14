@@ -95,7 +95,8 @@
 .dt-set-back:focus-visible,
 .dt-set-nav-row:focus-visible,
 .dt-set-swatch:focus-visible,
-.dt-set-select:focus-visible {
+.dt-set-select:focus-visible,
+.dt-set-text:focus-visible {
 	outline: 2px solid var(--canon-primary);
 	outline-offset: -2px;
 }
@@ -173,7 +174,12 @@
 	font-weight: var(--canon-weight-bold);
 }
 
-.dt-set-select {
+.dt-set-text {
+	inline-size: 180px;
+}
+
+.dt-set-select,
+.dt-set-text {
 	min-inline-size: 140px;
 	block-size: 32px;
 	padding: 0 8px;
