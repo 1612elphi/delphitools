@@ -1,0 +1,28 @@
+.dt-set-signature {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-inline-start: var(--canon-panel-padding);
+	background: var(--canon-card);
+}
+
+.dt-set-signature-img {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: 56px;
+	object-fit: contain;
+	object-position: left center;
+	padding-block: 6px;
+	background: var(--canon-paper);
+}
+
+.dt-set-signature-none {
+	padding: var(--canon-panel-padding);
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-set-destructive.canon-button {
+	background: var(--canon-destructive);
+}

@@ -1,0 +1,41 @@
+.dt-set-usage {
+	display: flex;
+	justify-content: space-between;
+	padding: 6px var(--canon-panel-padding) 6px
+		calc(2 * var(--canon-panel-padding));
+	background: var(--canon-card);
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-set-usage-size {
+	color: var(--canon-muted-foreground);
+	font-size: var(--canon-text-footnote);
+	font-variant-numeric: tabular-nums;
+}
+
+.dt-set-imported {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 6px var(--canon-panel-padding);
+	background: var(--canon-card);
+	font-size: var(--canon-text-footnote);
+}
+
+.dt-set-imported-dropped {
+	color: var(--canon-muted-foreground);
+}
+
+.dt-set-imported-dropped code {
+	margin-inline-start: 4px;
+	font-family: var(--canon-mono-font);
+}
+
+.dt-set-destructive.canon-button {
+	background: var(--canon-destructive);
+}
+
+.dt-set-confirm .canon-dialog-body {
+	overflow: auto;
+}
