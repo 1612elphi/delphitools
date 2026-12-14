@@ -1,0 +1,171 @@
+import { decodeSettingsQR } from 'delphitools-v2/lib/settings-qr';
+
+/** raw text of every QR code found in the frame */
+export type Detect = (frame: ImageData) => Promise<string[]>;
+
+// not in lib.dom (TypeScript 6.0)
+declare const BarcodeDetector:
+	| {
+			new (options: { formats: string[] }): {
+				detect(
+					frame: ImageData,
+				): Promise<{ rawValue: string }[]>;
+			};
+			getSupportedFormats(): Promise<string[]>;
+	  }
+	| undefined;
+
+let zxing: Promise<Detect> | undefined;
+let picked: Promise<Detect> | undefined;
+
+/** zxing-wasm reader, loaded on first call; the wasm is served from this origin, never the jsDelivr default */
+export function zxingDecoder(): Promise<Detect> {
+	zxing ??= Promise.all([
+		import('zxing-wasm/reader'),
+		import('zxing-wasm/reader/zxing_reader.wasm?url'),
+	]).then(
+		async ([
+			{ prepareZXingModule, readBarcodes },
+			{ default: url },
+		]) => {
+			await prepareZXingModule({
+				overrides: {
+					locateFile: (
+						path: string,
+						prefix: string,
+					) =>
+						path.endsWith('.wasm')
+							? url
+							: prefix + path,
+				},
+				fireImmediately: true,
+			});
+			return async (frame: ImageData) =>
+				(
+					await readBarcodes(frame, {
+						formats: ['QRCode'],
+						tryHarder: true,
+					})
+				).map((r) => r.text);
+		},
+	);
+	return zxing;
+}
+
+async function nativeDecoder(): Promise<Detect | undefined> {
+	if (typeof BarcodeDetector === 'undefined') return undefined;
+	const formats = await BarcodeDetector.getSupportedFormats();
+	if (!formats.includes('qr_code')) return undefined;
+	const detector = new BarcodeDetector({ formats: ['qr_code'] });
+	return async (frame) =>
+		(await detector.detect(frame)).map((r) => r.rawValue);
+}
+
+/** native BarcodeDetector where it reads QR, else zxing-wasm */
+export function loadDecoder(): Promise<Detect> {
+	picked ??= nativeDecoder().then((native) => native ?? zxingDecoder());
+	return picked;
+}
+
+async function firstSettings(texts: string[]): Promise<string | null> {
+	for (const text of texts) {
+		const json = await decodeSettingsQR(text);
+		if (json !== null) return json;
+	}
+	return null;
+}
+
+function context(width: number, height: number) {
+	return new OffscreenCanvas(width, height).getContext('2d', {
+		willReadFrequently: true,
+	})!;
+}
+
+export function startCamera(): Promise<MediaStream> {
+	return navigator.mediaDevices.getUserMedia({
+		audio: false,
+		video: {
+			facingMode: { ideal: 'environment' },
+			// v31 has 141 modules; 720p leaves about 3 px a module
+			width: { ideal: 1920 },
+			height: { ideal: 1080 },
+		},
+	});
+}
+
+export function stopCamera(stream: MediaStream): void {
+	for (const track of stream.getTracks()) track.stop();
+}
+
+function nextFrame(signal: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const stop = () => {
+			cancelAnimationFrame(id);
+			reject(signal.reason as Error);
+		};
+		const id = requestAnimationFrame(() => {
+			signal.removeEventListener('abort', stop);
+			resolve();
+		});
+		signal.addEventListener('abort', stop, { once: true });
+	});
+}
+
+/** export JSON from the first settings QR in view; QR codes that are not settings payloads are skipped; rejects with signal.reason on abort */
+export async function scanSettingsFromVideo(
+	video: HTMLVideoElement,
+	signal: AbortSignal,
+	detect: Detect | Promise<Detect> = loadDecoder(),
+): Promise<string> {
+	signal.throwIfAborted();
+	const read = await detect;
+	let ctx: OffscreenCanvasRenderingContext2D | undefined;
+	try {
+		for (;;) {
+			signal.throwIfAborted();
+			await nextFrame(signal);
+			const { videoWidth: w, videoHeight: h } = video;
+			if (!w || !h) continue;
+			if (ctx?.canvas.width !== w || ctx.canvas.height !== h)
+				ctx = context(w, h);
+			ctx.drawImage(video, 0, 0);
+			const json = await firstSettings(
+				await read(ctx.getImageData(0, 0, w, h)),
+			);
+			signal.throwIfAborted();
+			if (json !== null) return json;
+		}
+	} finally {
+		if (ctx) ctx.canvas.width = ctx.canvas.height = 0;
+	}
+}
+
+// 12 MP photos scale down; a v31 code over half the frame keeps about 7 px a module
+const MAX_SIDE = 2048;
+
+/** export JSON from a photo or screenshot, null when it holds no settings QR */
+export async function decodeSettingsFromImage(
+	file: Blob,
+	detect: Detect | Promise<Detect> = loadDecoder(),
+): Promise<string | null> {
+	const read = await detect;
+	const probe = await createImageBitmap(file);
+	const scale = Math.min(
+		1,
+		MAX_SIDE / Math.max(probe.width, probe.height),
+	);
+	const width = Math.round(probe.width * scale);
+	const height = Math.round(probe.height * scale);
+	probe.close();
+	const bitmap = await createImageBitmap(file, {
+		resizeWidth: width,
+		resizeHeight: height,
+		resizeQuality: 'high',
+	});
+	const ctx = context(width, height);
+	ctx.drawImage(bitmap, 0, 0);
+	bitmap.close();
+	const frame = ctx.getImageData(0, 0, width, height);
+	ctx.canvas.width = ctx.canvas.height = 0;
+	return firstSettings(await read(frame));
+}
