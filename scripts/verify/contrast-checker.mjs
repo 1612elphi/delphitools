@@ -55,7 +55,8 @@ check(
 );
 
 const field = await page.evaluate(() => {
-	const first = document.querySelector('.canon-split-sidebar > *');
+	// the Pair/Network switch leads since 9b881de5
+	const first = document.querySelector('.canon-split-sidebar > :nth-child(2)');
 	const inputs = [...document.querySelectorAll('.contrast-input')];
 	return {
 		first: inputs.every((i) => first.contains(i)),
