@@ -57,7 +57,7 @@ module('Integration | settings | sections', function (hooks) {
 
 	for (const [action, verb] of [
 		['Reset settings', 'Reset'],
-		['Clear everything', 'Clear'],
+		['Nuclear option', 'Clear'],
 	] as const)
 		test(`${action}: cancel keeps settings, confirm clears them`, async function (assert) {
 			setSetting('tools.jsonIndent', '4');

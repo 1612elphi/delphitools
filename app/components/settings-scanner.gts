@@ -71,30 +71,13 @@ export function countByArea(json: string): {
 }
 
 const COPY = {
-	// ∑CG: no-camera reason when the person refused camera permission
-	//   spec: ≤ 70 chars, one sentence, says camera access was refused and how to allow it in the browser, plain tone
-	//   sample: "Camera access was refused. Allow it in the browser to scan."
-	denied: '∑CG',
-	// ∑CG: no-camera reason when the device has no usable camera or the camera failed to start
-	//   spec: ≤ 70 chars, one sentence, says no camera could be opened and points at the image and paste buttons below
-	//   sample: "No camera could be opened. Use an image or paste instead."
-	noCamera: '∑CG',
-	// ∑CG: hint under the decoder download bar, shown only on the first scan in a browser without a built-in QR reader
-	//   spec: ≤ 90 chars, says why there is a wait and that it happens once, plain, no exclamation
-	//   sample: "This browser has no QR reader, so one downloads once. Later scans start at once."
-	loadingHint: '∑CG',
-	// ∑CG: note above Cancel / Import in the scanner's Found state
-	//   spec: ≤ 70 chars, warns that importing replaces every setting in this browser, calm tone
-	//   sample: "Importing replaces the settings in this browser."
-	foundNote: '∑CG',
-	// ∑CG: hint beside the image and paste buttons while the camera looks for a settings QR
-	//   spec: ≤ 50 chars, one line on a phone, tells the person to point the camera at the settings QR from another device
-	//   sample: "Point at the settings QR on your other device"
-	liveHint: '∑CG',
-	// ∑CG: shown when a picked image or pasted content holds no settings QR
-	//   spec: ≤ 60 chars, one sentence, says no settings QR was found in it, plain
-	//   sample: "No settings QR in that image or paste."
-	unreadable: '∑CG',
+	denied: 'Camera access was denied. Please allow it in your browser to scan.',
+	noCamera: 'No camera found. Please use an image or paste instead.',
+	loadingHint:
+		'This browser needs a QR reader, which it will now proceed to load and cache.',
+	foundNote: 'Importing will replace all settings in this browser.',
+	liveHint: 'Point the camera at the settings QR code...',
+	unreadable: 'No settings QR code found.',
 };
 
 const isNumber = (v: unknown): v is number => typeof v === 'number';

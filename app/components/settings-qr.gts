@@ -27,10 +27,7 @@ export function modulePath(matrix: boolean[][]): string {
 }
 
 const COPY = {
-	// ∑CG: shown in place of the settings QR when the settings do not fit in the largest QR code
-	//   spec: ≤ 90 chars, says the settings are too large for a QR code and points at Export settings instead, plain
-	//   sample: "These settings are too large for one QR code. Use Export settings instead."
-	tooLarge: '∑CG',
+	tooLarge: 'Settings are too large for a QR code. Please use Export settings instead.',
 };
 
 export interface SettingsQRSignature {

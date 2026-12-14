@@ -2,22 +2,10 @@ import type { TOC } from '@ember/component/template-only';
 import { SwitchRow, type SectionSignature } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: a11y.focusRing subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the focus outline shows for mouse clicks too
-	//   sample: "Shows the focus outline on every click"
-	focusRing: '∑CG',
-	// ∑CG: a11y.largerTargets subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says buttons and controls get bigger hit areas
-	//   sample: "Bigger buttons and controls"
-	largerTargets: '∑CG',
-	// ∑CG: a11y.underlineLinks subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says links are always underlined
-	//   sample: "Underlines every link"
-	underlineLinks: '∑CG',
-	// ∑CG: a11y.sounds subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says short sounds play when jobs end and on copy
-	//   sample: "Short sounds when jobs finish"
-	sounds: '∑CG',
+	focusRing: 'Always show a visible focus outline',
+	largerTargets: 'Enlarge buttons and controls',
+	underlineLinks: 'Underline every hyperlink',
+	sounds: 'Play a short sound when a task or job is completed',
 };
 
 const A11ySection: TOC<SectionSignature> = <template>

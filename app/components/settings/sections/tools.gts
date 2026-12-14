@@ -143,130 +143,37 @@ const JSON_INDENTS = [
 ];
 
 const SUBTITLES = {
-	// ∑CG: tools.whisperModel subtitle
-	//   spec: says which speech model Auto Subtitle starts with; Experimental is a large download the tool asks about, ≤ 60 chars, sentence case, no period
-	//   sample: "Model Auto Subtitle starts with"
-	whisperModel: '∑CG',
-	// ∑CG: tools.whisperLanguage subtitle
-	//   spec: says the spoken language Auto Subtitle assumes, Auto detects it, ≤ 60 chars, sentence case, no period
-	//   sample: "Spoken language, or detect it"
-	whisperLanguage: '∑CG',
-	// ∑CG: tools.subtitleFormat subtitle
-	//   spec: says the file format Auto Subtitle exports, ≤ 60 chars, sentence case, no period
-	//   sample: "File type for exported subtitles"
-	subtitleFormat: '∑CG',
-	// ∑CG: tools.bgRemovalModel subtitle
-	//   spec: says which model removes backgrounds in Background Remover and Substrata, ≤ 60 chars, sentence case, no period
-	//   sample: "Model that cuts out backgrounds"
-	bgRemovalModel: '∑CG',
-	// ∑CG: tools.forceWasm subtitle
-	//   spec: says Auto uses the GPU where it works and WASM always uses the processor, ≤ 60 chars, sentence case, no period
-	//   sample: "Run AI models on the GPU or the processor"
-	forceWasm: '∑CG',
-	// ∑CG: tools.commentAuthor subtitle
-	//   spec: says the name Errata puts on new comments, ≤ 60 chars, sentence case, no period
-	//   sample: "Name on your Errata comments"
-	commentAuthor: '∑CG',
-	// ∑CG: errata:signatures subtitle
-	//   spec: says these are the signatures drawn in Errata, kept in this browser, ≤ 60 chars, sentence case, no period
-	//   sample: "Signatures you drew in Errata"
-	savedSignatures: '∑CG',
-	// ∑CG: tools.substrataGuides subtitle
-	//   spec: says new Substrata canvases show guides, ≤ 60 chars, sentence case, no period
-	//   sample: "Show guides on new canvases"
-	substrataGuides: '∑CG',
-	// ∑CG: tools.substrataAutosave subtitle
-	//   spec: says Substrata saves open projects in this browser as you work, ≤ 60 chars, sentence case, no period
-	//   sample: "Keep Substrata work between visits"
-	substrataAutosave: '∑CG',
-	// ∑CG: tools.substrataIntro subtitle
-	//   spec: says Substrata shows its introduction on first open, ≤ 60 chars, sentence case, no period
-	//   sample: "Show the welcome tour in Substrata"
-	substrataIntro: '∑CG',
-	// ∑CG: tools.panelMemory subtitle
-	//   spec: says editor panels reopen where they were left, ≤ 60 chars, sentence case, no period
-	//   sample: "Panels reopen where you left them"
-	panelMemory: '∑CG',
-	// ∑CG: tools.errataAutosave subtitle
-	//   spec: says Errata saves open documents in this browser as you work, ≤ 60 chars, sentence case, no period
-	//   sample: "Keep Errata documents between visits"
-	errataAutosave: '∑CG',
-	// ∑CG: tools.qrStyle subtitle
-	//   spec: says the dot and corner shapes QR Generator starts with, ≤ 60 chars, sentence case, no period
-	//   sample: "Shapes the QR Generator starts with"
-	qrStyle: '∑CG',
-	// ∑CG: tools.largeTypeTheme subtitle
-	//   spec: says the colour theme Large Type starts with, ≤ 60 chars, sentence case, no period
-	//   sample: "Colours Large Type opens with"
-	largeTypeTheme: '∑CG',
-	// ∑CG: tools.angleUnit subtitle
-	//   spec: says degrees or radians for the calculators; Auto keeps each calculator’s own, ≤ 60 chars, sentence case, no period
-	//   sample: "Degrees or radians in the calculators"
-	angleUnit: '∑CG',
-	// ∑CG: tools.calculatorPrecision subtitle
-	//   spec: says how many significant figures calculators show, ≤ 60 chars, sentence case, no period
-	//   sample: "Significant figures in results"
-	calculatorPrecision: '∑CG',
-	// ∑CG: tools.timecodeFps subtitle
-	//   spec: says the frame rate Timecode Calculator starts with, ≤ 60 chars, sentence case, no period
-	//   sample: "Frame rate for timecode maths"
-	timecodeFps: '∑CG',
-	// ∑CG: tools.passwordDefaults subtitle
-	//   spec: says these are the options Password Generator starts with, ≤ 60 chars, sentence case, no period
-	//   sample: "What Password Generator starts with"
-	passwordDefaults: '∑CG',
-	// ∑CG: tools.jsonIndent subtitle
-	//   spec: says the indentation JSON Formatter uses, ≤ 60 chars, sentence case, no period
-	//   sample: "Indentation in formatted JSON"
-	jsonIndent: '∑CG',
-	// ∑CG: tools.codeLigatures subtitle
-	//   spec: says joined glyphs like => show in code text, ≤ 60 chars, sentence case, no period
-	//   sample: "Join symbols like => in code"
-	codeLigatures: '∑CG',
-	// ∑CG: tools.passwordDefaults.phrase subtitle
-	//   spec: says random characters or words from a list, ≤ 60 chars, sentence case, no period
-	//   sample: "Random characters or words"
-	phrase: '∑CG',
-	// ∑CG: tools.passwordDefaults.length subtitle
-	//   spec: says how many characters a password has, ≤ 60 chars, sentence case, no period
-	//   sample: "Characters in a password"
-	length: '∑CG',
-	// ∑CG: tools.passwordDefaults.lowercase subtitle
-	//   spec: says passwords may use a to z, ≤ 60 chars, sentence case, no period
-	//   sample: "Use a to z"
-	lowercase: '∑CG',
-	// ∑CG: tools.passwordDefaults.uppercase subtitle
-	//   spec: says passwords may use A to Z, ≤ 60 chars, sentence case, no period
-	//   sample: "Use A to Z"
-	uppercase: '∑CG',
-	// ∑CG: tools.passwordDefaults.digits subtitle
-	//   spec: says passwords may use 0 to 9, ≤ 60 chars, sentence case, no period
-	//   sample: "Use 0 to 9"
-	digits: '∑CG',
-	// ∑CG: tools.passwordDefaults.symbols subtitle
-	//   spec: says passwords may use punctuation and symbols, ≤ 60 chars, sentence case, no period
-	//   sample: "Use punctuation and symbols"
-	symbols: '∑CG',
-	// ∑CG: tools.passwordDefaults.excludeAmbiguous subtitle
-	//   spec: says look-alike characters such as l, 1 and O, 0 are left out, ≤ 60 chars, sentence case, no period
-	//   sample: "Leave out look-alikes like l and 1"
-	excludeAmbiguous: '∑CG',
-	// ∑CG: tools.passwordDefaults.words subtitle
-	//   spec: says how many words a passphrase has, ≤ 60 chars, sentence case, no period
-	//   sample: "Words in a passphrase"
-	words: '∑CG',
-	// ∑CG: tools.passwordDefaults.separator subtitle
-	//   spec: says the character between passphrase words, ≤ 60 chars, sentence case, no period
-	//   sample: "Character between words"
-	separator: '∑CG',
-	// ∑CG: tools.passwordDefaults.capitaliseFirst subtitle
-	//   spec: says the first letter of each passphrase word is a capital, ≤ 60 chars, sentence case, no period
-	//   sample: "Capital at the start of each word"
-	capitaliseFirst: '∑CG',
-	// ∑CG: tools.passwordDefaults.trailingDigit subtitle
-	//   spec: says a passphrase ends with a digit, ≤ 60 chars, sentence case, no period
-	//   sample: "Add a digit at the end"
-	trailingDigit: '∑CG',
+	whisperModel: 'Set default model for Auto Subtitle',
+	whisperLanguage: 'Set spoken language or detect it automatically',
+	subtitleFormat: 'Set default export format for subtitles',
+	bgRemovalModel: 'Set model for background removal',
+	forceWasm: 'Choose between GPU and processor for ML models',
+	commentAuthor: 'Set name shown on Errata comments',
+	savedSignatures: 'List signatures drawn in Errata',
+	substrataGuides: 'Show guides on new Substrata canvases',
+	substrataAutosave: 'Save Substrata projects in this browser',
+	substrataIntro: 'Show the Substrata introduction on first launch',
+	panelMemory: 'Reopen panels where they were left',
+	errataAutosave: 'Save Errata documents in this browser',
+	qrStyle: 'Set default style for QR Generator',
+	largeTypeTheme: 'Set default colours for Large Type',
+	angleUnit: 'Set angle unit for calculators',
+	calculatorPrecision: 'Set Mantissa precision for calculator results',
+	timecodeFps: 'Set default frame rate for timecodes',
+	passwordDefaults: 'Set defaults for Password Generator',
+	jsonIndent: 'Set indentation for formatted JSON',
+	codeLigatures: 'Enable ligatures like => in code',
+	phrase: 'Use random characters or words',
+	length: 'Set password length',
+	lowercase: 'Include lowercase letters',
+	uppercase: 'Include uppercase letters',
+	digits: 'Include numbers',
+	symbols: 'Include symbols',
+	excludeAmbiguous: 'Exclude look-alikes like l and 1',
+	words: 'Set number of words in a passphrase',
+	separator: 'Set separator between words',
+	capitaliseFirst: 'Capitalise the first letter of each word',
+	trailingDigit: 'Add a digit at the end',
 };
 
 const MODES = ['Password', 'Passphrase'];

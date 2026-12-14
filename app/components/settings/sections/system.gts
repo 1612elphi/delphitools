@@ -5,26 +5,11 @@ import type PanesService from 'delphitools-v2/services/panes';
 import { GoRow, StepperRow, SwitchRow, type SectionSignature } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: system.jobNotifications subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says a notification arrives when a long job ends
-	//   sample: "Notifies you when a long job ends"
-	jobNotifications: '∑CG',
-	// ∑CG: system.keepAwake subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the screen stays on while a job runs
-	//   sample: "Keeps the screen on while a job runs"
-	keepAwake: '∑CG',
-	// ∑CG: system.workerThreads subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says how many threads heavy tools may use
-	//   sample: "Threads heavy tools may use at once"
-	workerThreads: '∑CG',
-	// ∑CG: system.developerMode subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it shows debugging details in tools
-	//   sample: "Shows debugging details in tools"
-	developerMode: '∑CG',
-	// ∑CG: panes.shortcuts (Shortcut sheet) subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it opens the list of keyboard shortcuts
-	//   sample: "Every keyboard shortcut in one list"
-	shortcutSheet: '∑CG',
+	jobNotifications: 'Notify when a long job finishes',
+	keepAwake: 'Keep the screen on while a job runs',
+	workerThreads: 'Set number of threads heavy tools may use',
+	developerMode: 'Show debugging details in tools',
+	shortcutSheet: 'View all keyboard shortcuts',
 };
 
 export default class SystemSection extends Component<SectionSignature> {

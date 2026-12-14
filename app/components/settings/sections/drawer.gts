@@ -12,62 +12,20 @@ import {
 } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: drawer.favouritesPosition subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says where starred tools sit in the drawer
-	//   sample: "Where starred tools sit in the drawer"
-	favouritesPosition: '∑CG',
-	// ∑CG: drawer.recentsCount subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says how many recently used tools the drawer lists
-	//   sample: "How many recent tools the drawer lists"
-	recentsCount: '∑CG',
-	// ∑CG: drawer.recents (Clear recents) subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it empties the list of recently used tools
-	//   sample: "Empties the recent tools list"
-	clearRecents: '∑CG',
-	// ∑CG: drawer.remember subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the drawer reopens as it was left
-	//   sample: "Reopens the drawer the way you left it"
-	remember: '∑CG',
-	// ∑CG: drawer.rememberCategory subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the last opened category opens again
-	//   sample: "Opens the last category you browsed"
-	rememberCategory: '∑CG',
-	// ∑CG: drawer.categoryOrder subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it changes the order of categories in drawer and home
-	//   sample: "Order of categories in the drawer and home"
-	categoryOrder: '∑CG',
-	// ∑CG: drawer.showExperiments subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it shows or hides unfinished tools
-	//   sample: "Shows tools that are still unfinished"
-	showExperiments: '∑CG',
-	// ∑CG: drawer.startPage subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the page the app opens on
-	//   sample: "The page delphitools opens on"
-	startPage: '∑CG',
-	// ∑CG: drawer.favouriteShortcuts subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says Alt with 1 to 9 opens starred tools
-	//   sample: "Alt 1 to 9 opens your starred tools"
-	favouriteShortcuts: '∑CG',
-	// ∑CG: drawer.searchShortcut subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the key that jumps to tool search
-	//   sample: "The key that jumps to search"
-	searchShortcut: '∑CG',
-	// ∑CG: home.greatestHits subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it shows the most used tools on the home page
-	//   sample: "Shows the favourite tools on the home page"
-	greatestHits: '∑CG',
-	// ∑CG: home.layout subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says how the home page lays out the tool grid
-	//   sample: "How the home page lays out its tools"
-	homeLayout: '∑CG',
-	// ∑CG: home.whatsNewPill subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it shows the changelog pill on the home page
-	//   sample: "Shows the changelog link on the home page"
-	whatsNewPill: '∑CG',
-	// ∑CG: home.pasteDetection subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says pasting on the home page suggests a fitting tool
-	//   sample: "Pasting on home suggests a fitting tool"
-	pasteDetection: '∑CG',
+	favouritesPosition: 'Move starred tools up or down',
+	recentsCount: 'Select number of recent tools',
+	clearRecents: 'Clear recent tools',
+	remember: 'Pop to root after tool selection',
+	rememberCategory: 'Remember tool category after selection',
+	categoryOrder: 'Set order of categories in menu and home page',
+	showExperiments: "Show Alien Delphi's Experiments",
+	startPage: 'Set page on launch',
+	favouriteShortcuts: 'Use Alt+1-9 for tool shortcuts',
+	searchShortcut: 'Set which key opens the omnibox',
+	greatestHits: 'Show favourite tools on home page',
+	homeLayout: 'Change tool layout on home page',
+	whatsNewPill: 'Show changelog on home page',
+	pasteDetection: 'Enable pasting in the omnibox',
 };
 
 const POSITIONS = [

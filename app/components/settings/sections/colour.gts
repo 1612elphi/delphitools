@@ -10,38 +10,14 @@ import {
 } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: colour.notation subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the format colour tools show first
-	//   sample: "The format colour tools show first"
-	notation: '∑CG',
-	// ∑CG: colour.secondaryNotation subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says a second format shows under the first
-	//   sample: "A second format shown under the first"
-	secondaryNotation: '∑CG',
-	// ∑CG: colour.names subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the nearest named colour shows beside values
-	//   sample: "Shows the nearest named colour"
-	names: '∑CG',
-	// ∑CG: colour.hexCase subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it sets upper or lower case for hex codes
-	//   sample: "Upper or lower case for hex codes"
-	hexCase: '∑CG',
-	// ∑CG: colour.hexHash subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says hex codes start with a hash sign
-	//   sample: "Starts hex codes with #"
-	hexHash: '∑CG',
-	// ∑CG: colour.precision subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says how many decimals colour values show
-	//   sample: "Decimals in colour values"
-	precision: '∑CG',
-	// ∑CG: colour.contrastMethod subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says which standard rates text contrast
-	//   sample: "The standard that rates text contrast"
-	contrastMethod: '∑CG',
-	// ∑CG: colour.savedPalettes subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it lists and removes saved palettes
-	//   sample: "Palettes you saved from colour tools"
-	savedPalettes: '∑CG',
+	notation: 'Change the primary colour format',
+	secondaryNotation: 'Change the secondary colour format',
+	names: 'Show the nearest named colour',
+	hexCase: 'Set letter case for hex codes',
+	hexHash: 'Set #-prefix for hex codes',
+	precision: 'Show decimals in colour values',
+	contrastMethod: 'Select which standard to use for contrast hazards',
+	savedPalettes: 'List saved colour palettes',
 };
 
 const NOTATIONS = COLOUR_NOTATIONS.map((n) => ({

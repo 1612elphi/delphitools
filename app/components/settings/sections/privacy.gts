@@ -29,7 +29,7 @@ const TITLES: Record<Confirm, string> = {
 	models: 'Clear model caches',
 	favourites: 'Clear favourites',
 	reset: 'Reset settings',
-	everything: 'Clear everything',
+	everything: 'Nuclear option',
 };
 
 const VERBS: Record<Confirm, string> = {
@@ -40,72 +40,27 @@ const VERBS: Record<Confirm, string> = {
 };
 
 const MESSAGES: Record<Confirm, string> = {
-	// ∑CG: message in the Clear model caches confirmation, above the list of cached models and sizes
-	//   spec: ≤ 110 chars, says the downloaded AI models are deleted from this browser and download again the next time a tool needs them
-	//   sample: "These models are deleted from this browser. Tools download them again when needed."
-	models: '∑CG',
-	// ∑CG: message in the Clear favourites confirmation
-	//   spec: ≤ 80 chars, says every starred tool leaves the drawer, tools themselves stay
-	//   sample: "Every starred tool leaves the drawer. The tools stay."
-	favourites: '∑CG',
-	// ∑CG: message in the Reset settings confirmation
-	//   spec: ≤ 100 chars, says every setting returns to its default, documents, files and favourites data aside from settings stay untouched
-	//   sample: "Every setting returns to its default. Your documents stay."
-	reset: '∑CG',
-	// ∑CG: message in the Clear everything confirmation
-	//   spec: ≤ 120 chars, says settings, saved inputs, documents and stored projects in this browser are deleted and this cannot be undone
-	//   sample: "Settings, saved inputs and stored documents in this browser are deleted. This cannot be undone."
-	everything: '∑CG',
+	models: 'All ML models will be deleted, but can be redownloaded at any time.',
+	favourites: 'All favourited tools will no longer be favourited',
+	reset: 'All settings will be reset to reasonable defaults. Does not affect Substrata and Errata projects.',
+	everything: 'All settings, inputs and documents in this browser will be deleted. This cannot be undone. Tread with caution.',
 };
 
 const COPY = {
-	// ∑CG: status under Import settings when the picked file is not a settings export
-	//   spec: ≤ 70 chars, one sentence, says the file holds no settings and nothing changed
-	//   sample: "That file holds no settings. Nothing changed."
-	notSettings: '∑CG',
+	notSettings: 'This file contains no settings, so nothing was changes.',
 };
 
 const SUBTITLES = {
-	// ∑CG: privacy.rememberInputs subtitle
-	//   spec: says tools keep what you typed for the next visit; off deletes it, ≤ 60 chars, sentence case, no period
-	//   sample: "Tools keep what you typed"
-	rememberInputs: '∑CG',
-	// ∑CG: storage used subtitle
-	//   spec: says this is what delphitools keeps in this browser, ≤ 60 chars, sentence case, no period
-	//   sample: "What this browser holds for delphitools"
-	storageUsed: '∑CG',
-	// ∑CG: export settings subtitle
-	//   spec: says settings are saved as a file, ≤ 60 chars, sentence case, no period
-	//   sample: "Save your settings as a file"
-	export: '∑CG',
-	// ∑CG: import settings subtitle
-	//   spec: says settings are loaded from an exported file, ≤ 60 chars, sentence case, no period
-	//   sample: "Load settings from a file"
-	import: '∑CG',
-	// ∑CG: settings QR subtitle
-	//   spec: says a QR code carries the settings to another device, ≤ 60 chars, sentence case, no period
-	//   sample: "Show a code another device can scan"
-	settingsQR: '∑CG',
-	// ∑CG: scan settings subtitle
-	//   spec: says the camera reads a settings QR from another device, ≤ 60 chars, sentence case, no period
-	//   sample: "Copy settings from another device"
-	scan: '∑CG',
-	// ∑CG: clear model caches subtitle
-	//   spec: says downloaded AI models are deleted from this browser, ≤ 60 chars, sentence case, no period
-	//   sample: "Delete downloaded AI models"
-	clearModels: '∑CG',
-	// ∑CG: clear favourites subtitle
-	//   spec: says every starred tool is unstarred, ≤ 60 chars, sentence case, no period
-	//   sample: "Unstar every tool"
-	clearFavourites: '∑CG',
-	// ∑CG: reset settings subtitle
-	//   spec: says every setting returns to its default, ≤ 60 chars, sentence case, no period
-	//   sample: "Put every setting back to default"
-	reset: '∑CG',
-	// ∑CG: clear everything subtitle
-	//   spec: says settings, inputs and documents in this browser are deleted, ≤ 60 chars, sentence case, no period
-	//   sample: "Delete everything stored here"
-	clearEverything: '∑CG',
+	rememberInputs: 'Remember inputs in tools between visits',
+	storageUsed: 'View data delphitools stores in this browser',
+	export: 'Export settings as a file',
+	import: 'Import settings from a file',
+	settingsQR: 'Show settings as a QR code to be scanned on another device',
+	scan: 'Scan a settings QR code from another device',
+	clearModels: 'Delete downloaded ML models from this browser',
+	clearFavourites: 'Remove all starred tools',
+	reset: 'Reset all settings to default',
+	clearEverything: 'Delete all settings, inputs and documents',
 };
 
 interface CachedModel {
@@ -353,7 +308,7 @@ export default class PrivacySection extends Component<SectionSignature> {
 			@onClick={{fn this.ask "reset"}}
 		/>
 		<ActionRow
-			@title="Clear everything"
+			@title="Nuclear option"
 			@subtitle={{SUBTITLES.clearEverything}}
 			@danger={{true}}
 			@onClick={{fn this.ask "everything"}}

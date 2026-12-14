@@ -17,42 +17,16 @@ import {
 } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: appearance.mode subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says light, dark, or following the system
-	//   sample: "Light, dark, or whatever your system uses"
-	mode: '∑CG',
-	// ∑CG: appearance.theme subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says the theme sets the colours of the whole app
-	//   sample: "Colours for the whole app"
-	theme: '∑CG',
-	// ∑CG: appearance.backdrop subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the surface behind the tools
-	//   sample: "The surface behind every tool"
-	backdrop: '∑CG',
-	// ∑CG: appearance.tape subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it picks the art strip in the band beside the page, or shuffles it
-	//   sample: "The art strip beside every page"
-	tape: '∑CG',
-	// ∑CG: appearance.heroArt subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it picks the home page artwork, or shuffles it
-	//   sample: "Artwork on the home page, shuffled or pinned"
-	heroArt: '∑CG',
-	// ∑CG: appearance.hideHeroArt subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it hides the whole home page header
-	//   sample: "Hides the home header and its pills"
-	hideHeroArt: '∑CG',
-	// ∑CG: appearance.monoFont subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the font for code and numbers
-	//   sample: "Font for code, numbers and readouts"
-	monoFont: '∑CG',
-	// ∑CG: appearance.density subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it sets how much space rows and controls get
-	//   sample: "How tightly rows and controls pack"
-	density: '∑CG',
-	// ∑CG: appearance.seasonalFlair subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says holiday colours and mastheads appear in season
-	//   sample: "Holiday colours and mastheads in season"
-	seasonalFlair: '∑CG',
+	mode: 'Set display mode to light, dark or follow the system style',
+	theme: 'Set colour scheme for the entire app',
+	backdrop: 'Change the look of the collapsed menu',
+	tape: 'Change the tape displayed on the collapsed menu',
+	heroArt: 'Change or shuffle the hero art above the home page',
+	hideHeroArt: 'Hide the home header entirely',
+	monoFont: 'Change the typeface for code, numbers and readouts',
+	density: 'Change how dense UI is shown',
+	seasonalFlair:
+		'Enable holiday colours and hero art for special occasions',
 };
 
 const MODES = [

@@ -7,22 +7,10 @@ import Thanks from '../thanks';
 import { GoRow, InfoRow, VERSION_LINE, type SectionSignature } from '../rows';
 
 const SUBTITLES = {
-	// ∑CG: about version line subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it is the app version and build
-	//   sample: "The version and build you are running"
-	version: '∑CG',
-	// ∑CG: about changelog row subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it opens the changelog
-	//   sample: "Changes in each release"
-	whatsNew: '∑CG',
-	// ∑CG: about thanks row subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it lists people who gave on the app’s behalf
-	//   sample: "People who donated on its behalf"
-	thanks: '∑CG',
-	// ∑CG: about privacy row subtitle
-	//   spec: ≤ 60 chars, sentence case, no period, says it opens the privacy policy
-	//   sample: "What delphitools does with your data"
-	privacy: '∑CG',
+	version: 'Currently running version and build SHA',
+	whatsNew: 'View changelog',
+	thanks: "List of people who donated on delphitools' behalf",
+	privacy: 'See the delphitools privacy policy',
 };
 
 export default class AboutSection extends Component<SectionSignature> {
