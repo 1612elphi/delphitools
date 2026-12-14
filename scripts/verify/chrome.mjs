@@ -1,7 +1,26 @@
 import { launch, visit, check, sleep, finish } from './harness.mjs';
+import { suites, toolCategories } from '../../app/lib/tools.ts';
 
 const TOGGLE = '.dt-tab';
 const ROW = '.canon-sidebar-row';
+const PANE = '.dt-nav-pane:last-child';
+
+const suiteHrefs = new Set(suites.map((s) => s.tool.href));
+// experiments has its own page, not a drill row
+const expected = toolCategories
+	.filter((cat) => cat.id !== 'experiments')
+	.map((cat) => ({
+		id: cat.id,
+		name: cat.name,
+		hrefs: cat.tools
+			.map((t) => t.href)
+			.filter((href) => !suiteHrefs.has(href)),
+	}));
+const categoryOf = new Map(
+	toolCategories.flatMap((cat) =>
+		cat.tools.map((t) => [t.href, cat.name]),
+	),
+);
 
 const { browser, page } = await launch({
 	viewport: { width: 1400, height: 1000 },
@@ -11,42 +30,102 @@ await visit(page, '/');
 const shell = await page.evaluate(() => ({
 	window: !!document.querySelector('.dt-frame'),
 	sidebar: !!document.querySelector('.canon-sidebar'),
-	rows: document.querySelectorAll('.canon-sidebar-row').length,
-	headings: document.querySelectorAll('.canon-sidebar .canon-heading')
-		.length,
+	drills: [...document.querySelectorAll('.dt-nav-drill')].map((el) => ({
+		id: el.dataset.category,
+		count: Number(el.dataset.count),
+	})),
 	title: document.querySelector('.dt-bar-title')?.textContent.trim(),
 	theme: !!document.querySelector("button[aria-label='Toggle theme']"),
 }));
 check('window and sidebar render', shell.window && shell.sidebar);
-check('every tool has a row', shell.rows >= 55, `${shell.rows}`);
-check('rows are grouped by category', shell.headings >= 5, `${shell.headings}`);
 check('the home route names itself', shell.title === 'Home', shell.title);
 check('the theme toggle is present', shell.theme);
 
+const drillIds = shell.drills.map((d) => d.id).sort();
+const nonEmpty = expected
+	.filter((cat) => cat.hrefs.length > 0)
+	.map((cat) => cat.id)
+	.sort();
+check(
+	'every category with tools has a drill row, and only those',
+	JSON.stringify(drillIds) === JSON.stringify(nonEmpty) &&
+		shell.drills.every((d) => d.count > 0),
+	drillIds.join(' '),
+);
+
+const missing = [];
+let rowCount = 0;
+for (const cat of expected) {
+	await page.click(`.dt-nav-drill[data-category="${cat.id}"]`);
+	await sleep(400);
+	const pane = await page.evaluate((sel) => ({
+		back: document
+			.querySelector(`${sel} .dt-nav-back`)
+			?.textContent.trim(),
+		hrefs: [
+			...document.querySelectorAll(
+				`${sel} .canon-sidebar-row:not(.dt-nav-back)`,
+			),
+		].map((el) => el.getAttribute('href')),
+	}), PANE);
+	rowCount += pane.hrefs.length;
+	if (pane.back !== cat.name) missing.push(`${cat.id}: back ${pane.back}`);
+	for (const href of cat.hrefs)
+		if (!pane.hrefs.includes(href)) missing.push(`${cat.id}: ${href}`);
+	await page.click(`${PANE} .dt-nav-back`);
+	await sleep(400);
+}
+check(
+	'every tool has a row in its category pane',
+	missing.length === 0 && rowCount >= 55,
+	missing.length ? missing.join(', ') : `${rowCount} rows`,
+);
+
 await page.type('.dt-search-input', 'palette');
 await sleep(400);
-const filtered = await page.evaluate(() => ({
-	rows: [...document.querySelectorAll('.canon-sidebar-row')].map((el) =>
-		el.textContent.trim(),
-	),
-	headings: [
-		...document.querySelectorAll('.canon-sidebar .canon-heading'),
-	].map((el) => el.textContent.trim()),
-}));
+const filtered = await page.evaluate(() =>
+	[
+		...document.querySelectorAll(
+			'.canon-sidebar .canon-heading, .canon-sidebar-row',
+		),
+	].map((el) => ({
+		heading: el.matches('.canon-heading'),
+		text: el.textContent.trim(),
+		href: el.getAttribute('href'),
+	})),
+);
+const results = filtered.filter((el) => !el.heading);
+const headings = filtered.filter((el) => el.heading).map((el) => el.text);
+let under = null;
+const misfiled = [];
+for (const el of filtered) {
+	if (el.heading) under = el.text;
+	else if (categoryOf.get(el.href) !== under)
+		misfiled.push(`${el.text} under ${under}`);
+}
 check(
 	'search narrows the list',
-	filtered.rows.length > 0 && filtered.rows.length < shell.rows,
-	`${filtered.rows.length} of ${shell.rows}`,
+	results.length > 0 && results.length < rowCount,
+	`${results.length} of ${rowCount}`,
 );
 check(
 	'and every survivor matches',
-	filtered.rows.every((label) => /palette/i.test(label)),
-	filtered.rows.join(', '),
+	results.every((el) => /palette/i.test(el.text)),
+	results.map((el) => el.text).join(', '),
+);
+check(
+	'search results group under their category heading',
+	misfiled.length === 0,
+	misfiled.join(', '),
 );
 check(
 	'empty groups are dropped',
-	filtered.headings.length < shell.headings,
-	filtered.headings.join(', '),
+	headings.length > 0 &&
+		headings.length < shell.drills.length &&
+		headings.every((h) =>
+			results.some((el) => categoryOf.get(el.href) === h),
+		),
+	headings.join(', '),
 );
 
 await page.$eval('.dt-search-input', (el) => {
@@ -55,8 +134,9 @@ await page.$eval('.dt-search-input', (el) => {
 });
 await sleep(300);
 check(
-	'clearing restores the full list',
-	(await page.$$eval(ROW, (els) => els.length)) === shell.rows,
+	'clearing restores the drawer',
+	(await page.$$eval('.dt-nav-drill', (els) => els.length)) ===
+		shell.drills.length,
 );
 
 const width = () =>
@@ -92,6 +172,8 @@ await sleep(500);
 check('a drag follows the pointer', midDrag === 150 + 56, `${midDrag}`);
 check('and past halfway it opens', (await width()) === expanded);
 
+await page.click('.dt-nav-drill[data-category="typo-text"]');
+await sleep(400);
 await page.click(`${ROW}[href="/tools/px-to-rem"]`);
 await sleep(600);
 const tool = await page.evaluate(() => ({

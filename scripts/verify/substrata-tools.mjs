@@ -212,7 +212,7 @@ check('move: one undo step', Math.abs(ls[0].scene.x - 540) < 1.5, JSON.stringify
 await press('Options');
 check('move: Options opens its panel', await openPanel());
 const snapBefore = await page.evaluate(() =>
-	JSON.parse(localStorage.getItem('substrata:guides') ?? '{"snap":true}').snap,
+	JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.['tools.substrataGuides']?.snap ?? true,
 );
 await page.evaluate(() =>
 	[...document.querySelectorAll('.canon-popover:popover-open .canon-row')]
@@ -222,7 +222,7 @@ await page.evaluate(() =>
 );
 await sleep(200);
 const snapAfter = await page.evaluate(
-	() => JSON.parse(localStorage.getItem('substrata:guides')).snap,
+	() => JSON.parse(localStorage.getItem('dt:settings')).values['tools.substrataGuides'].snap,
 );
 check('move: Snap switch flips the guides setting', snapBefore !== snapAfter);
 await page.keyboard.press('Escape');

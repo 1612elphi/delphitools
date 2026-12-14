@@ -83,22 +83,25 @@ await visit(page, '/tools/audio-atlas');
 await dropFile('.audio-atlas', 'take.mp3', 'audio/mpeg');
 check('audio-atlas: open-in lists audio tools', (await openInIds()).includes('audio-trimmer'));
 
-const nav = await page.evaluate(() => {
-	const rows = [...document.querySelectorAll('.canon-sidebar-rows > *')];
-	const first = (needle, n) => {
-		const start = rows.findIndex((el) => el.matches('.canon-heading') && el.textContent.includes(needle));
-		const end = rows.findIndex((el, i) => i > start && el.matches('.canon-heading'));
-		// the drawer puts a description line under the open tool's row
-		return rows
-			.slice(start + 1, end)
-			.filter((el) => el.matches('.canon-sidebar-row'))
-			.slice(0, n)
-			.map((a) => a.textContent.trim());
-	};
-	return { images: first('Image', 2), av: first('Audio', 3), colour: first('Colour', 2) };
-});
-check('sidebar: Image Atlas leads its category', nav.images[0] === 'Image Atlas');
-check('sidebar: Audio and Video Atlas lead theirs', nav.av[0] === 'Audio Atlas' && nav.av[1] === 'Video Atlas');
-check('sidebar: Colour Atlas leads its category', nav.colour[0] === 'Colour Atlas');
+await visit(page, '/');
+const paneRows = async (id, n) => {
+	await page.click(`.dt-nav-drill[data-category="${id}"]`);
+	await sleep(400);
+	const rows = await page.$$eval(
+		'.dt-nav-pane:last-child .canon-sidebar-row:not(.dt-nav-back)',
+		(els) => els.map((el) => el.textContent.trim()),
+	);
+	await page.click('.dt-nav-pane:last-child .dt-nav-back');
+	await sleep(400);
+	return rows.slice(0, n);
+};
+const nav = {
+	images: await paneRows('img-assets', 2),
+	av: await paneRows('audio-video', 3),
+	colour: await paneRows('colour', 2),
+};
+check('sidebar: Image Atlas leads its category', nav.images[0] === 'Image Atlas', nav.images.join());
+check('sidebar: Audio and Video Atlas lead theirs', nav.av[0] === 'Audio Atlas' && nav.av[1] === 'Video Atlas', nav.av.join());
+check('sidebar: Colour Atlas leads its category', nav.colour[0] === 'Colour Atlas', nav.colour.join());
 
 await finish(browser);

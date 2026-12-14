@@ -165,10 +165,10 @@ check('help button off hides the help cell', (await rect('.sub-ed-help'))?.width
 await switchIn('Help Button');
 await sleep(200);
 
-const gridBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('substrata:guides') ?? '{}').grid ?? false);
+const gridBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.['tools.substrataGuides']?.grid ?? false);
 await switchIn('Grid');
 await sleep(200);
-const gridAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('substrata:guides') ?? '{}').grid);
+const gridAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('dt:settings') ?? '{}').values?.['tools.substrataGuides']?.grid);
 check('grid switch writes the guides pref', gridAfter === !gridBefore, `${gridBefore} → ${gridAfter}`);
 await switchIn('Grid');
 

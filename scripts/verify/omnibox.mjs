@@ -526,7 +526,7 @@ await page.click('.canon-jump-heading-button');
 await sleep(800);
 await page.evaluate(() =>
 	[...document.querySelectorAll('.canon-jump-grid-tile')]
-		.find((t) => t.textContent.includes('PDF'))
+		.find((t) => t.textContent.includes('PDF & Print'))
 		.click(),
 );
 await sleep(2500);
@@ -534,7 +534,7 @@ check(
 	'jump: a section heading opens the jump grid and scrolls to the pick',
 	await page.evaluate(() => {
 		const heading = [...document.querySelectorAll('.canon-jump-heading')].find(
-			(h) => h.dataset.canonJumpTitle === 'PDF',
+			(h) => h.dataset.canonJumpTitle === 'PDF & Print',
 		);
 		const main = document.querySelector('.dt-main');
 		return (

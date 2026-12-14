@@ -272,6 +272,8 @@ async function clickLink(page, index, href) {
 	);
 
 	// drawer row
+	await page.click('.dt-nav-drill[data-category="elsewhere"]');
+	await sleep(400);
 	const row = await page.evaluateHandle(() =>
 		[...document.querySelectorAll('.canon-sidebar-row')].find(
 			(el) => el.textContent.trim() === 'delphitools for iOS',

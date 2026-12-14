@@ -55,7 +55,7 @@ const barState = () =>
 
 const startFlow = async (name) => {
 	if (!(await page.$('.dt-wf-row'))) {
-		await page.click('.dt-cell.is-highlight[href="/workflows"]');
+		await page.click('.dt-omni-shortcuts a[href="/workflows"]');
 		await page.waitForSelector('.dt-wf-row', { timeout: 15000 });
 	}
 	await page.evaluate((name) => {
@@ -88,19 +88,20 @@ const buttonText = (selector) =>
 
 await visit(page, '/');
 check(
-	'Greatest Hits highlights Substrata and Workflows, links Workflows to its page, no bar',
+	'home links Workflows under the omnibox, no bar',
 	await page.evaluate(() => {
-		const hits = [...document.querySelectorAll('.dt-section')].find((s) =>
-			/Greatest/.test(s.querySelector('.canon-jump-heading')?.textContent ?? ''),
+		const link = [...document.querySelectorAll('.dt-omni-shortcuts a')].find(
+			(a) => a.textContent?.trim() === 'Workflows',
 		);
-		const cells = [...(hits?.querySelectorAll('.dt-cell.is-highlight') ?? [])];
 		return (
-			cells.map((c) => c.getAttribute('href')).join() === '/editor,/workflows' &&
+			link?.getAttribute('href') === '/workflows' &&
 			!document.querySelector('.dt-wf-row') &&
 			!document.querySelector('.dt-flow')
 		);
 	}),
 );
+await page.click('.dt-omni-shortcuts a[href="/workflows"]');
+await page.waitForFunction(() => location.pathname === '/workflows', { timeout: 5000 });
 await visit(page, '/workflows');
 check(
 	'the Workflows page lists every workflow under its own header',
