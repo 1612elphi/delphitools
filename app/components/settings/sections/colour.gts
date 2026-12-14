@@ -5,6 +5,7 @@ import {
 	GoRow,
 	SegmentRow,
 	SelectRow,
+	SliderRow,
 	SwitchRow,
 	type SectionSignature,
 } from '../rows';
@@ -31,11 +32,6 @@ const HEX_CASE = [
 	{ value: 'auto', label: 'Auto' },
 	{ value: 'lower', label: 'Lower' },
 	{ value: 'upper', label: 'Upper' },
-];
-
-const PRECISION = [
-	{ value: 'auto', label: 'Auto' },
-	...[0, 1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) })),
 ];
 
 const CONTRAST = [
@@ -84,12 +80,15 @@ export default class ColourSection extends Component<SectionSignature> {
 			@title="Hex hash"
 			@subtitle={{SUBTITLES.hexHash}}
 		/>
-		<SelectRow
+		<SliderRow
 			@draft={{@draft}}
 			@id="colour.precision"
 			@title="Precision"
 			@subtitle={{SUBTITLES.precision}}
-			@options={{PRECISION}}
+			@min={{0}}
+			@max={{6}}
+			@auto="auto"
+			@autoLabel="Auto"
 		/>
 		<SegmentRow
 			@draft={{@draft}}

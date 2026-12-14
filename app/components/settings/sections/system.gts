@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { service } from '@ember/service';
 import { requestJobNotifications } from 'delphitools-v2/lib/job-notify';
 import type PanesService from 'delphitools-v2/services/panes';
-import { GoRow, StepperRow, SwitchRow, type SectionSignature } from '../rows';
+import { GoRow, SliderRow, SwitchRow, type SectionSignature } from '../rows';
 
 const SUBTITLES = {
 	jobNotifications: 'Notify when a long job finishes',
@@ -37,14 +37,14 @@ export default class SystemSection extends Component<SectionSignature> {
 			@title="Keep screen awake"
 			@subtitle={{SUBTITLES.keepAwake}}
 		/>
-		<StepperRow
+		<SliderRow
 			@draft={{@draft}}
 			@id="system.workerThreads"
 			@title="Worker threads"
 			@subtitle={{SUBTITLES.workerThreads}}
 			@min={{0}}
 			@max={{64}}
-			@zeroLabel="Auto"
+			@autoLabel="Auto"
 		/>
 		<SwitchRow
 			@draft={{@draft}}

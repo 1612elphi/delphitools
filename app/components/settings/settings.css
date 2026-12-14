@@ -94,9 +94,7 @@
 .dt-set-go:focus-visible,
 .dt-set-back:focus-visible,
 .dt-set-nav-row:focus-visible,
-.dt-set-swatch:focus-visible,
-.dt-set-select:focus-visible,
-.dt-set-text:focus-visible {
+.dt-set-swatch:focus-visible {
 	outline: 2px solid var(--canon-primary);
 	outline-offset: -2px;
 }
@@ -122,16 +120,16 @@
 .dt-set-rows {
 	display: flex;
 	flex-direction: column;
-	gap: var(--canon-frame);
+	gap: var(--canon-hairline);
 	background: var(--canon-border);
 }
 
-.dt-set-rows > .canon-row,
+/* the kit's plain row metrics */
 .dt-set-go,
 .dt-set-order-row,
 .dt-set-palette {
-	min-block-size: 44px;
-	padding: 6px 16px;
+	min-block-size: var(--canon-row-height);
+	padding: 6px var(--canon-panel-padding);
 }
 
 .dt-set-go,
@@ -187,33 +185,6 @@
 	background: var(--canon-muted);
 	color: var(--canon-primary);
 	font-weight: var(--canon-weight-bold);
-}
-
-.dt-set-text {
-	inline-size: 180px;
-}
-
-.dt-set-select,
-.dt-set-text {
-	min-inline-size: 140px;
-	block-size: 32px;
-	padding: 0 8px;
-	border: var(--canon-hairline) solid var(--canon-border);
-	border-radius: 0;
-	background: var(--canon-background);
-	color: var(--canon-foreground);
-	font: inherit;
-	font-size: var(--canon-text-footnote);
-}
-
-.dt-set-stepper {
-	flex: none;
-}
-
-.dt-set-step-value {
-	min-inline-size: 48px;
-	text-align: center;
-	font-variant-numeric: tabular-nums;
 }
 
 .dt-set-theme {
@@ -503,4 +474,23 @@
 	border-color: var(--canon-destructive);
 	color: var(--canon-background);
 	font-weight: var(--canon-weight-bold);
+}
+
+/* sub-view rows: the cell buttons meet the row's edges, like flush rows */
+.dt-set-order-row,
+.dt-set-palette {
+	align-items: stretch;
+	padding-block: 0;
+	padding-inline-end: 0;
+}
+
+.dt-set-order-name,
+.dt-set-palette-name,
+.dt-set-palette-chips {
+	align-self: center;
+}
+
+/* phone: a slider beside the title squeezes the subtitle, so it takes its own line */
+.dt-set--phone .canon-row-control:has(> .canon-slider) {
+	flex-basis: 100%;
 }

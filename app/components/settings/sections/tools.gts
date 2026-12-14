@@ -5,7 +5,7 @@ import CanonButton from 'delphicanon/components/canon-button';
 import CanonDialog from 'delphicanon/components/canon-dialog';
 import CanonRow from 'delphicanon/components/canon-row';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
-import CanonStepper from 'delphicanon/components/canon-stepper';
+import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSwitch from 'delphicanon/components/canon-switch';
 import { IconSvg } from 'delphitools-v2/components/icon';
 import { themes as largeTypeThemes } from 'delphitools-v2/components/tools/large-type/themes';
@@ -27,6 +27,7 @@ import {
 	GoRow,
 	SegmentRow,
 	SelectRow,
+	SliderRow,
 	SwitchRow,
 	TextRow,
 	type SectionSignature,
@@ -125,14 +126,6 @@ const ANGLE_UNITS = [
 	{ value: 'rad', label: 'Rad' },
 ];
 
-const PRECISIONS = [
-	{ value: 'auto', label: 'Auto' },
-	...Array.from({ length: 17 }, (_, i) => ({
-		value: i + 1,
-		label: String(i + 1),
-	})),
-];
-
 const RATES = rates.map((r) => ({ value: r.id, label: r.label }));
 
 const JSON_INDENTS = [
@@ -194,6 +187,8 @@ type Flag = ClassKey | 'excludeAmbiguous' | 'capitaliseFirst' | 'trailingDigit';
 const clamp = (value: number, min: number, max: number) =>
 	Math.min(max, Math.max(min, Math.round(value)));
 
+const asText = (n: number) => String(n);
+
 export class PasswordDefaultsView extends Component<SubViewSignature> {
 	get value(): PasswordDefaults {
 		return this.args.draft.get('tools.passwordDefaults');
@@ -239,23 +234,9 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 
 	mode = (index: number) => this.update({ phrase: index === 1 });
 
-	stepLength = (by: -1 | 1) =>
-		this.update({
-			length: clamp(
-				this.length + by,
-				PASSWORD_MIN_LENGTH,
-				PASSWORD_MAX_LENGTH,
-			),
-		});
+	setLength = (length: number) => this.update({ length });
 
-	stepWords = (by: -1 | 1) =>
-		this.update({
-			words: clamp(
-				this.words + by,
-				PASSPHRASE_MIN_WORDS,
-				PASSPHRASE_MAX_WORDS,
-			),
-		});
+	setWords = (words: number) => this.update({ words });
 
 	pickSeparator = (index: number) =>
 		this.update({ separator: SEPARATORS[index]! });
@@ -266,6 +247,7 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 		<CanonRow
 			@title="Mode"
 			@detail={{SUBTITLES.phrase}}
+			@form="flush"
 			as |titleId|
 		>
 			<CanonSegmented
@@ -278,17 +260,17 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 		<CanonRow
 			@title="Length"
 			@detail={{SUBTITLES.length}}
+			@form="flush"
 			as |titleId|
 		>
-			<CanonStepper
-				class="dt-set-stepper"
-				@onStep={{this.stepLength}}
-			>
-				<output
-					class="dt-set-step-value"
-					aria-labelledby={{titleId}}
-				>{{this.length}}</output>
-			</CanonStepper>
+			<CanonSlider
+				@value={{this.length}}
+				@min={{PASSWORD_MIN_LENGTH}}
+				@max={{PASSWORD_MAX_LENGTH}}
+				@readout={{asText}}
+				@labelledBy={{titleId}}
+				@onChange={{this.setLength}}
+			/>
 		</CanonRow>
 		{{#each this.classes as |c|}}
 			<CanonRow
@@ -318,21 +300,22 @@ export class PasswordDefaultsView extends Component<SubViewSignature> {
 		<CanonRow
 			@title="Words"
 			@detail={{SUBTITLES.words}}
+			@form="flush"
 			as |titleId|
 		>
-			<CanonStepper
-				class="dt-set-stepper"
-				@onStep={{this.stepWords}}
-			>
-				<output
-					class="dt-set-step-value"
-					aria-labelledby={{titleId}}
-				>{{this.words}}</output>
-			</CanonStepper>
+			<CanonSlider
+				@value={{this.words}}
+				@min={{PASSPHRASE_MIN_WORDS}}
+				@max={{PASSPHRASE_MAX_WORDS}}
+				@readout={{asText}}
+				@labelledBy={{titleId}}
+				@onChange={{this.setWords}}
+			/>
 		</CanonRow>
 		<CanonRow
 			@title="Separator"
 			@detail={{SUBTITLES.separator}}
+			@form="flush"
 			as |titleId|
 		>
 			<CanonSegmented
@@ -580,12 +563,15 @@ export default class ToolsSection extends Component<SectionSignature> {
 			@subtitle={{SUBTITLES.angleUnit}}
 			@options={{ANGLE_UNITS}}
 		/>
-		<SelectRow
+		<SliderRow
 			@draft={{@draft}}
 			@id="tools.calculatorPrecision"
 			@title="Mantissa"
 			@subtitle={{SUBTITLES.calculatorPrecision}}
-			@options={{PRECISIONS}}
+			@min={{1}}
+			@max={{17}}
+			@auto="auto"
+			@autoLabel="Auto"
 		/>
 		<SelectRow
 			@draft={{@draft}}

@@ -6,7 +6,7 @@ import {
 	GoRow,
 	SegmentRow,
 	SelectRow,
-	StepperRow,
+	NumberRow,
 	SwitchRow,
 	type SectionSignature,
 } from '../rows';
@@ -78,7 +78,7 @@ export default class DrawerSection extends Component<SectionSignature> {
 			@subtitle={{SUBTITLES.favouritesPosition}}
 			@options={{POSITIONS}}
 		/>
-		<StepperRow
+		<NumberRow
 			@draft={{@draft}}
 			@id="drawer.recentsCount"
 			@title="Recent tools"

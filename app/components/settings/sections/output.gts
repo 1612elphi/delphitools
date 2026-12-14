@@ -1,4 +1,4 @@
-import { SegmentRow, SelectRow, SwitchRow } from '../rows';
+import { SegmentRow, SelectRow, SliderRow, SwitchRow } from '../rows';
 import type { TOC } from '@ember/component/template-only';
 import type { SectionSignature } from '../rows';
 
@@ -24,14 +24,6 @@ const FORMATS = [
 	{ value: 'webp', label: 'WebP' },
 	{ value: 'avif', label: 'AVIF' },
 	{ value: 'jxl', label: 'JPEG XL' },
-];
-
-const QUALITY = [
-	{ value: 'auto', label: 'Auto' },
-	...[100, 95, 90, 85, 80, 75, 70, 60, 50, 40, 30, 20, 10].map((n) => ({
-		value: n,
-		label: String(n),
-	})),
 ];
 
 const FILE_NAMES = [
@@ -90,12 +82,16 @@ const OutputSection: TOC<SectionSignature> = <template>
 		@subtitle={{SUBTITLES.imageFormat}}
 		@options={{FORMATS}}
 	/>
-	<SelectRow
+	<SliderRow
 		@draft={{@draft}}
 		@id="output.imageQuality"
 		@title="Image quality"
 		@subtitle={{SUBTITLES.imageQuality}}
-		@options={{QUALITY}}
+		@min={{5}}
+		@max={{100}}
+		@step={{5}}
+		@auto="auto"
+		@autoLabel="Auto"
 	/>
 	<SegmentRow
 		@draft={{@draft}}

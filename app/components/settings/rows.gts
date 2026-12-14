@@ -2,12 +2,14 @@ import type { TOC } from '@ember/component/template-only';
 import Component from '@glimmer/component';
 import type { ComponentLike } from '@glint/template';
 import { on } from '@ember/modifier';
-import { eq } from 'ember-truth-helpers';
 import CanonButton from 'delphicanon/components/canon-button';
 import CanonRow from 'delphicanon/components/canon-row';
+import CanonMenuCell from 'delphicanon/components/canon-menu-cell';
+import CanonNumberField from 'delphicanon/components/canon-number-field';
 import CanonSegmented from 'delphicanon/components/canon-segmented';
-import CanonStepper from 'delphicanon/components/canon-stepper';
+import CanonSlider from 'delphicanon/components/canon-slider';
 import CanonSwitch from 'delphicanon/components/canon-switch';
+import CanonTextCell from 'delphicanon/components/canon-text-cell';
 import Icon from 'delphitools-v2/components/icon';
 import type { SettingId } from 'delphitools-v2/lib/settings/schema';
 import { COMMIT_SHA, VERSION } from 'delphitools-v2/lib/build-flags';
@@ -54,7 +56,12 @@ export class SegmentRow extends Component<{
 		);
 
 	<template>
-		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
+		<CanonRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@form="flush"
+			as |titleId|
+		>
 			<CanonSegmented
 				aria-labelledby={{titleId}}
 				@items={{this.labels}}
@@ -108,75 +115,125 @@ export class SwitchRow extends Component<{
 export class SelectRow extends Component<{
 	Args: RowArgs & { options: readonly Option[] };
 }> {
-	get selected(): number {
+	// a new items array is a new menu
+	labels = this.args.options.map((o) => o.label);
+
+	/** undefined when the stored value matches no option */
+	get selected(): number | undefined {
 		const value = this.args.draft.get(this.args.id);
-		return this.args.options.findIndex((o) => same(o.value, value));
+		const at = this.args.options.findIndex((o) =>
+			same(o.value, value),
+		);
+		return at < 0 ? undefined : at;
 	}
 
-	change = (event: Event) => {
-		const index = Number((event.target as HTMLSelectElement).value);
+	pick = (index: number) => {
 		const option = this.args.options[index];
 		if (option) write(this.args.draft, this.args.id, option.value);
 	};
 
 	<template>
-		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
-			<select
-				class="dt-set-select"
-				aria-labelledby={{titleId}}
-				{{on "change" this.change}}
-			>
-				{{#each @options as |opt index|}}
-					<option
-						value={{index}}
-						selected={{eq
-							index
-							this.selected
-						}}
-					>{{opt.label}}</option>
-				{{/each}}
-			</select>
+		<CanonRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@form="flush"
+			as |titleId|
+		>
+			<CanonMenuCell
+				@items={{this.labels}}
+				@selected={{this.selected}}
+				@labelledBy={{titleId}}
+				@onChange={{this.pick}}
+			/>
 		</CanonRow>
 	</template>
 }
 
-export class StepperRow extends Component<{
-	Args: RowArgs & {
-		min: number;
-		max: number;
-		/** shown in place of 0 */
-		zeroLabel?: string;
-	};
+export class NumberRow extends Component<{
+	Args: RowArgs & { min: number; max: number };
 }> {
 	get value(): number {
 		return this.args.draft.get(this.args.id) as number;
 	}
 
-	get shown(): string {
-		return this.value === 0 && this.args.zeroLabel
-			? this.args.zeroLabel
-			: String(this.value);
-	}
-
-	step = (direction: -1 | 1) => {
-		const next = Math.min(
-			this.args.max,
-			Math.max(this.args.min, this.value + direction),
-		);
-		write(this.args.draft, this.args.id, next);
-	};
+	change = (value: number) => write(this.args.draft, this.args.id, value);
 
 	<template>
-		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
-			<CanonStepper
-				class="dt-set-stepper"
-				@onStep={{this.step}}
-			>
-				<output
-					class="dt-set-step-value"
-					aria-labelledby={{titleId}}
-				>{{this.shown}}</output>
-			</CanonStepper>
+		<CanonRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@form="flush"
+			as |titleId|
+		>
+			<CanonNumberField
+				@value={{this.value}}
+				@min={{@min}}
+				@max={{@max}}
+				@labelledBy={{titleId}}
+				@onChange={{this.change}}
+			/>
+		</CanonRow>
+	</template>
+}
+
+export class SliderRow extends Component<{
+	Args: RowArgs & {
+		min: number;
+		max: number;
+		step?: number;
+		/** stored value of an Auto position one step below min */
+		auto?: string;
+		/** readout at the Auto position, or at 0 when there is none */
+		autoLabel?: string;
+	};
+}> {
+	get step(): number {
+		return this.args.step ?? 1;
+	}
+
+	get autoAt(): number | undefined {
+		return this.args.auto === undefined
+			? undefined
+			: this.args.min - this.step;
+	}
+
+	get min(): number {
+		return this.autoAt ?? this.args.min;
+	}
+
+	get value(): number {
+		const v = this.args.draft.get(this.args.id);
+		return v === this.args.auto ? this.min : (v as number);
+	}
+
+	readout = (value: number): string =>
+		value === (this.autoAt ?? 0) && this.args.autoLabel
+			? this.args.autoLabel
+			: String(value);
+
+	change = (value: number) =>
+		write(
+			this.args.draft,
+			this.args.id,
+			value === this.autoAt ? this.args.auto : value,
+		);
+
+	<template>
+		<CanonRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@form="flush"
+			as |titleId|
+		>
+			<CanonSlider
+				@value={{this.value}}
+				@min={{this.min}}
+				@max={{@max}}
+				@step={{this.step}}
+				@readout={{this.readout}}
+				@labelledBy={{titleId}}
+				@onChange={{this.change}}
+			/>
 		</CanonRow>
 	</template>
 }
@@ -225,11 +282,11 @@ export const ActionRow: TOC<{
 		onClick: () => void;
 	};
 }> = <template>
-	<CanonRow @title={{@title}} @detail={{@subtitle}}>
+	<CanonRow @title={{@title}} @detail={{@subtitle}} @form="flush">
 		<CanonButton
 			class="{{if @danger 'dt-set-danger'}}
 				{{if @loud 'dt-set-loud'}}"
-			@kind="secondary"
+			@kind="cell"
 			@text={{@title}}
 			@disabled={{@disabled}}
 			@onClick={{@onClick}}
@@ -255,7 +312,6 @@ export interface SectionSignature {
 	};
 }
 
-/** writes on change (blur or Enter), not per keystroke */
 export class TextRow extends Component<{
 	Args: RowArgs & { maxLength?: number };
 }> {
@@ -263,22 +319,20 @@ export class TextRow extends Component<{
 		return this.args.draft.get(this.args.id) as string;
 	}
 
-	change = (event: Event) =>
-		write(
-			this.args.draft,
-			this.args.id,
-			(event.target as HTMLInputElement).value,
-		);
+	change = (value: string) => write(this.args.draft, this.args.id, value);
 
 	<template>
-		<CanonRow @title={{@title}} @detail={{@subtitle}} as |titleId|>
-			<input
-				type="text"
-				class="dt-set-text"
+		<CanonRow
+			@title={{@title}}
+			@detail={{@subtitle}}
+			@form="flush"
+			as |titleId|
+		>
+			<CanonTextCell
 				aria-labelledby={{titleId}}
 				maxlength={{@maxLength}}
-				value={{this.value}}
-				{{on "change" this.change}}
+				@value={{this.value}}
+				@onChange={{this.change}}
 			/>
 		</CanonRow>
 	</template>
