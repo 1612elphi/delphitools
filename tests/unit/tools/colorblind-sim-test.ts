@@ -23,8 +23,8 @@ module('Unit | Tool | colorblind-sim', function () {
 		}
 	});
 
-	test('nine types, normal first', function (assert) {
-		assert.strictEqual(visionTypes.length, 9);
+	test('eight types, normal first', function (assert) {
+		assert.strictEqual(visionTypes.length, 8);
 		assert.strictEqual(visionTypes[0]!.type, 'normal');
 		assert.strictEqual(visionTypes[0]!.severity, undefined);
 	});

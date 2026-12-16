@@ -293,7 +293,7 @@ module('Property | invariants colour', function () {
 		},
 	);
 
-	test('vision matrices keep bytes, greys, normal and achromatopsia, exhaustive over the 4-bit grid x 9 types', function (assert) {
+	test('vision matrices keep bytes, greys, normal and achromatopsia, exhaustive over the 4-bit grid x 8 types', function (assert) {
 		let bad = 0;
 		let count = 0;
 		for (const [type, matrix] of Object.entries(MATRICES)) {
@@ -325,7 +325,7 @@ module('Property | invariants colour', function () {
 			}
 		}
 		assert.strictEqual(bad, 0);
-		assert.strictEqual(count, 4096 * 9);
+		assert.strictEqual(count, 4096 * 8);
 	});
 
 	test('wrapped hues lie in [0, 360) and keep in-range hues', function (assert) {

@@ -88,7 +88,7 @@ module('Unit | Tool | colour-atlas', function () {
 				'Achromatopsia',
 			],
 		);
-		assert.strictEqual(hex(cards[3]!.colour), '#7A7A7A');
+		assert.strictEqual(hex(cards[3]!.colour), '#858585');
 	});
 
 	test('readColour takes what the web field took', function (assert) {

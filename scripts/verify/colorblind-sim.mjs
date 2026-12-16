@@ -51,7 +51,7 @@ check('the field shows the colour', s.input === '#E63946', s.input);
 check('the solid is the picture', s.solid);
 check('the solid reads its colour out', /#E63946/i.test(s.reading), s.reading);
 check('three channel sliders', s.sliders === 3, String(s.sliders));
-check('nine simulation types', s.types.length === 9, String(s.types.length));
+check('eight simulation types', s.types.length === 8, String(s.types.length));
 check('deuteranopia selected first, as iOS', s.types[2].pressed === 'true' && s.types.filter((t) => t.pressed === 'true').length === 1);
 check('rows carry severity and the iOS description', s.types[2].detail === 'Full · Green-blind (~1% AMAB)', s.types[2].detail);
 check('normal vision has no severity', s.types[0].detail === 'Full colour vision', s.types[0].detail);
@@ -167,11 +167,11 @@ const loaded = await page.evaluate(() => ({
 }));
 check('a paste anywhere loads the image', loaded.title === 'pair.png' && loaded.detail === '200 × 100', `${loaded.title} ${loaded.detail}`);
 check('the compare is a named slider', loaded.role === 'slider' && loaded.label === 'Original, Protanopia', loaded.label);
-check('rows show thumbnails, no values', loaded.thumbs === 9 && loaded.values === 0, String(loaded.thumbs));
+check('rows show thumbnails, no values', loaded.thumbs === 8 && loaded.values === 0, String(loaded.thumbs));
 check('Download is ready', loaded.download === false);
 check('the download names what it saves', loaded.downloadText === 'Download colourblind image', loaded.downloadText);
 
-// simulated pixels: protanopia turns pure red to #918e00
+// protanopia red: #6d5f00
 const pixel = await page.evaluate(async () => {
 	const img = document.querySelector('.canon-image-compare-after img');
 	await img.decode();
@@ -182,7 +182,7 @@ const pixel = await page.evaluate(async () => {
 	context.drawImage(img, 0, 0);
 	return [...context.getImageData(10, 10, 1, 1).data].slice(0, 3);
 });
-check('protanopia applies the web matrix', pixel.join(',') === '145,142,0', pixel.join(','));
+check('protanopia applies the web matrix', pixel.join(',') === '109,95,0', pixel.join(','));
 
 // keyboard on the compare
 await page.focus('.canon-image-compare');

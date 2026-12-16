@@ -8,7 +8,7 @@ import {
 	rgbToOklch,
 } from './colour-maths';
 import { colourToQuery } from './colour-query';
-import { simulateHex, type SimulationType } from './colour-vision';
+import type { SimulationType } from './colour-vision';
 import { formatScientific } from './math-constants';
 import { acceptsFile } from 'delphitools-v2/modifiers/file-paste';
 import { matchesQuery } from './tool-search';
@@ -104,6 +104,7 @@ async function colourAnswers(hex: string): Promise<OmniAnswer[]> {
 		query,
 	});
 
+	const { simulateHex } = await import('./colour-vision');
 	const sim = (type: SimulationType) => simulateHex(hex, type) ?? hex;
 	push(answers, 'colorblind-sim', {
 		value: '',

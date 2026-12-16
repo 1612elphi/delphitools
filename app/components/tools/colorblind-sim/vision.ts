@@ -1,9 +1,8 @@
 import { parseHex, type Rgb } from 'delphicanon/lib/colour';
 import { readColour } from 'delphitools-v2/components/tools/colour-atlas/atlas';
-import {
-	MATRICES,
-	type SimulationType,
-} from 'delphitools-v2/lib/colour-vision';
+import type { SimulationType } from 'delphitools-v2/lib/colour-vision';
+
+export { simulatePixels } from 'delphitools-v2/lib/colour-vision';
 
 export interface VisionType {
 	type: SimulationType;
@@ -58,32 +57,7 @@ export const visionTypes: VisionType[] = [
 		short: 'Total colour blindness (~0.003%)',
 		severity: 'Full',
 	},
-	{
-		type: 'achromatomaly',
-		name: 'Achromatomaly',
-		short: 'Partial colour blindness (very rare)',
-		severity: 'Partial',
-	},
 ];
-
-/** RGBA pixels through a vision matrix, rounded half up as the web tool; alpha kept. */
-export function simulatePixels(
-	pixels: Uint8ClampedArray,
-	type: SimulationType,
-): Uint8ClampedArray<ArrayBuffer> {
-	const [[a, b, c], [d, e, f], [g, h, i]] = MATRICES[type];
-	const out = new Uint8ClampedArray(pixels.length);
-	for (let p = 0; p < pixels.length; p += 4) {
-		const r = pixels[p]!;
-		const gr = pixels[p + 1]!;
-		const bl = pixels[p + 2]!;
-		out[p] = Math.round(a * r + b * gr + c * bl);
-		out[p + 1] = Math.round(d * r + e * gr + f * bl);
-		out[p + 2] = Math.round(g * r + h * gr + i * bl);
-		out[p + 3] = pixels[p + 3]!;
-	}
-	return out;
-}
 
 export interface LaunchFlags {
 	colour?: Rgb;

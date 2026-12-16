@@ -6,11 +6,17 @@ module('Unit | Lib | colour-vision', function () {
 		assert.strictEqual(simulateHex('#2e7d32', 'normal'), '#2e7d32');
 	});
 
-	test('achromatopsia is the BT.601 grey', function (assert) {
-		// bt.601 luma 0.299r+0.587g+0.114b
+	test('achromatopsia is the BT.709 relative luminance grey', function (assert) {
 		assert.strictEqual(
 			simulateHex('#2e7d32', 'achromatopsia'),
-			'#5d5d5d',
+			'#6e6e6e',
+		);
+	});
+
+	test('protanopia matches the Machado 2009 reference', function (assert) {
+		assert.strictEqual(
+			simulateHex('#ff0000', 'protanopia'),
+			'#6d5f00',
 		);
 	});
 
