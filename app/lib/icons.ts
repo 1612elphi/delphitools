@@ -1,4 +1,5 @@
 import iAlertCircle from '../icons/alert-circle.svg?raw';
+import iAperture from '../icons/aperture.svg?raw';
 import iArrowDown from '../icons/arrow-down.svg?raw';
 import iArrowLeft from '../icons/arrow-left.svg?raw';
 import iArrowRight from '../icons/arrow-right.svg?raw';
@@ -15,6 +16,7 @@ import iBookOpen from '../icons/book-open.svg?raw';
 import iBraces from '../icons/braces.svg?raw';
 import iCalculator from '../icons/calculator.svg?raw';
 import iCalendarClock from '../icons/calendar-clock.svg?raw';
+import iCamera from '../icons/camera.svg?raw';
 import iCaptions from '../icons/captions.svg?raw';
 import iCarrot from '../icons/carrot.svg?raw';
 import iCaseUpper from '../icons/case-upper.svg?raw';
@@ -168,6 +170,7 @@ import iX from '../icons/x.svg?raw';
 
 export const icons: Record<string, string> = {
 	'alert-circle': iAlertCircle,
+	aperture: iAperture,
 	'arrow-down': iArrowDown,
 	'arrow-left': iArrowLeft,
 	'arrow-right': iArrowRight,
@@ -184,6 +187,7 @@ export const icons: Record<string, string> = {
 	braces: iBraces,
 	calculator: iCalculator,
 	'calendar-clock': iCalendarClock,
+	camera: iCamera,
 	captions: iCaptions,
 	carrot: iCarrot,
 	'case-upper': iCaseUpper,

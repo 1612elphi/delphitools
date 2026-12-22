@@ -69,6 +69,9 @@ Hyphenation patterns, German reformed orthography (Deutschsprachige Trennmusterm
 ## Images
 
 "Losta classification yard 1" by Sergeev Pavel, 2009, Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Losta_classification_yard_1.jpg): CC0-1.0
+"Mont de Sëuc ududa dal Dialer" by Wolfgang Moroder, Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Mont_de_S%C3%ABuc_ududa_dal_Dialer.jpg), cropped: CC BY-SA 3.0
+Brand logos in the crop factor calculator (Simple Icons 16.41.0): CC0-1.0
+Canon, Hasselblad and OM System logos (Wikimedia Commons: Canon_wordmark.svg, Hasselblad_Logo.svg, OMDS_OM-System-Logo.svg): public domain
 
 # Build and Test
 

@@ -1,0 +1,371 @@
+/* finder: the photo and the frames keep their colours in every theme */
+.cf-finder {
+	--cf-cream: #faf5e6;
+	--cf-yellow: #f6c628;
+
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background: #20558f;
+	container: cf-finder / size;
+}
+
+.cf-scene {
+	/* the photo's shape, covering the pane */
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	inline-size: max(100cqw, 104.65cqh);
+	aspect-ratio: 2048 / 1957;
+	translate: -50% -50%;
+	transition: transform 300ms;
+}
+
+.cf-scene img {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	block-size: auto;
+	max-inline-size: none;
+	translate: -50% -50%;
+}
+
+/* 44 x 33 mm, with room for the readouts above and below */
+.cf-field {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	inline-size: min(100cqw, (100cqh - 112px) * 4 / 3);
+	aspect-ratio: 4 / 3;
+	translate: -50% -50%;
+}
+
+.cf-frame {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	box-sizing: border-box;
+	border: 1px solid rgb(250 245 230 / 45%);
+	translate: -50% -50%;
+}
+
+.cf-frame.is-selected {
+	border: 2px solid var(--cf-yellow);
+	box-shadow: 0 0 0 4000px rgb(20 39 15 / 45%);
+	transition-duration: 200ms;
+	transition-property: inline-size, block-size, width, height;
+}
+
+.cf-hud {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+	color: var(--cf-cream);
+	font-family: var(--canon-mono-font);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	text-shadow: 0 0 3px rgb(0 0 0 / 90%);
+}
+
+.cf-hud svg {
+	flex: none;
+}
+
+.cf-hud-top,
+.cf-hud-below {
+	position: absolute;
+	inset-inline-start: 50%;
+	inline-size: max-content;
+	translate: -50% 0;
+}
+
+.cf-hud-top {
+	inset-block-end: calc(100% + 6px);
+}
+
+/* the settings, with their full frame equivalents under them */
+.cf-hud-below {
+	display: grid;
+	grid-template-columns: repeat(5, auto);
+	gap: 2px 14px;
+	justify-items: start;
+	inset-block-start: calc(100% + 6px);
+}
+
+.cf-hud-mode {
+	padding-inline: 4px;
+	border: 1px solid;
+}
+
+.cf-hud-lit {
+	color: var(--cf-yellow);
+}
+
+@container cf-finder (inline-size < 480px) {
+	.cf-hud {
+		column-gap: 8px;
+		font-size: 11px;
+	}
+
+	.cf-hud-extra,
+	.cf-frame.is-small .cf-scale {
+		display: none;
+	}
+}
+
+.cf-scale {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: calc(100% + 8px);
+	flex-direction: column;
+	gap: 5px;
+	font-size: 10px;
+	translate: 0 -50%;
+}
+
+.cf-frame.is-wide .cf-scale {
+	inset-inline: auto 8px;
+}
+
+.cf-scale i {
+	inline-size: 3px;
+	block-size: 1px;
+	background: currentcolor;
+}
+
+.cf-scale .is-major {
+	inline-size: 6px;
+}
+
+.cf-scale .is-zero {
+	inline-size: 10px;
+	block-size: 2px;
+	background: var(--cf-yellow);
+}
+
+/* no room beside a small picture */
+@container cf-finder (block-size < 340px) {
+	.cf-scale {
+		display: none;
+	}
+}
+
+/* four corners of the focus area */
+.cf-focus {
+	--cf-corner: linear-gradient(var(--cf-cream), var(--cf-cream));
+
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	inline-size: 56px;
+	block-size: 40px;
+	background:
+		var(--cf-corner) 0 0 / 10px 2px,
+		var(--cf-corner) 0 0 / 2px 10px,
+		var(--cf-corner) 100% 0 / 10px 2px,
+		var(--cf-corner) 100% 0 / 2px 10px,
+		var(--cf-corner) 0 100% / 10px 2px,
+		var(--cf-corner) 0 100% / 2px 10px,
+		var(--cf-corner) 100% 100% / 10px 2px,
+		var(--cf-corner) 100% 100% / 2px 10px;
+	background-repeat: no-repeat;
+	translate: -50% -50%;
+}
+
+.cf-credit {
+	position: absolute;
+	inset-block-end: 4px;
+	inset-inline-end: 6px;
+	margin: 0;
+	color: var(--cf-cream);
+	font-family: var(--canon-mono-font);
+	font-size: 10px;
+	text-shadow: 0 0 3px rgb(0 0 0 / 90%);
+}
+
+.cf-credit a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.cf-credit a:hover {
+	text-decoration: underline;
+}
+
+.cf-credit a:focus-visible {
+	outline: 2px solid var(--cf-yellow);
+}
+
+/* lens drawing */
+.cf-lens {
+	position: relative;
+	overflow: hidden;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+}
+
+.cf-lens svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.cf-shade {
+	fill: currentcolor;
+	fill-opacity: 0.09;
+}
+
+.cf-ink,
+.cf-thin,
+.cf-accent {
+	fill: none;
+	stroke: currentcolor;
+}
+
+.cf-thin {
+	stroke-opacity: 0.55;
+}
+
+.cf-accent {
+	stroke: var(--canon-primary);
+}
+
+.cf-nox {
+	fill: var(--canon-math-clay, #a84622);
+}
+
+.cf-mark {
+	fill: currentcolor;
+	font-family: var(--canon-mono-font);
+}
+
+.cf-mark.is-selected {
+	fill: var(--canon-primary);
+	stroke: var(--canon-card);
+	stroke-width: 3;
+	paint-order: stroke;
+	font-weight: 700;
+}
+
+.cf-mark.is-bold {
+	font-weight: 700;
+}
+
+.cf-mark.is-fading {
+	transition: fill-opacity 450ms ease;
+}
+
+.cf-mark.is-name {
+	font-family: var(--canon-font);
+	font-weight: 800;
+}
+
+.cf-mark.is-noct {
+	font-family: var(--canon-font);
+}
+
+.cf-press,
+.cf-ring {
+	position: absolute;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.cf-ring {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.cf-ring:active {
+	cursor: grabbing;
+}
+
+.cf-ring:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: 2px;
+}
+
+/* sensors */
+.cf-sensors {
+	display: flex;
+	flex-direction: column;
+	gap: var(--canon-hairline);
+	background: var(--canon-border);
+}
+
+.cf-sensor {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 10px var(--canon-panel-padding);
+	border: 0;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	font: inherit;
+	font-family: var(--canon-font);
+	text-align: start;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.cf-sensor.is-selected {
+	background: var(--canon-primary);
+	color: var(--canon-primary-foreground);
+}
+
+.cf-sensor:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+.cf-sensor.is-selected:focus-visible {
+	outline-color: var(--canon-primary-foreground);
+}
+
+@media (hover: hover) {
+	.cf-sensor:not(.is-selected):hover {
+		background: var(--canon-accent-bg);
+	}
+}
+
+.cf-format {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	font-size: var(--canon-text-body);
+	font-weight: var(--canon-weight-bold);
+}
+
+.cf-crop {
+	font-family: var(--canon-mono-font);
+}
+
+.cf-systems {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+	min-block-size: 24px;
+}
+
+.cf-system {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	font-size: var(--canon-text-subheadline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cf-scene,
+	.cf-frame.is-selected,
+	.cf-mark.is-fading {
+		transition: none;
+	}
+}

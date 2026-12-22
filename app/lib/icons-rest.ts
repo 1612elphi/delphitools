@@ -11,7 +11,6 @@ import iAlignRight from '../icons/align-right.svg?raw';
 import iAlignStartHorizontal from '../icons/align-start-horizontal.svg?raw';
 import iAlignStartVertical from '../icons/align-start-vertical.svg?raw';
 import iAlignVerticalDistributeCenter from '../icons/align-vertical-distribute-center.svg?raw';
-import iAperture from '../icons/aperture.svg?raw';
 import iArchive from '../icons/archive.svg?raw';
 import iArrowDownLeft from '../icons/arrow-down-left.svg?raw';
 import iArrowDownRight from '../icons/arrow-down-right.svg?raw';
@@ -28,7 +27,6 @@ import iBold from '../icons/bold.svg?raw';
 import iBoxSelect from '../icons/box-select.svg?raw';
 import iBriefcase from '../icons/briefcase.svg?raw';
 import iBrush from '../icons/brush.svg?raw';
-import iCamera from '../icons/camera.svg?raw';
 import iChartColumnBig from '../icons/chart-column-big.svg?raw';
 import iChevronsUpDown from '../icons/chevrons-up-down.svg?raw';
 import iCircle from '../icons/circle.svg?raw';
@@ -121,7 +119,6 @@ Object.assign(icons, {
 	'align-start-horizontal': iAlignStartHorizontal,
 	'align-start-vertical': iAlignStartVertical,
 	'align-vertical-distribute-center': iAlignVerticalDistributeCenter,
-	aperture: iAperture,
 	archive: iArchive,
 	'arrow-down-left': iArrowDownLeft,
 	'arrow-down-right': iArrowDownRight,
@@ -138,7 +135,6 @@ Object.assign(icons, {
 	'box-select': iBoxSelect,
 	briefcase: iBriefcase,
 	brush: iBrush,
-	camera: iCamera,
 	'chart-column-big': iChartColumnBig,
 	'chevrons-up-down': iChevronsUpDown,
 	circle: iCircle,

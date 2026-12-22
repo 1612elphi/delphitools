@@ -1209,7 +1209,8 @@ export const toolCategories: ToolCategory[] = [
 			{
 				id: 'expression-builder',
 				name: 'Expression Builder',
-				description: 'Build expressions on a keypad and copy it as LaTeX',
+				description:
+					'Build expressions on a keypad and copy it as LaTeX',
 				icon: 'sigma',
 				href: '/tools/expression-builder',
 				canon: true,
@@ -1222,6 +1223,23 @@ export const toolCategories: ToolCategory[] = [
 				icon: 'binary',
 				href: '/tools/base-converter',
 				canon: true,
+			},
+			{
+				id: 'crop-factor',
+				name: 'Crop Factor Calculator',
+				description: 'Convert focal length and aperture between sensors',
+				icon: 'aperture',
+				href: '/tools/crop-factor',
+				canon: true,
+				expands: true,
+				keywords: [
+					'sensor',
+					'lens',
+					'full frame',
+					'focal length',
+					'aperture',
+					'camera',
+				],
 			},
 			{
 				id: 'graph-calc',
