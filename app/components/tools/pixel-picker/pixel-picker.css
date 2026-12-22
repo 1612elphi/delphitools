@@ -266,6 +266,41 @@
 	background: var(--canon-card);
 }
 
+/* the open link, as a kit cell */
+a.pp-open {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	min-block-size: var(--canon-control-height);
+	padding-inline: 12px;
+	background: var(--canon-card);
+	color: var(--canon-foreground);
+	font-family: var(--canon-font);
+	font-size: var(--canon-text-subheadline);
+	font-weight: var(--canon-weight-semibold);
+	text-align: center;
+	text-decoration: none;
+}
+
+a.pp-open:focus-visible {
+	outline: 2px solid var(--canon-primary);
+	outline-offset: -2px;
+}
+
+a.pp-open svg {
+	flex: none;
+	inline-size: var(--canon-icon-inline);
+	block-size: var(--canon-icon-inline);
+	color: var(--canon-primary);
+}
+
+@media (hover: hover) {
+	a.pp-open:hover {
+		background: var(--canon-accent-bg);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.pp-area--eases .pp-reticle,
 	.pp-area--eases .pp-loupe,

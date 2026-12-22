@@ -1,10 +1,11 @@
 import Component from '@glimmer/component';
 import { cached, tracked } from '@glimmer/tracking';
-import { fn } from '@ember/helper';
+import { fn, hash } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { service } from '@ember/service';
 import { htmlSafe } from '@ember/template';
 import { isDestroying, registerDestructor } from '@ember/destroyable';
+import { LinkTo } from '@ember/routing';
 import type Owner from '@ember/owner';
 import { modifier } from 'ember-modifier';
 import CanonButton from 'delphicanon/components/canon-button';
@@ -45,6 +46,10 @@ import {
 	type Point,
 } from 'delphitools-v2/components/tools/pixel-picker/geometry';
 import Picture from 'delphitools-v2/components/tools/pixel-picker/picture';
+import {
+	MAX_COLOURS,
+	MIN_COLOURS,
+} from 'delphitools-v2/components/tools/palette-genny/palette';
 import 'delphicanon/components/canon-colour-card.css';
 import './pixel-picker/pixel-picker.css';
 
@@ -54,6 +59,7 @@ const loupeSide = loupeRadius * 2 + 1;
 const Trash = <template><IconSvg @name="trash-2" /></template>;
 const Copy = <template><IconSvg @name="copy" /></template>;
 const Remove = <template><IconSvg @name="x" /></template>;
+const Palette = <template><IconSvg @name="palette" /></template>;
 const Eyedropper = <template><IconSvg @name="pipette" /></template>;
 
 const NOTE = 'Drag or tap to move the lens, then Pick to select the colour';
@@ -256,6 +262,19 @@ export default class PixelPicker extends Component {
 		return this.picks.length === 0;
 	}
 
+	get gennyHexes() {
+		const unique = [...new Set(this.picks.map((pick) => pick.hex))];
+		return unique.slice(0, MAX_COLOURS);
+	}
+
+	get canOpenGenny() {
+		return this.gennyHexes.length >= MIN_COLOURS;
+	}
+
+	get gennyColours() {
+		return this.gennyHexes.map((value) => value.slice(1)).join(',');
+	}
+
 	get carried() {
 		return this.image ? this.hex : undefined;
 	}
@@ -293,6 +312,8 @@ export default class PixelPicker extends Component {
 	remove = (index: number) => {
 		this.picks = this.picks.filter((_, i) => i !== index);
 	};
+
+	copyAll = () => this.copy(this.rows.map((row) => row.value).join(', '));
 
 	clearPicks = () => (this.picks = []);
 
@@ -571,7 +592,42 @@ export default class PixelPicker extends Component {
 									picked</p>
 							{{/unless}}
 						</div>
-						<CanonGrid>
+						<CanonGrid @columns={{3}}>
+							<CanonButton
+								class="pp-copy-all"
+								@kind="cell"
+								@text="Copy All"
+								@icon={{Copy}}
+								@disabled={{this.noPicks}}
+								@onClick={{this.copyAll}}
+							/>
+							{{#if
+								this.canOpenGenny
+							}}
+								<LinkTo
+									class="pp-open"
+									@route="tools.tool"
+									@model="palette-genny"
+									@query={{hash
+										colors=this.gennyColours
+									}}
+								>
+									<IconSvg
+										@name="palette"
+									/>
+									Open in
+									Palette
+									Generator
+								</LinkTo>
+							{{else}}
+								<CanonButton
+									class="pp-open"
+									@kind="cell"
+									@text="Open in Palette Generator"
+									@icon={{Palette}}
+									@disabled={{true}}
+								/>
+							{{/if}}
 							<CanonButton
 								class="pp-clear"
 								@kind="cell"
