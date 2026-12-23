@@ -11,6 +11,7 @@ import {
 	sleep,
 	captureObjectUrl,
 } from './harness.mjs';
+import { readExport } from './barcode-reader.mjs';
 
 const { browser, page } = await launch();
 await page
@@ -317,5 +318,57 @@ const narrow = await page.evaluate(() => {
 check('390 px: one column', narrow.wide === 'stacked', narrow.wide);
 check('390 px: no horizontal scroll', !narrow.overflow);
 check('390 px: the picture collapses as the page scrolls', narrow.after < narrow.before, `${narrow.before} -> ${narrow.after}`);
+
+// extended characters: exports read back with zxing
+await page.setViewport({ width: 1300, height: 1000 });
+await visit(page, '/tools/code-genny');
+await page.waitForFunction(() => !!document.querySelector('.code-sheet'));
+await captureObjectUrl(page);
+const setContent = async (text) => {
+	await page.$eval(
+		'.cg-content',
+		(el, t) => {
+			el.value = t;
+			el.dispatchEvent(new Event('input', { bubbles: true }));
+			window.__result = null;
+		},
+		text,
+	);
+	await sleep(250);
+};
+const exported = async (text) => {
+	await setContent(text);
+	await page.click('.cg-export');
+	await page.waitForFunction(() => window.__result, { timeout: 3000 }).catch(() => {});
+	return readExport(page);
+};
+const exportOff = () => page.$eval('.cg-export', (el) => el.disabled);
+await pick('Code Type', 'Data Matrix');
+await setContent('h\u00e9llo');
+check(
+	'switch off: the character stays, is named, and nothing exports',
+	(await page.$eval('.cg-content', (el) => el.value)) === 'h\u00e9llo' &&
+		(await error()) === 'Unsupported characters: \u00e9' &&
+		(await exportOff()),
+	await error(),
+);
+await page.click('.cg-extended input');
+await sleep(150);
+for (const name of ['Micro QR', 'Data Matrix', 'Aztec Code', 'PDF417']) {
+	await pick('Code Type', name);
+	for (const text of ['h\u00e9llo', '\u256d\u2229\u256e', '\u{1f44b}', 'plain 1']) {
+		const read = await exported(text);
+		check(`${name} reads back ${text}`, read === text, String(read));
+	}
+}
+await pick('Code Type', 'Code 128');
+await setContent('h\u00e9llo');
+check(
+	'Code 128 has no switch and still names the character',
+	!(await page.$('.cg-extended')) &&
+		(await error()) === 'Unsupported characters: \u00e9' &&
+		(await exportOff()),
+);
+check('Code 128 reads back ASCII', (await exported('ABC-1')) === 'ABC-1');
 
 await finish(browser);

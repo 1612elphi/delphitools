@@ -32,6 +32,7 @@ import Icon, { IconSvg } from 'delphitools-v2/components/icon';
 import {
 	BARCODE_TYPES,
 	TYPE_LIST,
+	contentError,
 	filterContent,
 	friendlyBwipError,
 	isContentCompatible,
@@ -106,6 +107,7 @@ export default class CodeGenny extends Component {
 	@tracked foreground = '#000000';
 	@tracked background = '#ffffff';
 	@tracked transparent = false;
+	@tracked extended = false;
 	@tracked padding = defaultPadding.datamatrix;
 	@tracked module = 6;
 	@tracked numbers = true;
@@ -131,6 +133,7 @@ export default class CodeGenny extends Component {
 		if (text !== null)
 			this.content = filterContent(text, this.codeType);
 		this.transparent = query.has('codeTransparent');
+		this.extended = query.has('codeExtended');
 		const padding = Number(query.get('codePadding'));
 		if (query.has('codePadding') && padding >= 0)
 			this.padding = Math.min(40, padding);
@@ -213,7 +216,7 @@ export default class CodeGenny extends Component {
 	#make(content: string): { sheet?: BarcodeSheet; error?: string } {
 		const { bwip, codeType } = this;
 		if (!bwip || !content.trim()) return {};
-		const invalid = BARCODE_TYPES[codeType].validate?.(content);
+		const invalid = contentError(content, codeType, this.extended);
 		if (invalid) return { error: invalid };
 		try {
 			const [raw] = bwip.raw(bwipOptions(codeType, content));
@@ -296,7 +299,7 @@ export default class CodeGenny extends Component {
 			},
 			{
 				label: 'Characters',
-				value: String(this.content.length),
+				value: String([...this.content].length),
 			},
 			{
 				label: 'Contrast',
@@ -368,6 +371,10 @@ export default class CodeGenny extends Component {
 
 	setTransparent = (on: boolean) => {
 		this.transparent = on;
+	};
+
+	setExtended = (on: boolean) => {
+		this.extended = on;
 	};
 
 	setPadding = (value: number) => {
@@ -503,8 +510,11 @@ export default class CodeGenny extends Component {
 			}
 			const safeName = item.content
 				.slice(0, 30)
-				.replace(/[^a-zA-Z0-9]/g, '_');
-			zip.file(`${stem}-${safeName}.png`, blob);
+				.replace(/[^\p{L}\p{N}]/gu, '_');
+			let name = `${stem}-${safeName}`;
+			for (let n = 2; zip.file(`${name}.png`); n++)
+				name = `${stem}-${safeName}-${n}`;
+			zip.file(`${name}.png`, blob);
 			item.dataUrl = canvasOf(sheet, 2).toDataURL(
 				'image/png',
 			);
@@ -684,14 +694,14 @@ export default class CodeGenny extends Component {
 							}}
 							{{this.focusOnLaunch}}
 						/>
-						{{#if this.error}}
-							<CanonStatus
-								class="cg-error"
-								@text={{this.error}}
-								@tone="warn"
-								@row={{true}}
-							/>
-						{{/if}}
+					{{/if}}
+					{{#if this.error}}
+						<CanonStatus
+							class="cg-error"
+							@text={{this.error}}
+							@tone="warn"
+							@row={{true}}
+						/>
 					{{/if}}
 					<CanonHeading @text="Code Type" />
 					<CanonSegmented
@@ -702,6 +712,20 @@ export default class CodeGenny extends Component {
 						@onChange={{this.setType}}
 						aria-label="Code Type"
 					/>
+					{{#if this.info.extends}}
+						<CanonRow
+							class="cg-extended"
+							@title="Extended character support"
+							@detail="May break with some older scanners"
+							as |titleId|
+						>
+							<CanonSwitch
+								@on={{this.extended}}
+								@onChange={{this.setExtended}}
+								aria-labelledby={{titleId}}
+							/>
+						</CanonRow>
+					{{/if}}
 				</CanonRows>
 
 				<CanonRows @framed={{true}}>

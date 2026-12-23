@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import {
 	BARCODE_TYPES,
+	contentError,
 	filterContent,
 	mod10CheckDigit,
 } from 'delphitools-v2/components/tools/code-genny/barcode';
@@ -119,5 +120,28 @@ module('Unit | Tool | code-genny', function () {
 			BARCODE_TYPES.ean13.validate?.('5901234123458'),
 			'Check digit should be 7 — or enter just the first 12 digits to auto-fill it',
 		);
+	});
+
+	test('characters outside ASCII need an extending type and the switch', function (assert) {
+		const text = 'h\u00e9 \u256d\u00e9';
+		const named = 'Unsupported characters: \u00e9 \u256d';
+		for (const type of [
+			'microqr',
+			'datamatrix',
+			'azteccode',
+			'pdf417',
+		] as const) {
+			assert.strictEqual(filterContent(text, type), text);
+			assert.strictEqual(
+				contentError(text, type, false),
+				named,
+			);
+			assert.strictEqual(
+				contentError(text, type, true),
+				null,
+			);
+		}
+		assert.strictEqual(contentError(text, 'code128', true), named);
+		assert.strictEqual(contentError('abc', 'code128', false), null);
 	});
 });

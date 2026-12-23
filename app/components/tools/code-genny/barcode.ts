@@ -12,12 +12,16 @@ export interface BarcodeInfo {
 	name: string;
 	category: '2d' | '1d';
 	allowedPattern: RegExp;
+	/** Takes ASCII, or any text as UTF-8 where `extends` is set and asked for. */
+	ascii?: true;
+	extends?: true;
 	placeholder: string;
 	validate?: (value: string) => string | null;
 }
 
 // eslint rejects ascii range
 const ASCII = /^\p{ASCII}*$/u;
+const ANY = /^[^]*$/;
 const CODE39 = /^[A-Z0-9\-. $/+%]*$/;
 const DIGITS = /^\d*$/;
 
@@ -39,31 +43,40 @@ export const BARCODE_TYPES: Record<BarcodeType, BarcodeInfo> = {
 	microqr: {
 		name: 'Micro QR',
 		category: '2d',
-		allowedPattern: ASCII,
+		allowedPattern: ANY,
+		ascii: true,
+		extends: true,
 		placeholder: 'Short text or URL',
 	},
 	datamatrix: {
 		name: 'Data Matrix',
 		category: '2d',
-		allowedPattern: ASCII,
+		allowedPattern: ANY,
+		ascii: true,
+		extends: true,
 		placeholder: 'Product ID or serial number',
 	},
 	azteccode: {
 		name: 'Aztec Code',
 		category: '2d',
-		allowedPattern: ASCII,
+		allowedPattern: ANY,
+		ascii: true,
+		extends: true,
 		placeholder: 'Boarding pass or ticket data',
 	},
 	pdf417: {
 		name: 'PDF417',
 		category: '2d',
-		allowedPattern: ASCII,
+		allowedPattern: ANY,
+		ascii: true,
+		extends: true,
 		placeholder: 'ID or licence data',
 	},
 	code128: {
 		name: 'Code 128',
 		category: '1d',
-		allowedPattern: ASCII,
+		allowedPattern: ANY,
+		ascii: true,
 		placeholder: 'ABC-12345',
 	},
 	code39: {
@@ -155,6 +168,22 @@ export function filterContent(content: string, type: BarcodeType): string {
 		.split('')
 		.filter((char) => pattern.test(char))
 		.join('');
+}
+
+export function contentError(
+	content: string,
+	type: BarcodeType,
+	extended: boolean,
+): string | null {
+	const info = BARCODE_TYPES[type];
+	if (info.ascii && !(extended && info.extends)) {
+		const unsupported = new Set(
+			[...content].filter((char) => !ASCII.test(char)),
+		);
+		if (unsupported.size)
+			return `Unsupported characters: ${[...unsupported].slice(0, 8).join(' ')}`;
+	}
+	return info.validate?.(content) ?? null;
 }
 
 export function friendlyBwipError(err: unknown): string {
