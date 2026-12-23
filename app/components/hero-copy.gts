@@ -98,8 +98,7 @@ export default class HeroCopy extends Component {
 								class="dt-hero-elsewhere"
 							>also available on other
 								platforms -
-								android beta out
-								now!<Icon
+								android out now!<Icon
 									@name="globe"
 								/></LinkTo>
 						</p>

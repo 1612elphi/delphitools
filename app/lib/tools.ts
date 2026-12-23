@@ -1227,7 +1227,8 @@ export const toolCategories: ToolCategory[] = [
 			{
 				id: 'crop-factor',
 				name: 'Crop Factor Calculator',
-				description: 'Convert focal length and aperture between sensors',
+				description:
+					'Convert focal length and aperture between sensors',
 				icon: 'aperture',
 				href: '/tools/crop-factor',
 				canon: true,
@@ -1438,7 +1439,7 @@ export const elsewhereGroups: ElsewhereGroup[] = [
 		apps: [
 			{
 				tool: elsewhereTool('ios-app'),
-				version: '2.1',
+				version: '2.6',
 				image: 'ios',
 				platforms: 'iPhone & iPad. Swift, UIKit',
 				action: 'App Store',
@@ -1450,13 +1451,12 @@ export const elsewhereGroups: ElsewhereGroup[] = [
 					description:
 						'Built with native technologies for Android, begrudgingly.',
 					icon: 'smartphone',
-					href: 'https://github.com/1612elphi/delphitools-android/releases',
+					href: 'https://play.google.com/store/apps/details?id=com.delphi.delphitools',
 					external: true,
 				},
 				image: 'android',
-				action: 'Test build',
-				beta: true,
-				platforms: 'Kotlin & Jetpack. Coming this Xmas. Beta APK available',
+				platforms: 'Kotlin & Jetpack',
+				action: 'Google Play',
 			},
 		],
 	},
