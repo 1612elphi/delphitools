@@ -177,6 +177,15 @@
 	font-size: var(--canon-text-footnote);
 }
 
+/* percentage-sized svg needs definite box */
+.dt-set-go-chevron,
+.dt-set-back > .dt-icon,
+.dt-set-nav-row > .dt-icon {
+	flex: none;
+	inline-size: 24px;
+	block-size: 24px;
+}
+
 .dt-set-back {
 	flex: none;
 	min-block-size: 40px;
