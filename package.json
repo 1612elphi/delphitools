@@ -1,6 +1,6 @@
 {
 	"name": "delphitools-v2",
-	"version": "2.5.0",
+	"version": "2.6.0",
 	"private": true,
 	"description": "Small description for delphitools-v2 goes here",
 	"repository": "",
@@ -136,7 +136,7 @@
 		"circle-flags": "^2.8.3",
 		"color-name-list": "^14.85.1",
 		"crayon-css": "^0.9.1",
-		"delphicanon": "^0.1.0",
+		"delphicanon": "^0.2.0",
 		"dexie": "^4.4.7",
 		"ember-route-template": "^1.0.3",
 		"ember-truth-helpers": "^5.0.0",

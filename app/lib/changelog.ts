@@ -8,6 +8,39 @@ export interface Release {
 
 export const RELEASES: Release[] = [
 	{
+		version: '2.6.0',
+		since: '2.5.0',
+		features: [
+			'Expression Builder: Build a maths expression with a keypad and copy it as LaTeX, Typst or MathML.',
+			"Crop Factor Calculator: Compare sensor sizes in a viewfinder and turn the aperture ring to see the full frame equivalent. Even if you don't have a camera or care about it, try it! It's a fun toy.",
+			'Settings: There are settings now, if you want that. Completelt optonal.',
+			"Settings: delphitools only saves things in your browser once you enable it explicitly. Of course, it's still 100% private and stays on-device, even if enabled.",
+			'Settings: Pick from 29 themes, like the iOS and Android versions.',
+			'Settings: Move your settings to another device with a QR code, including the iOS version.',
+			'The main menu has changed and now has a more reasonable category layout. Also looks better!',
+			'Star your favourite tools to keep them in the menu.',
+			'Press ? to see every keyboard shortcut.',
+			'Settings: Set a default image format, quality and paper size for every tool that uses them.',
+			'Contrast Checker: Switch to APCA-style contrast measurements in Settings.',
+			'Pixel Picker: Copy every picked colour at once, or open them in the Palette Generator. Thanks, @bertandfrogs on GitHub!',
+			'Graph Calculator: Switch between degrees and radians.',
+			'Settings: Get a notification when a long audio or video job is done.',
+			'Settings: Larger targets, a permanent focus ring and underlined links are there if you need them.',
+		],
+		fixes: [
+			'Colour Blindness Simulator: Now uses the more accurate Machado 2009 model. Achromatomaly is gone. That guy from Tildes who told me to change it is still a wanker though.',
+			'Schemata: Dropped files no longer double up in Batch mode.',
+			'QR Generator: Accents, emoji and non-Latin text are now encoded as UTF-8.',
+			'Metadata Stripper: Comments hidden later in a GIF are now found and removed.',
+			'Cron Builder: Weekday steps that start on Sunday now run on the right days.',
+			'Time Calculator: Times skipped by daylight saving now move forward.',
+		],
+		technical: [
+			'The first page load is 60% smaller.',
+			'Property tests now cover past fixes.',
+		],
+	},
+	{
 		version: '2.5.0',
 		since: '2.4.2',
 		features: [
