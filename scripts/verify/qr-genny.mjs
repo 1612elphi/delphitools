@@ -11,6 +11,7 @@ import {
 	captureObjectUrl,
 	setSetting,
 } from './harness.mjs';
+import { readExport } from './barcode-reader.mjs';
 
 const shots = process.env.SHOTS;
 const { browser, page } = await launch();
@@ -466,5 +467,25 @@ check(
 	`${phone.full} ${phone.band}`,
 );
 check('no horizontal scroll', !phone.wide);
+
+// exports read back with zxing
+await page.setViewport({ width: 1300, height: 1000 });
+for (const text of ['h\u00e9llo', '\u256d\u2229\u256e', '\u65e5\u672c\u8a9e \u{1f44b}']) {
+	await visit(page, `/tools/qr-genny?qrText=${encodeURIComponent(text)}`);
+	await captureObjectUrl(page);
+	await sleep(800);
+	await page.evaluate(() =>
+		[...document.querySelectorAll('.qr-genny button')]
+			.find((el) => el.textContent.trim() === 'Export')
+			.click(),
+	);
+	await page.waitForFunction(() => window.__result, { timeout: 5000 }).catch(() => {});
+	const read = await readExport(page);
+	check(`the export reads back ${text}`, read === text, String(read));
+	check(`${text} shows the scanner warning`, !!(await page.$('.qr-extended')));
+}
+await visit(page, '/tools/qr-genny?qrText=plain');
+await sleep(300);
+check('ASCII shows no scanner warning', !(await page.$('.qr-extended')));
 
 await finish(browser);

@@ -50,6 +50,9 @@ export function utf8Chars(data: string): string {
 	).join('');
 }
 
+/** Whether `data` holds a character outside ASCII. */
+export const isExtended = (data: string) => !/^\p{ASCII}*$/u.test(data);
+
 let cached: { key: string; matrix: boolean[][] | undefined } | undefined;
 
 /** The module matrix qr-code-styling encodes; none when `data` does not fit a QR code. */

@@ -55,6 +55,7 @@ import {
 	drawSample,
 	qrMatrix,
 	qrSheet,
+	isExtended,
 	utf8Chars,
 	versionOf,
 	type CornerDotType,
@@ -289,6 +290,8 @@ const CONTENT_PLACEHOLDER = 'Enter URL, text, or data...';
 const NEEDS_PASSWORD = 'Enter the password to generate the QR code.';
 const HIDDEN_DETAIL = "For networks that don't broadcast their SSID.";
 const BATCH_GENERATE = 'Generate & Download ZIP';
+const EXTENDED =
+	'Code contains extended characters, this may break with some older scanners';
 const TOO_LONG = 'Too long for a QR code. Shorten your text!';
 const LOGO_PROMPT = 'Add a logo to the centre';
 
@@ -846,6 +849,14 @@ export default class QrGennyTool extends Component {
 			logoMargin: this.logoMargin,
 			info,
 		};
+	}
+
+	get hasExtended() {
+		return this.isBatch
+			? this.batchItems.some((item) =>
+					isExtended(item.content),
+				)
+			: isExtended(this.qrContent);
 	}
 
 	get tooLong() {
@@ -1951,6 +1962,13 @@ export default class QrGennyTool extends Component {
 					{{#if this.tooLong}}
 						<CanonStatus
 							@text={{TOO_LONG}}
+							@tone="warn"
+							@row={{true}}
+						/>
+					{{else if this.hasExtended}}
+						<CanonStatus
+							class="qr-extended"
+							@text={{EXTENDED}}
 							@tone="warn"
 							@row={{true}}
 						/>
